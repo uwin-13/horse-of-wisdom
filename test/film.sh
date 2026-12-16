@@ -1,0 +1,5 @@
+# film.sh name x z yaw t1 t2 ...: press Wisdom at a place and capture
+cd "$(dirname "$0")/.."; mkdir -p out; v=$1; X=$2; Z=$3; Y=$4; shift 4; a=(); p=0; i=0; imgs=()
+for t in "$@"; do dt=$(python3 -c "print(round($t-$p,2))"); p=$t; a+=("go($dt)" "out/f_${v}_$i.png"); imgs+=("out/f_${v}_$i.png"); i=$((i+1)); done
+python3 test/cap.py test/app.html ${W:-800} ${HH:-450} "new Promise(r=>setTimeout(r,2500)).then(()=>{S.shoot.wild=S.shoot.wild;\$('#bar').remove();H.p.set($X,height2($X,$Z),$Z);H.yaw=$Y+.9;L.yaw=$Y;L.place();H.settleHair(0,S.wind,30);return run(1.5)}).then(()=>{app.wisdom('$v')})" - "${a[@]}" "JSON.stringify({st:app.state,film:app.film,x:+(H.p.x-app.began.x).toFixed(2),z:+(H.p.z-app.began.z).toFixed(2),yaw:+(H.yaw-app.began.y).toFixed(2),clip:H.clip.c,dis:U.uDis.value.z,star:H.u.uStar.value,gone:H.u.uGone.value,space:U.uSpace.value,lights:[S.fill.intensity,S.hemi.intensity],t:S.t.toFixed(1)})" - 2>&1 | grep -E "ERR|LOG [^U]|film"
+python3 test/sheet.py out/F_$v.png ${COLS:-4} "${imgs[@]}"

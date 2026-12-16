@@ -1,0 +1,69 @@
+# Horse of Wisdom
+
+A white horse in a moonlit meadow. You lead it through the grass with a small light, and now and then it turns into the night sky.
+
+It is one web page with no server and no build step needed to view it. Everything is drawn live: the horse, the grass, the mountains, the sky and the sound.
+
+![The arch at the edge of the world](docs/arch.jpg)
+
+## Try it
+
+Open `site/index.html` in a desktop browser with WebGL. That is all. To put it online, upload the `site` folder to any static host, such as GitHub Pages, Vercel or Netlify.
+
+## How to walk
+
+| | Mouse | Touch | Keyboard |
+|---|---|---|---|
+| Lead the horse, or let it rest | Click it | Tap it | Any arrow or WASD key leads, Esc rests |
+| Show it where to go | Move the pointer. Near is a walk, the skyline a trot, the stars a gallop | Touch and hold, or drag | WASD or arrows, Shift to gallop |
+| Look around | Drag | Drag while it rests, or two fingers | |
+| Closer or further | Wheel | Pinch | + and - |
+| Wisdom | The button | The button | Space |
+
+There is a pond, a hill of standing stones, a fir wood, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it.
+
+## The thirteen transformations
+
+A gallop through the stars. A constellation. The great moon. An aurora. The galaxy inside its eye. Still water with the sky below. An eclipse. A ringed planet rising. A whole year in one night. Fireflies that become a galaxy. A meteor storm. The herd that ran here before. Wings.
+
+Each one starts wherever you are standing and gives the meadow back as it was. Afterwards a line from a philosopher appears. A line marked "after" someone is a paraphrase, not a quotation.
+
+| | |
+|---|---|
+| ![The galaxy in the eye](docs/eye.jpg) | ![Flying over the standing stones](docs/wings.jpg) |
+| ![Meteor storm](docs/shower.jpg) | ![The ringed planet](docs/giant.jpg) |
+
+## Change it
+
+```
+npm install
+npm start        # rebuilds as you edit and serves the page, usually at http://localhost:8000
+```
+
+| File | What is in it |
+|---|---|
+| `src/main.js` | The loop, input, and what happens when |
+| `src/lead.js` | Leading the horse, and the camera that follows |
+| `src/visions.js` | The transformations, one short script each |
+| `src/horse.js`, `src/hair.js` | The horse: coat, eyes, mane, tail, movement |
+| `src/world.js`, `src/props.js`, `src/water.js` | Land, grass, mountains, trees, gate, arch, stones, pond |
+| `src/glsl.js` | The shape of the land, written once for both the graphics card and the horse's feet |
+| `src/sky.js`, `src/stage.js` | Stars, nebula, planets, moon; lights, camera and rendering |
+| `src/herd.js`, `src/wings.js` | The ghost herd and the flight |
+| `src/audio.js` | Wind, leaves, water, hooves and music, all generated live |
+| `src/quotes.js` | The lines of wisdom and their sources |
+| `mesh.py`, `tools/`, `pack.py` | The sculpting that turns the base model into `site/horse-data.js` |
+
+To rebuild the horse itself: `python3 mesh.py 1 && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
+
+`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, and `places.sh` and `film.sh` take pictures. They need Chrome and Playwright for Python.
+
+## If it runs slowly
+
+The page lowers its own detail in steps when frames take too long. It was built and tested without a graphics card, so real frame rates have not been measured.
+
+## Credits
+
+- Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0.
+- [three.js](https://threejs.org), MIT licence, included in `site/three.js`.
+- Fonts: Alegreya and Alegreya Sans, loaded from Google Fonts.
