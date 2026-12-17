@@ -82,3 +82,28 @@
 
 ### Checks
 - test/keys.py 28/28; test/real_input.py 800 500 mouse passes, no errors; resetTest all 13 from lying: clean, moved 0.00.
+
+## Round 4
+
+### C. Lying down (grader: stumble-like buckle, head up through the kneel, frog hind leg, late quick quarters)
+- Found the cause of the "buckle": the graze pose (the `eating` clip) stands with the forelegs splayed wide (hooves about 0.6 m out to each side), and round 3 folded straight from there, so one leg swept in sideways while bending. Now each foreleg first steps in under its shoulder (2.0-2.4 s), then both knees bend together (left 0.06 s ahead), hooves staying on the ground and rolling onto the toe, down onto both knees by 3.5 s. No foreleg is lifted during the fold.
+- Head and neck stay low and stretched forward through the kneel and the hind-leg gather (part of the graze pose kept in, plus the neck "reach"); they come up only from 5.0 s once the body is down. New rule in the bake: the muzzle may never go into the grass (if it would, the neck lifts from its root just enough), which is what keeps the low head clear of the ground as the front drops.
+- Quarters: the descent is now spread over 1.3 s (4.15-5.4) with a lean onto the hip starting half way, then 0.4 s of settling; total still 5.8 s.
+- Choice: the horse now lies on its LEFT hip with the hind legs folded out to its RIGHT (mirrored from round 3). The grader asked for a roll onto the far hip as seen from the side camera (its right) so the side silhouette is less sphinx-like; mirroring also shows the folded upper hind leg in that main side view. Roll 0.25 rad at the quarters, chest rolled back part way.
+- Hind fold re-authored: upper (right) hind with the stifle forward, the hock flexed on the ground under the point of the buttock (it was 0.30 m behind the hip, i.e. behind the buttock: the frog leg), cannon forward along the ground, hoof under the belly (with this rig's limb lengths the hoof cannot reach the elbow; it lies about mid-belly). Under (left) hind folded beneath the belly, hoof forward to the right.
+- Forelegs while lying: the right (upper side) foreleg folds with its knee further forward and out, so from the front and side the two knees and a hoof read separately; left tucked under. The lying body sits 0.1 m further forward than before so getting up no longer ends ahead of where it lay.
+- Head droop while lying: now from the neck root (the neck stays long, no bunching), and clamped every frame so the muzzle stays at least 7 cm above the ground. Grass pressed oval moved to the right side (with the legs); tail curl halved so it drapes behind rather than poking out sideways.
+
+### C. Getting up (grader: seal-slide forelegs, little head swing, frog hind start)
+- Forelegs are planted, not slid: the front props up a little, then the right foreleg (0.15-0.6 s) and the left (0.38-0.82 s) are each placed ahead of the chest with the hoof flat and the cannon upright, knee up (forearm forward), as a horse's first move out of lying; then the front pushes up over them onto straight legs (1.15 s). Hooves stay where planted.
+- Neck: a strong swing forward and down (0.5 s), up as the forelegs push (1.1 s), forward and down again as the quarters heave (1.7 s), then standing carriage. Slower than first tried: a 0.35 s swing flung the mane.
+- Hind legs start from the new forward tuck and take a small two-beat scramble (under the belly, then a little further forward) before pushing up. Still 2.4 s.
+
+### B. Controls (grader: hint contrast, slow first step, tree, busy keys line)
+- Computer hint moved down to 31% (below the moon, away from the brightest Milky Way) on a faint soft dark radial halo (not a band: alpha 0.34 at the centre, feathered to nothing). Same CSS in test/app.html.
+- First W: the horse steps off at once: keys-led walk starts with a 0.3 s blend, accelerates faster up to walking speed (3.4 instead of 1.6) and turns on the spot sooner. Measured: 0.16 m/s after 0.1 s, 0.4 m/s after 0.3 s (was 0.08 / 0.22, the turn to "away from the camera" made it look like it stood).
+- Tree: a straight W run from the start never comes closer than 7.8 m to any trunk (measured); in the grader's frames the tree was a distant one behind the horse, overlapping on screen. Still, trunks are now given more room by everyone walking (look-ahead 2.8 m + speed, clearance radius +0.2 m, hard stop radius 0.42 m instead of 0.30).
+- Keys hint shortened to "W walks on, A and D turn, Shift gallops" (no middots).
+
+### Checks
+- npm run build ok. test/keys.py 28/28 pass. resetTest(all 13, start, lie=1): all clean, moved 0.00. BC.ground() lying: lowest -0.02 to -0.026 m, 3-7 vertices (belly pressing the turf); getting up while sitting -0.034 (48 vertices, belly and hind on the turf).
