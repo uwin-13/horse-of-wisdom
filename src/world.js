@@ -1,4 +1,4 @@
-import { NOISE, WORLD, AIR, GRASS, height, pathX, rimR, pondE, WD, GATE, ARCH, KNOLL, PONDC, POND } from './glsl.js';
+import { NOISE, WORLD, AIR, GRASS, height, pathX, rimR, pondE, streamX, LOOKS, WD, GATE, ARCH, KNOLL, PONDC, POND } from './glsl.js';
 import { U, C, rnd, pick } from './shared.js';
 const T = THREE;
 const AIRU = ['uT', 'uG0', 'uG1', 'uDis', 'uFog', 'uFogW', 'uMoonDir', 'uMoonI', 'uTint', 'uWisp', 'uSnow'], SHU = ['uSM', 'uSMat', 'uSMon'];
@@ -9,12 +9,13 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
  return mix(1.,s*.25,smoothstep(.5,.42,max(abs(q.x-.5),abs(q.y-.5))));}`;
 // 1 where grass grows full height, 0 on bare path, under water, at the foot of stones
 const GROW = `float grow(vec2 p){float d=abs(p.x-pathX(p.y));float w=.42+.30*vn(p*.55);float g=mix(smoothstep(w,w+.75,d),1.,smoothstep(3.,9.,p.y));g=max(g,.16*step(.35,vn(p*2.3)));
- float e=pondE(p.x,p.y);g*=smoothstep(.880,.945,e);float r=length(p);g*=1.-smoothstep(-3.,1.5,r-rimR(p.x,p.y)+vn(p*.8)*2.5);return g;}`;
+ float e=pondE(p.x,p.y);g*=smoothstep(.880,.945,e);float sd=abs(p.x-streamX(p.y));g*=mix(1.,smoothstep(1.05,2.3,sd+(vn(p*1.3)-.5)*.7),smoothstep(-41.,-45.,p.y));float r=length(p);g*=1.-smoothstep(-3.,1.5,r-rimR(p.x,p.y)+vn(p*.8)*2.5);return g;}`;
 
+export const EDGE = 3.2;
 export function ground(scene) {
   // rings around the origin: fine where you walk, coarse past the rim
   const RN = 190, AN = 300, v = [], ix = []; const R = i => i < 170 ? i * .98 : 166.6 + Math.pow(i - 170, 1.35) * .62;
-  for (let i = 0; i < RN; i++) for (let j = 0; j < AN; j++) { const r = R(i), a = j / AN * 6.283185; const x = Math.sin(a) * r, z = Math.cos(a) * r; v.push(x, height(x, z), z); if (i < RN - 1) { const k = i * AN + j, l = i * AN + (j + 1) % AN; ix.push(k, k + AN, l, l, k + AN, l + AN); } }
+  for (let i = 0; i < RN; i++) for (let j = 0; j < AN; j++) { const a = j / AN * 6.283185, r = Math.min(R(i), rimR(Math.sin(a), Math.cos(a)) + EDGE); /* the land ends a few metres past the rim; the underside (island.js) carries on from there */ const x = Math.sin(a) * r, z = Math.cos(a) * r; v.push(x, height(x, z), z); if (i < RN - 1) { const k = i * AN + j, l = i * AN + (j + 1) % AN; ix.push(k, k + AN, l, l, k + AN, l + AN); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals();
   const m = new T.ShaderMaterial({ uniforms: pick(...AIRU, ...SHU, 'uRing'),
     vertexShader: `varying vec3 wp,vN;void main(){wp=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
@@ -25,7 +26,7 @@ export function ground(scene) {
       vec3 soil=mix(vec3(.013,.019,.025),vec3(.052,.064,.076),f*.5+f2*.5)*(.45+.9*ml)*mix(.4,1.,sh);soil*=.8+.4*vn(p*31.);
       float gr=grow(p);vec3 c=mix(soil,turf,smoothstep(.1,.75,gr));
       float steep=smoothstep(.80,.55,n.y);float st=fbm(vec2(atan(wp.x,wp.z)*60.,wp.y*1.1));vec3 rock=mix(vec3(.010,.013,.020),vec3(.075,.082,.095),st*st)*(.35+1.2*max(dot(n,uMoonDir),0.));c=mix(c,rock,steep);c=mix(c,vec3(.17,.215,.28)*(.8+.4*f),uSnow*.85*smoothstep(.55,.8,n.y));c+=wisp(wp)*.035;
-      float wet=1.-smoothstep(POND_+.02,POND_+.16,wp.y);float e=pondE(p.x,p.y);if(e<1.2){c=mix(c,vec3(.006,.010,.013),wet*.85);}
+      float wet=1.-smoothstep(POND_+.02,POND_+.16,wp.y);float e=pondE(p.x,p.y);if(e<1.2){c=mix(c,vec3(.006,.010,.013),wet*.85);}float sd2=abs(p.x-streamX(p.y));c=mix(c,vec3(.010,.013,.016)*(.6+.8*vn(p*6.)),(1.-smoothstep(.8,1.5,sd2))*smoothstep(-41.,-45.,p.y)*.8);
       c=air(c,wp,.0062);c+=ember(k);gl_FragColor=vec4(c,1.);}`.replace(/POND_/g, '(' + POND.toFixed(3) + ')') });
   const o = new T.Mesh(g, m); o.frustumCulled = false; scene.add(o); return o;
 }
@@ -77,7 +78,7 @@ export function grass(scene, q) {
 const hash2 = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
 const noise2 = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * f * (f * (f * 6 - 15) + 10); g = g * g * g * (g * (g * 6 - 15) + 10); const a = hash2(i, j, s), b = hash2(i + 1, j, s), c = hash2(i, j + 1, s), d = hash2(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g };
 export function hills(scene) {
-  const L = [{ R0: 235, R1: 450, H: 66, f: .0150, seed: 5, haze: .16, NA: 900, NR: 52, pk: .66 }, { R0: 470, R1: 820, H: 158, f: .0088, seed: 23, haze: .40, NA: 860, NR: 48, pk: .62 }];
+  const L = [{ R0: 470, R1: 820, H: 158, f: .0088, seed: 23, haze: .68, NA: 860, NR: 48, pk: .62 }];
   return L.flatMap((l, li) => {
     const { R0, R1, H, f, seed, haze, NA, NR } = l, v = new Float32Array((NA + 1) * (NR + 1) * 3), ix = [];
     const ridge = (x, z) => { let a = .5, w = 1, t = 0, X = x * f, Z = z * f; X += (noise2(X * .9 + 7, Z * .9, seed + 40) - .5) * .9; Z += (noise2(X * .9 - 5, Z * .9 + 3, seed + 41) - .5) * .9; for (let o = 0; o < 7; o++) { let n = 1 - Math.abs(2 * noise2(X, Z, seed + o) - 1); n *= n; n *= w; w = Math.min(1, Math.max(0, n * 1.9)); t += n * a; a *= .56; const q = X * 2.07 + Z * .31; Z = Z * 2.07 - X * .31; X = q } return t };
@@ -85,7 +86,7 @@ export function hills(scene) {
       for (let j = 0; j <= NR; j++) { const jj = j / NR, u = jj < .84 ? jj / .84 * l.pk * 1.06 : l.pk * 1.06 + (jj - .84) / .16 * (1 - l.pk * 1.06), r = R0 + (R1 - R0) * u, x = sx * r, z = cz * r; const env = u < l.pk ? Math.pow(u / l.pk, 1.15) : Math.pow(1 - (u - l.pk) / (1 - l.pk), .8); const md = U.uMoonDir.value, mh = Math.hypot(md.x, md.z) || 1, nm = Math.max(0, (sx * md.x + cz * md.z) / mh), e = env * env * (3 - 2 * env) * (1 - .46 * Math.pow(nm, 9)); /* lower under the moon */ const y = -22 + H * e * (.18 + .95 * smooth(.18, .86, mass)) * (.34 + .92 * ridge(x, z)) + (ridge(x * 2.3 + 90, z * 2.3) - .35) * (li ? 13 : 5.5) * Math.min(1, u * 4); v.set([x, j === 0 ? -60 : y, z], (i * (NR + 1) + j) * 3); if (i < NA && j < NR) { const k = i * (NR + 1) + j; ix.push(k, k + 1, k + NR + 1, k + 1, k + NR + 2, k + NR + 1) } } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const nn = g.attributes.normal; for (let j = 0; j <= NR; j++) { const b = NA * (NR + 1) + j; const m = V3(nn.getX(j) + nn.getX(b), nn.getY(j) + nn.getY(b), nn.getZ(j) + nn.getZ(b)).normalize(); nn.setXYZ(j, m.x, m.y, m.z); nn.setXYZ(b, m.x, m.y, m.z) } if (nn.getY(NR * 4 + 9) < 0) for (let q = 0; q < nn.count; q++) nn.setXYZ(q, -nn.getX(q), -nn.getY(q), -nn.getZ(q));
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: true, side: T.DoubleSide, uniforms: { ...pick(...AIRU, 'uSink'), uHz: { value: haze } },
-      vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`,
+      vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q-vec3(0.,40.,0.),1.);}`,
       fragmentShader: `varying vec3 wp,vN;uniform float uHz,uSnow;${NOISE}${WORLD}${AIR}void main(){float an=atan(wp.x,wp.z),R=length(wp.xz);float k=uDis.z*2.6-length(wp.xz-uDis.xy)+(fbm(vec2(an*40.,wp.y*.06))-.5)*170.;if(uDis.z>.01&&k>0.)discard;
         float a=1.;if(uDis.z>.01)a=smoothstep(-19.,-9.,wp.y+(vn(vec2(an*60.,4.))-.5)*5.);if(a<.02)discard;
         vec3 n=normalize(vN);float S=1./(1.+uHz*2.2);vec2 st=wp.xz*.16*S;
@@ -115,12 +116,13 @@ export function lowCloud(scene) {
   const o = new T.Mesh(g, m); o.renderOrder = 3; o.frustumCulled = false; o.visible = false; o.onBeforeRender = () => { }; scene.add(o); return o;
 }
 export function mistSea(scene) {
-  const g = new T.CircleGeometry(700, 64); g.rotateX(-Math.PI / 2);
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-13.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+  const g = new T.CircleGeometry(4000, 96, 0); g.rotateX(-Math.PI / 2);
+  // the cloud sea lies well below the island; the distant range is sunk 40 m to stand in it
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-62.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);if(r<120.)discard;float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
       vec2 q=wp.xz*.011;float w=fbm(q+vec2(-uT*.010,uT*.004));float n=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)),n2=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)+normalize(uMoonDir.xz)*.16);float bil=smoothstep(.25,.72,n);vec2 d=normalize(wp.xz-cameraPosition.xz);float ms=pow(max(dot(d,normalize(uMoonDir.xz)),0.),6.),ws=warmSide(d);
       vec3 c=mix(uFog*.30,uFog*1.25,bil)+uFogW*ws*(.06+.34*bil)+vec3(.30,.38,.50)*(clamp((n-n2)*3.2+.22,0.,1.)*(.18+.5*ms)+ms*.22*bil)*uMoonI;float D=distance(wp,cameraPosition);
-      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0026),smoothstep(158.,238.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*smoothstep(120.,158.,r)*(.55+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}` });
+      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0012),smoothstep(700.,2600.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*smoothstep(120.,158.,r)*(.55+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}` });
   const o = new T.Mesh(g, m); o.renderOrder = -4; o.frustumCulled = false; scene.add(o); return o;
 }
 
@@ -182,6 +184,10 @@ export function forest(scene, q) {
       float ml=pow(clamp(dot(n,normalize(uMoonDir+vec3(0.,.25,0.)))*.6+.4,0.,1.),2.);c+=vec3(.24,.33,.42)*ml*inn*inn*(.015+.17*f)*uMoonI;c+=vec3(.005,.009,.015)*max(n.y,0.)*inn;
       c=mix(c,vec3(.20,.25,.32)*(.3+.7*inn),uSnow*.75*(.35+.65*max(n.y,0.)));c=air(c,wp,.0062);c+=ember(k);gl_FragColor=vec4(c,t.a);}` });
   const P = []; let guard = 0; while (P.length < 240 && guard++ < 9000) { const a = rnd() * 6.283, x = Math.sin(a), z = Math.cos(a); /* keep north and north-east open */ const open = Math.max(0, Math.cos(a - Math.PI - .12)); if (rnd() < Math.pow(open, .35) * 1.15) continue; const r = rimR(x, z) - 4 - Math.pow(rnd(), 1.4) * 30; const X = x * r, Z = z * r; if (P.some(p => Math.hypot(p[0] - X, p[1] - Z) < 3.9)) continue; P.push([X, Z, 5.5 + rnd() * 7.5]) }
+  // the open north gets firs too, in clumps, with gaps at the three lookouts, the waterfall and the path to the arch
+  { const keep = [LOOKS.arch, LOOKS.moon, LOOKS.dark, Math.atan2(streamX(-149), -149)], near = a => keep.some(k => { const d = Math.atan2(Math.sin(a - k), Math.cos(a - k)); return Math.abs(d) < .17 }); let made = 0, tries = 0;
+    while (made < 30 && tries++ < 600) { const a = rnd() * 6.283, open = Math.max(0, Math.cos(a - Math.PI - .12)); if (open < .25 || near(a)) continue; const x = Math.sin(a), z = Math.cos(a), R = rimR(x, z), cr = R - 5 - rnd() * 14, cx0 = x * cr, cz0 = z * cr; if (Math.abs(cx0 - pathX(cz0)) < 9) continue; made++;
+      const n = 3 + (rnd() * 9 | 0), spread = 3 + n * .6; for (let k = 0; k < n; k++) { const b = rnd() * 6.283, d = Math.sqrt(rnd()) * spread, X = cx0 + Math.sin(b) * d, Z = cz0 + Math.cos(b) * d, rr = Math.hypot(X, Z), aa = Math.atan2(X, Z); if (rr > rimR(X / rr, Z / rr) - 3.5 || near(aa) || Math.abs(X - pathX(Z)) < 6 || Math.abs(X - streamX(Z)) < 4 && Z < -40) continue; if (P.some(p => Math.hypot(p[0] - X, p[1] - Z) < 3.3)) continue; P.push([X, Z, 5 + rnd() * 8 * (1 - d / spread * .5)]) } } }
   const SN = 12, sec = Array.from({ length: SN }, () => []); P.forEach(p => sec[Math.floor((Math.atan2(p[0], p[1]) / 6.283185 + .5) * SN) % SN].push(p)); const grp = new T.Group(), M = new T.Matrix4(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler(); for (const G of sec) { if (!G.length) continue; const im = new T.InstancedMesh(g, m, G.length); let cx = 0, cz = 0; G.forEach(([x, z, h], i) => { cx += x / G.length; cz += z / G.length; im.setMatrixAt(i, M.compose(new T.Vector3(x, height(x, z) - .3, z), Q.setFromEuler(E.set((rnd() - .5) * .06, rnd() * 6, (rnd() - .5) * .06)), S.set(h * .74, h, h * .74))) }); let r = 0; G.forEach(([x, z, h]) => r = Math.max(r, Math.hypot(x - cx, z - cz) + h)); im.boundingSphere = new T.Sphere(new T.Vector3(cx, 4, cz), r + 3); grp.add(im) } scene.add(grp); return { mesh: grp, spots: P.map(p => ({ x: p[0], z: p[1], r: Math.max(.7, p[2] * .13) })) };
 }
 

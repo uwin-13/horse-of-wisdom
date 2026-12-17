@@ -1,17 +1,17 @@
 // Things the page never mentions. Islands far out over the cloud sea (one of them sometimes has a visitor), a pale
 // butterfly that comes to the resting horse, and the clouds you fall through if you gallop off the edge.
-import { NOISE, WORLD, AIR, rimR } from './glsl.js';
+import { NOISE, WORLD, AIR, rimR, LOOKS } from './glsl.js';
 import { U, pick } from './shared.js';
 const T = THREE, R = Math.random, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D2R = Math.PI / 180;
 const AIRU = ['uT', 'uG0', 'uG1', 'uDis', 'uFog', 'uFogW', 'uMoonDir', 'uMoonI', 'uTint', 'uWisp', 'uSnow'];
 
 // ---- the three lookouts: open places on the rim where the lip drops and you can see over the edge.
 // a = direction from the middle of the island, as atan2(x, z). The arch, the moon, and the dark horse's island.
-export function lookouts(arch, moonDir) { const L = [{ k: 'arch', a: Math.atan2(arch.x, arch.z) }, { k: 'moon', a: Math.atan2(moonDir.x, moonDir.z) }, { k: 'dark', a: 140 * D2R }]; for (const l of L) { const r = rimR(Math.sin(l.a) * 100, Math.cos(l.a) * 100); l.r = r; l.x = Math.sin(l.a) * (r - 6); l.z = Math.cos(l.a) * (r - 6) } return L }
+export function lookouts(arch, moonDir) { const L = [{ k: 'arch', a: LOOKS.arch }, { k: 'moon', a: LOOKS.moon }, { k: 'dark', a: LOOKS.dark }]; for (const l of L) { const r = rimR(Math.sin(l.a) * 100, Math.cos(l.a) * 100); l.r = r; l.x = Math.sin(l.a) * (r - 6); l.z = Math.cos(l.a) * (r - 6) } return L }
 export function lookoutAt(L, x, z, w = 7.5 * D2R) { const a = Math.atan2(x, z); for (const l of L) { const d = Math.atan2(Math.sin(a - l.a), Math.cos(a - l.a)); if (Math.abs(d) < w) return l } return null }
 
 // ---- far islands over the cloud sea
-function isleGeo(top, depth, seed) {
+export function isleGeo(top, depth, seed) {
   // value noise, so the rock has lumps and ledges rather than facets
   const h = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + seed * 13.3) * 43758.5453; return v - Math.floor(v) }, sm = t => t * t * (3 - 2 * t);
   const vn = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), fx = sm(x - X), fy = sm(y - Y), fz = sm(z - Z), l = (a, b, t) => a + (b - a) * t; return l(l(l(h(X, Y, Z), h(X + 1, Y, Z), fx), l(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), fx), fy), l(l(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), fx), l(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), fx), fy), fz) };

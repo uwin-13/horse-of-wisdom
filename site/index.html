@@ -3,10 +3,23 @@
 <head>
 <meta charset="utf-8">
 <title>Dario's Horse</title>
-<meta name="claude:search" content="A serene interactive 3D night landscape with one white horse. Click the horse and it follows your light across a moonlit meadow, past a gate, a reflecting pond and standing stones, to a round arch at the edge of the world. A Wisdom button turns the horse into stars, a constellation, an aurora and more. Ambient, calm, a walking game without goals.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&family=Alegreya:ital,wght@0,400;0,500;1,400&display=swap">
+<meta name="description" content="A white horse on a small island floating above a sea of clouds, under slowly turning stars. Lead it through the moonlit grass; now and then it turns into the night sky.">
+<meta name="theme-color" content="#04080f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<!-- ===== THE ONE PLACE TO EDIT: replace https://example.com/horse/ with the page's final web address (keep the trailing slash) ===== -->
+<link rel="canonical" href="https://example.com/horse/">
+<meta property="og:url" content="https://example.com/horse/">
+<meta property="og:image" content="https://example.com/horse/share.jpg">
+<meta name="twitter:image" content="https://example.com/horse/share.jpg">
+<!-- ===== end of the place to edit ===== -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dario's Horse">
+<meta property="og:description" content="A white horse on a small island floating above a sea of clouds, under slowly turning stars.">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A white horse in moonlit grass on a floating island, stars and a full moon above">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--ink:#eef1f4;--soft:#b9c6d6;--night:#04080f;--rose:#e6c3bb}
 *{box-sizing:border-box;min-width:0}
@@ -31,6 +44,7 @@ h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding-botto
 #wisdom canvas{display:block}
 [data-s=on] #wisdom{opacity:1;pointer-events:auto;transition-delay:.3s}
 [data-f=fly] #foot{opacity:0;transition:opacity 1s;pointer-events:none}[data-f=fly] #wisdom{pointer-events:none}
+[data-p] #bar,[data-p] #foot,[data-p] #quote,[data-p] #fx,[data-p] #qfx,[data-p] h1{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 
 #bar{position:fixed;top:14px;right:16px;display:flex;gap:6px;align-items:center;font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;transition:opacity 1s}
@@ -39,19 +53,21 @@ h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding-botto
 #sound:hover{color:var(--ink);background:rgba(5,10,20,.35)}
 #sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #sound .wv{opacity:0;transition:opacity .3s}#sound[aria-pressed=true] .wv{opacity:1}
-claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude-height:44px;--claude-font-family:"Alegreya Sans",system-ui,sans-serif}
 
-#quote{position:fixed;left:0;right:0;top:15vh;margin:0 auto;width:min(760px,100vw - 44px);text-align:center;pointer-events:none;opacity:0;transition:opacity 2.2s ease;text-shadow:0 0 26px rgba(3,7,14,.95),0 0 6px rgba(3,7,14,.75)}
-#quote.on{opacity:1}
-#qt{margin:0;font-size:clamp(23px,2.5vw,34px);line-height:1.34;text-wrap:balance}
-#qt span,#qa{opacity:0}
-#quote.on #qt span,#quote.on #qa{animation:rise 1.3s ease forwards}
-#qa{margin:12px 0 0;font:400 17px/1.4 "Alegreya Sans",system-ui,sans-serif;color:var(--soft)}
-@keyframes rise{to{opacity:1}}
+#quote{position:fixed;left:0;right:0;top:13vh;margin:0 auto;width:min(820px,100vw - 40px);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.6s ease;text-shadow:0 0 22px rgba(3,7,14,.9),0 0 5px rgba(3,7,14,.7);z-index:2}
+#quote::before{content:"";position:absolute;inset:-14vh -18vw;z-index:-1;background:radial-gradient(closest-side,rgba(2,5,12,.62),rgba(2,5,12,.38) 55%,rgba(2,5,12,0));opacity:0;transition:opacity 2.4s ease}
+#quote.on{opacity:1}#quote.on::before{opacity:1}
+#qt{margin:0;font:italic 400 clamp(27px,3.1vw,42px)/1.32 Alegreya,"Iowan Old Style",Georgia,serif;letter-spacing:.005em;text-wrap:balance;color:#f3f5fa}
+#qt span,#qa{opacity:0}#qt span{display:inline-block}
+#quote.on #qt span{animation:rise 1.6s cubic-bezier(.3,.7,.3,1) forwards}#quote.on #qa{animation:fade 2s ease forwards}
+#qa{margin:16px 0 0;font:400 18px/1.4 "Alegreya Sans",system-ui,sans-serif;letter-spacing:.04em;color:var(--soft)}
+#qfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+@keyframes rise{0%{opacity:0;filter:blur(6px);text-shadow:0 0 16px rgba(190,210,255,.9)}60%{opacity:.9;filter:blur(.5px)}100%{opacity:1;filter:none}}
+@keyframes fade{to{opacity:1}}
 
 #fail{display:none;position:fixed;inset:0;place-items:center;padding:32px;text-align:center;font-size:22px}
 [data-s=fail] #fail{display:grid}[data-s=fail] h1,[data-s=fail] #bar,[data-s=fail] #foot{display:none}
-@media (max-width:480px){#sound span{display:none}#quote{top:12vh}#hint{font-size:18.5px}}
+@media (max-width:480px){#sound span{display:none}#quote{top:10vh}#qt{font-size:25px}#hint{font-size:18.5px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
@@ -66,7 +82,6 @@ claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude
 </div>
 <div id="bar">
  <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Turn on sound</span></button>
- <claude-share></claude-share>
 </div>
 <p id="sr" class="vh" aria-live="polite"></p>
 <p id="fail">The horse needs WebGL to appear, and this browser has it turned off. Try another browser, or turn on hardware acceleration.</p>

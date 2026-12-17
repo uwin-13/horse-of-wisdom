@@ -1,5 +1,6 @@
 // Leading the horse, and the camera that keeps it company.
 import { V, height, rimR, pondE, POND, clamp, lerp, ss, rnd, T } from './stage.js';
+import { streamD } from './island.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Lead {
   constructor(S) { this.S = S; this.H = S.horse; this.on = false; this.mv = null; this.tok = {}; this.yaw = Math.PI; this.pitch = .02; this.dist = 6.6; this.want = 6.6; this.F = V(); this.rate = 0; this.hold = 0; this.ptr = null; this.keys = {}; this.run = false; this.gait = 'idle'; this.still = 0; this.P = V(); this.L = V(); this.shot = { p: this.P, l: this.L, f: 46, sway: .7 }; this.ray = new T.Raycaster(); this.tp = V(); this.avoid = 0; this.auto = true; }
@@ -16,7 +17,9 @@ export class Lead {
   // gentle: near you it walks, toward the skyline it trots, up in the stars it gallops
   steer(dt) {
     const H = this.H, S = this.S; let hx = 0, hz = 0, v = 0; const k = this.keys, f = (k.up ? 1 : 0) - (k.down ? 1 : 0), s = (k.right ? 1 : 0) - (k.left ? 1 : 0);
-    if (f || s) { const a = this.yaw + Math.atan2(-s, f); hx = Math.sin(a); hz = Math.cos(a); v = k.run ? 8 : k.slow ? 1.3 : 3.3; this.kd = true } else if (this.kd && !this.moved) v = 0; else {
+    if (f || s) { // W away from the camera, S toward it, A and D turn; a short press walks, holding on trots, Shift gallops
+      if (!this.kd || f !== this.kf) { this.kyaw = f > 0 ? this.yaw : f < 0 ? this.yaw + Math.PI : H.yaw; this.kf = f; this.kt = 0 } this.kd = true; this.moved = false; this.kt += dt; this.kyaw -= s * (f ? 1.25 : 1.6) * dt * (f < 0 ? -1 : 1);
+      hx = Math.sin(this.kyaw); hz = Math.cos(this.kyaw); v = k.run && f ? 8 : f && this.kt > 1.1 ? 3.3 : 1.35 } else if (this.kd) { v = 0; this.kf = 0 } else {
       const t = this.target(); if (t) { const dx = t.x - H.p.x, dz = t.z - H.p.z, d = Math.hypot(dx, dz); hx = dx / d; hz = dz / d; const was = this.gait; const far = this.sky > 0; if (far && this.sky > (was === 'run' ? .20 : .26)) v = 8; else if (d > (was === 'trot' || was === 'run' ? 11 : 14)) v = 3.4; else if (d > (was === 'idle' ? 2.5 : 1.5)) v = 1.35; else v = 0; this.close = d } }
     if (this.resting > 0) v = 0; this.hx = hx; this.hz = hz; this.vt = v
   }
@@ -37,7 +40,7 @@ export class Lead {
     for (const h of this.S.hits) { if (h.off) continue; const dx = nx - h.x, dz = nz - h.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), w = h.r + .30; if (d < w && d > 1e-3) { nx = h.x + dx / d * w; nz = h.z + dz / d * w; H.sp *= 1 - dt * 2 } }
     const r = Math.hypot(nx, nz), R = rimR(nx, nz) - 3.6; this.rim = clamp((r - R + 9) / 9, 0, 1); if (r > R) { nx *= R / r; nz *= R / r; const out = Math.sin(H.yaw) * nx / R + Math.cos(H.yaw) * nz / R; if (out > .2) H.sp *= Math.exp(-dt * 5 * out); if (out > .5 && H.sp < .9 && this.gait !== 'idle' && this.on) { this.setGait('idle'); H.sp = 0 } }
     if (this.on && H.sp > 5 && this.gait === 'run' && this.onLeap && r > R - 4) { const out = (Math.sin(H.yaw) * nx + Math.cos(H.yaw) * nz) / r; if (out > .88 && this.edge(nx, nz)) { H.p.x = nx; H.p.z = nz; this.onLeap(); return } }
-    H.p.x = nx; H.p.z = nz; const wet = pondE(nx, nz) < 1.02; H.p.y = height(nx, nz); this.wet = wet; if (wet && H.sp > 2.6) H.sp += (2.4 - H.sp) * dt * 2;
+    H.p.x = nx; H.p.z = nz; const wet = pondE(nx, nz) < 1.02 || streamD(nx, nz) < .9; H.p.y = height(nx, nz); this.wet = wet; if (wet && H.sp > 2.6) H.sp += (2.4 - H.sp) * dt * 2;
     const c = L.c; /* off the ground (the star gallop) the slope underfoot means nothing: keep the body level */ if (H.free || H.lift > .05) H.pitch = (H.pitch || 0) * Math.exp(-dt * 4); else if (c === 'trot' || c === 'walk' || c === 'run') { const q = .5, f = height(nx + Math.sin(H.yaw) * q, nz + Math.cos(H.yaw) * q) - height(nx - Math.sin(H.yaw) * q, nz - Math.cos(H.yaw) * q); H.pitch = (H.pitch || 0) + (-Math.atan2(f, 2 * q) * .7 - (H.pitch || 0)) * Math.min(1, dt * 3) } else H.pitch = (H.pitch || 0) * Math.exp(-dt * 1.5)
   }
   // ---- camera

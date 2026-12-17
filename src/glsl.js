@@ -14,6 +14,10 @@ export const WD = [0.944, -0.33]; // wind direction
 // Start at the origin. A path runs north (-z) through the gate to the round arch at the rim.
 // Pond to the north-west, a knoll with standing stones to the north-east, a cliff all around near r = 150.
 const LAND = {
+  // the stream that leaves the pond, runs north and falls over the edge (x as a function of z, from z = -44 to the rim)
+  streamX: ['float z', `return -22.+3.2*sin((z+46.)*.065)-.01*(z+46.);`],
+  // the three lookouts on the rim (the arch, the moon, the far island): 1 at their middle, 0 away from them
+  lookK: ['float x,float z', `float an=atan(x,z),k=0.;float d=an-3.1128;d-=6.2832*floor((d+3.1416)/6.2832);k=max(k,exp(-d*d/.0075));d=an+2.7664;d-=6.2832*floor((d+3.1416)/6.2832);k=max(k,exp(-d*d/.0075));d=an-2.4435;d-=6.2832*floor((d+3.1416)/6.2832);k=max(k,exp(-d*d/.0075));return k;`],
   pathX: ['float z', `return 5.*sin(z*.04)+2.2*sin(z*.093+1.)-1.851;`],
   rimR: ['float x,float z', `float r=sqrt(x*x+z*z)+1e-4,a=x/r,b=z/r;return 150.+7.*(4.*a*a*a-3.*a)+12.*a*b+4.*(4.*b*b*b-3.*b);`],
   pondE: ['float x,float z', `float a=(x+20.)*.94+(z+35.)*.34,b=(z+35.)*.94-(x+20.)*.34;return sqrt(a*a/256.+b*b/121.)+.045*sin(x*.52+1.)*sin(z*.43);`],
@@ -22,13 +26,15 @@ const LAND = {
     float k=(x-52.)*(x-52.)+(z+78.)*(z+78.);h+=6.2*exp(-k/430.);
     float e=pondE(x,z);h=mix(h,POND+.20,1.-smoothstep(1.05,1.95,e));h-=1.05*(1.-smoothstep(.45,1.06,e));
     float d=x-pathX(z);h-=.055*exp(-d*d/.5)*(1.-smoothstep(4.,12.,z));
-    float u=t+13.,q=max(t,0.);h+=1.1*exp(-u*u/80.);h-=q*1.1+q*q*.2;return h;`],
+    float u=t+13.,q=max(t,0.),lip=1.1*exp(-u*u/80.);h+=lip*(1.-.85*lookK(x,z));h-=q*1.1+q*q*.2;
+    float sd=x-streamX(z),sm=smoothstep(-42.,-50.,z);h-=(.62+lip)*exp(-sd*sd/2.6)*sm;return h;`],
 };
 export const POND = -1.35; // water level
 const glslFn = Object.entries(LAND).map(([n, [a, b]]) => `float ${n}(${a}){${b.replace(/POND/g, POND.toFixed(3))}}`).join('\n');
 const env = `const sin=Math.sin,cos=Math.cos,exp=Math.exp,sqrt=Math.sqrt,max=Math.max,min=Math.min,abs=Math.abs,mix=(a,b,t)=>a+(b-a)*t,smoothstep=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};`;
-const js = new Function(env + Object.entries(LAND).map(([n, [a, b]]) => `function ${n}(${a.replace(/float /g, '')}){${b.replace(/float /g, 'let ').replace(/POND/g, '(' + POND + ')')}}`).join('\n') + 'return{height,pathX,rimR,pondE}')();
-export const { height, pathX, rimR, pondE } = js;
+const js = new Function(env + 'const atan=Math.atan2,floor=Math.floor;' + Object.entries(LAND).map(([n, [a, b]]) => `function ${n}(${a.replace(/float /g, '')}){${b.replace(/float /g, 'let ').replace(/POND/g, '(' + POND + ')')}}`).join('\n') + 'return{height,pathX,rimR,pondE,streamX,lookK}')();
+export const { height, pathX, rimR, pondE, streamX, lookK } = js;
+export const LOOKS = { arch: 3.1128, moon: -2.7664, dark: 2.4435 }; // lookout directions, as atan2(x, z)
 export const GATE = { x: pathX(-74), z: -74 }, ARCH = { x: pathX(-135), z: -135 }, KNOLL = { x: 52, z: -78 }, PONDC = { x: -20, z: -35 };
 
 export const WORLD = `
