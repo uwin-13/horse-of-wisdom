@@ -224,3 +224,29 @@
 
 ### Checks (round 8)
 - npm run build ok. site/index.html loads with no console errors and the start view has full grass. test/keys.py: all 28 PASS. resetTest(all 13 films, (-30,3,0), lie=1): all clean, moved 0.00. BC.ground() through the lie-down and rise: lowest -0.02 to -0.04 m (the belly pressing the turf), as before.
+
+## Round 9
+
+### C. Lying down (grader: long grazing, splayed forelegs, high quarters with stick cannons, level crouch, symmetric end)
+- The sniff, paw and step round are 0.72 as long (a time map `W` in src/rest.js); the fold itself keeps its 2.7 s. Total 4.93 s (was 5.8). Kneeling by about 2.6 s, quarters coming down 3.0-4.5 s.
+- Before folding, the forelegs step in close together under the body (hooves 0.16 m from the midline, was 0.26): no wide splay from the front.
+- Front first, then rear: the forehand is on its knees while the quarters are still up; then the quarters come down with a clear lean onto the left hip (roll 0.36 -> 0.58 -> overshoot 0.67 -> 0.62) and the hind legs swing out to the right on the way down (half way between the gathered stance and the lying pose at 4.85-4.9 s, old clock).
+- Choice: kept the four-step order of a real horse (sniff, kneel, quarters, settle) and only took time out of the preamble; the calmer option over cutting the paw entirely.
+
+### C. Resting pose (grader: upright symmetric barrel, camel-like hind legs, foreleg stretched out, lumpy behind the shoulder)
+- Hip-shot: the pelvis is rolled 0.62 rad onto the left hip and the hips moved 0.08 to the left, while the chest is rolled back by 0.32 of it, spread over spine_2 and spine_3 (one joint gave a crease behind the shoulder). From behind the croup now leans clearly to its left with both hind legs out to its right.
+- Upper (right) hind: hock on the grass out beside the buttock, cannon angled forward and out, hoof by the flank. Under (left) hind crosses beneath the belly so its hoof shows just ahead of the right one. (The hooves cannot reach the elbow on this rig: hip to elbow is 1.4 m.)
+- Both forelegs folded with the hooves under the chest (the left was half out ahead of the chest); the left knee sits a little further forward so they are not identical.
+- Lower legs lighter while lying: the dark stockings are mixed 50% less while `uLie` is up (src/horse.js), so folded cannons read as legs, not dark sticks. They darken again as it rises (lie goes to 0 at 1.3-2.4 s of the rise). Choice: a quiet shading change over a mesh change.
+- Droop deeper: neck root 0.62 rad at full, muzzle held 10 cm above the ground (was 20 cm). No lower-lip sag: the rig has no jaw or lip bone.
+
+### C. Pressed grass (grader: dark muddy hole)
+- Pressed and line-of-sight blades are no longer cut short over bare soil: the line-of-sight blades are laid over sideways, away from the line to the horse, at half height, and all pressed blades are lit as flat blades (colour taken from higher up the blade and lifted about 38%). The bed shows as pale laid-over blades fanning out from the body.
+
+### C. Getting up (grader: forelegs dark blocks from the front, no forward momentum, head plunge after standing)
+- Lighter lower legs (above) make the planted forelegs readable from the front.
+- A rock forward onto the forelegs (1.7-1.86 s, body forward 7 cm and front down) with the neck thrown forward and down (1.88 s) before the heave; the neck comes up as the quarters rise (2.1 s) and is at standing carriage by 2.6 s. No plunge after standing.
+- The body goes on forward over the planted hooves and the last steps land 0.16 model units (about 0.18 m) further on; when the rise ends the horse is moved there and the idle pose takes over in place (no slide back). If nothing else was asked (no key, no film) it gives a small shake of the head (`shake` gesture) on standing.
+
+### Checks (round 9)
+- npm run build ok. site/index.html loads with no console errors. test/keys.py 28/28. resetTest(all 13 films, (-30,3,0), lie=1): all clean; "moved 0.18" is the forward step of getting up (was 0.00). BC.ground() along the lie-down and rise: lowest -0.03 m; lying with full droop 0.00.

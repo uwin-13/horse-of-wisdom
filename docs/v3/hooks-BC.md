@@ -19,7 +19,7 @@ Everything here exists only in dev mode (`window.__DEV=1`, as `test/cap.py` and 
 | `BC.ground()` | `{lowest, under}`: lowest point of the skinned body above the real ground in metres (negative = through it) and how many vertices are more than 1 cm under. A standing horse on gentle slopes already reads about -0.01 to -0.1 (hooves are not fitted to slopes); lying on flat ground reads about -0.02 to -0.03 with under 10 vertices (the belly pressing the turf); the held lying pose, the end of the lying-down and the start of the getting-up are now the same pose. |
 | `BC.input()` | Who leads now: `'keys'` or `'mouse'`. |
 | `BC.keys()` | Key state: held keys, `kh` (heading the keys ask for), `kt` (seconds W/S held), `kgo` (tap walk left), `vt` (asked speed). |
-| `BC.times` | `{down: 5.8, rise: 2.6}` seconds (rise was 2.4 before round 7). |
+| `BC.times` | `{down: 4.93, rise: 2.6}` seconds (round 9: down was 5.8). |
 
 `H._bc.sample(clip, phase)` returns a clip pose; `H.skinLow()` is also there (lowest skinned point in the horse's own model space, used when the motion is baked).
 
@@ -75,3 +75,11 @@ Hair while getting up: `H.calm` (0..1, set by rest.js: 1 while getting up, fadin
 - Resting droop: `BC.lie(1)`, then `L.rest.droop = 1` (or `run(20)`) and `L.rest.glance = 99` (no look round). The muzzle is held at least 20 cm above the ground and the ears fall slack to the sides.
 - Getting up: the head is turned about 0.3 rad aside during the lunge at 0.4-0.75 s (front view). There is no head dip after standing: the neck rises in one stretch from 2.0 to 2.3 s and is level at 2.6 s.
 - Recipe for the closeups: `clean();at(-30,3,0,Math.PI*.5);BC.lie(1);await run(3);BC.cam(-45,3,1,.35)` (3 m front-right three-quarter); `BC.cam(-135,3,1,.35)` (rear right); `BC.cam(-45,3,.25,.3)` (ground level). Call `await go(.05)` after each.
+
+## Round 9 (what changed for testing)
+- Lying down is 4.93 s now (`BC.times.down`). Older times in this file for the lie-down are on the old 5.8 s clock: new = old x 0.72 up to old 3.1 s, then new = old - 0.87. Useful new times: 0.79 nose at the grass, 1.0-1.4 pawing, 1.55-2.1 forelegs step in together, 2.2-2.6 kneeling, 3.0-4.5 quarters down leaning onto the left hip, 4.5-4.93 settle.
+- Lying pose: pelvis rolled 0.62 rad onto the left hip, both hind legs out to its right, both forelegs folded. Best checks: `BC.cam('back',3.2,1.1,.35)`, `BC.cam(-135,3,1,.35)`, `BC.cam('side',3.5,.35,.3)` with the grass hidden.
+- Lower legs are lighter while it lies (`H.u.uLie.value`), dark again once standing.
+- Droop: `L.rest.droop=1` then `run(1)`: muzzle about 10 cm above the ground.
+- Getting up: rock forward at 1.7-1.86 s, neck thrown down 1.88 s, heave 1.9-2.4 s. When it ends, the horse has moved about 0.18 m forward (`H.p`; resetTest from lying reports "moved 0.18", expected). If no key/film asked for something, a small head shake follows (`H.gest` non-empty for ~1.2 s).
+- Grass: pressed blades and those between the camera and the lying horse are laid over and lighter, not cut to stubble.
