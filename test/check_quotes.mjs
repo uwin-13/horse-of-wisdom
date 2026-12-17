@@ -51,6 +51,18 @@ for (let c = 0; c < 3; c++) {
   }
   if (got.size !== ids.length) fail(`cycle ${c + 1} covered ${got.size} of ${ids.length} ids`);
 }
+// the first collection (ids without an r1/r2/r3 prefix) is picked only when no unseen added quote matches the film as well
+{
+  const isAdded = id => /^r\d/.test(id), score = (id, f) => Q[id][4].filter(t => FILM_THEMES[f].includes(t)).length;
+  const s = { seen: [] };
+  for (let i = 0; i < ids.length; i++) {
+    const f = films[Math.random() * films.length | 0], unseen = ids.filter(x => !s.seen.includes(x));
+    const id = pickQuote(f, s);
+    const best = Math.max(...unseen.map(x => score(x, f)));
+    if (score(id, f) !== best) { fail(`pickQuote chose ${id} for ${f} below the best theme match`); break }
+    if (!isAdded(id) && unseen.some(x => isAdded(x) && score(x, f) === best)) { fail(`pickQuote chose original ${id} for ${f} while an added quote tied`); break }
+  }
+}
 // it suits the film: the first pick for eclipse from a fresh state shares a theme with it
 { const id = pickQuote('eclipse', { seen: [] }); if (!Q[id][4].some(t => FILM_THEMES.eclipse.includes(t))) fail('pickQuote ignores film themes') }
 

@@ -30,7 +30,7 @@ export const Q = {
   knowself: ['He who knows other men is discerning; he who knows himself is intelligent.', 'Laozi', 'Tao Te Ching, 33, trans. Legge', 0, ['self', 'knowledge']],
   step: ['The journey of a thousand li commenced with a single step.', 'Laozi', 'Tao Te Ching, 64, trans. Legge', 0, ['change', 'time']],
   softest: ['The softest thing in the world dashes against and overcomes the hardest.', 'Laozi', 'Tao Te Ching, 43, trans. Legge', 0, ['nature', 'water', 'change']],
-  water: ['The highest excellence is like (that of) water.', 'Laozi', 'Tao Te Ching, 8, trans. Legge', 0, ['water', 'nature']],
+  water: ['The highest excellence is like that of water.', 'Laozi', 'Tao Te Ching, 8, trans. Legge', 0, ['water', 'nature']],
   muddy: ['Let it be still, and it will gradually become clear.', 'Laozi', 'on muddy water, Tao Te Ching, 15, trans. Legge', 0, ['silence', 'water', 'attention']],
   demandnot: ['Demand not that events should happen as you wish; but wish them to happen as they do happen.', 'Epictetus', 'Enchiridion, 8, trans. Higginson', 0, ['change', 'self']],
   views: ['Men are disturbed not by things, but by the views which they take of things.', 'Epictetus', 'Enchiridion, 5, trans. Higginson', 0, ['self', 'attention']],
@@ -55,12 +55,10 @@ export const Q = {
   handsome: ['If a horse should be elated, and say, ‘I am handsome,’ it might be endurable.', 'Epictetus', 'Enchiridion, 6, trans. Higginson', 0, ['animal', 'self']],
   darius: ['Darius, aided by the excellence of his horse, got possession of the kingdom of Persia.', 'Herodotus', 'Histories, III.88', 1, ['animal', 'change']],
   // ---- added in v3
-  r1l0_heraclitus_child: ['Time is a child playing draughts, the kingly power is a child’s.', 'Heraclitus', 'fragment 79, trans. Burnet', 0, ['time', 'change']],
   r1l0_heraclitus_soul: ['You will not find the boundaries of soul by travelling in any direction, so deep is the measure of it.', 'Heraclitus', 'fragment 71, trans. Burnet', 0, ['self', 'knowledge']],
   r1l0_marcus_stars: ['Look round at the courses of the stars, as if thou wert going along with them.', 'Marcus Aurelius', 'Meditations, VII.47, trans. Long', 0, ['sky', 'attention']],
   r1l0_marcus_forget: ['Near is thy forgetfulness of all things; and near the forgetfulness of thee by all.', 'Marcus Aurelius', 'Meditations, VII.21, trans. Long', 0, ['death', 'memory']],
   r1l0_seneca_dieeveryday: ['We do not suddenly fall on death, but advance towards it by slight degrees; we die every day.', 'Seneca', 'Letters to Lucilius, 24, trans. Gummere', 0, ['death', 'time']],
-  r1l0_plato_movingimage: ['He resolved to have a moving image of eternity… and this image we call time.', 'Plato', 'Timaeus, 37d, trans. Jowett', 0, ['time', 'wonder']],
   r1l0_montaigne_cat: ['When I play with my cat who knows whether I do not make her more sport than she makes me?', 'Michel de Montaigne', 'Essays, II.12, trans. Cotton', 0, ['animal', 'self']],
   r1l0_augustine_palaces: ['I come to the fields and spacious palaces of my memory, where are the treasures of innumerable images.', 'Augustine of Hippo', 'Confessions, X.8, trans. Pusey', 0, ['memory']],
   r1l0_augustine_riddle: ['I became a great riddle to myself, and I asked my soul, why she was so sad.', 'Augustine of Hippo', 'Confessions, IV.4, trans. Pusey', 0, ['self']],
@@ -117,29 +115,22 @@ export const Q = {
   'r1l2_far-out-to-sea': ['She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone.', 'Virginia Woolf', 'Mrs Dalloway', 0, ['solitude', 'water']],
   'r1l2_snow-falling-faintly': ['He heard the snow falling faintly through the universe and faintly falling, like the descent of their last end, upon all the living and the dead.', 'James Joyce', 'The Dead', 0, ['death', 'silence']],
   'r1l2_horai-ghost': ['It is not made of air at all, but of ghost, the substance of quintillions of quintillions of generations of souls blended into one immense translucency.', 'Lafcadio Hearn', 'Kwaidan, Hōrai', 0, ['death', 'wonder']],
-  'r1l2_stars-like-bees': ['‘Look, look, brothers,’ … ‘look at God’s little stars; they are swarming like bees!’', 'Ivan Turgenev', 'Bezhin Meadow, trans. Garnett', 0, ['sky', 'wonder']],
   'r1l2_patterns-of-shadows': ['We find beauty not in the thing itself but in the patterns of shadows, the light and the darkness, that one thing against another creates.', 'Jun\'ichirō Tanizaki', 'In Praise of Shadows, trans. Harper and Seidensticker', 0, ['light']],
   r1l3_leonardo_river_time: ['The water you touch in a river is the last of that which has passed, and the first of that which is coming. Thus it is with time present.', 'Leonardo da Vinci', 'Notebooks, §1174, trans. Richter', 0, ['time', 'water']],
   r1l3_leonardo_midnight: ['Every object we see will appear larger at midnight than at midday, and larger in the morning than at midday.', 'Leonardo da Vinci', 'Notebooks, §31, trans. Richter', 0, ['attention', 'light']],
   r1l3_vangogh_corot_dream: ['Shortly before his death good old father Corot said: ‘Last night in my dream I saw landscapes with pink-coloured skies.’', 'Vincent van Gogh', 'letter to Theo, trans. Ludovici', 0, ['dream', 'death', 'sky']],
-  r1l3_rodin_time_does_not_stop: ['It is the artist who is truthful and it is photography which lies, for in reality time does not stop.', 'Auguste Rodin', 'Art, ch. 4, trans. Fedden', 0, ['time']],
   r1l3_muir_trees_and_stars: ['Life seems neither long nor short, and we take no more heed to save time or make haste than do the trees and stars.', 'John Muir', 'My First Summer in the Sierra', 0, ['time', 'nature']],
   r1l3_poincare_gleam: ['Thought is only a gleam in the midst of a long night. But it is this gleam which is everything.', 'Henri Poincaré', 'The Value of Science, trans. Halsted', 0, ['light', 'knowledge']],
-  r1l3_poincare_jupiter_clouds: ['Think how diminished humanity would be if, under heavens constantly overclouded, as Jupiter’s must be, it had forever remained ignorant of the stars.', 'Henri Poincaré', 'The Value of Science, ch. 6, trans. Halsted', 0, ['sky', 'knowledge']],
   r1l3_poincare_space_word: ['Space is only a word that we have believed a thing.', 'Henri Poincaré', 'Science and Hypothesis, trans. Halsted', 0, ['knowledge']],
   r1l3_darwin_patagonia_memory: ['In calling up images of the past, I find that the plains of Patagonia frequently cross before my eyes; yet these plains are pronounced by all wretched and useless.', 'Charles Darwin', 'The Voyage of the Beagle, ch. 21', 0, ['memory']],
   r1l3_kandinsky_white_nothingness: ['White has the appeal of the nothingness that is before birth, of the world in the ice age.', 'Wassily Kandinsky', 'Concerning the Spiritual in Art, trans. Sadler', 0, ['silence', 'time']],
   r1l3_beethoven_shepherds_pipe: ['How great was the humiliation when one who stood beside me heard the distant sound of a shepherd’s pipe, and I heard nothing.', 'Ludwig van Beethoven', 'Heiligenstadt Testament, trans. Krehbiel', 0, ['silence', 'solitude']],
-  r1l3_galileo_earthshine: ['The Earth, with fair and grateful exchange, pays back to the Moon an illumination like that which it receives from the Moon.', 'Galileo Galilei', 'The Sidereal Messenger, trans. Carlos', 0, ['light', 'sky']],
   r1l3_okakura_moon_frosted_grass: ['It is autumn; in the desert night, sharp like a sword gleams the moon upon the frosted grass.', 'Kakuzo Okakura', 'The Book of Tea', 0, ['sky', 'nature']],
-  r1l3_constable_slimy_posts: ['But the sound of water escaping from mill-dams, etc., willows, old rotten planks, slimy posts, and brickwork, I love such things.', 'John Constable', 'letter to Fisher', 0, ['attention', 'water']],
   r1l3_constable_silvery_clouds: ['I can hardly write for looking at the silvery clouds; how I sigh for that peace (to paint them) which this world cannot give.', 'John Constable', 'a letter', 0, ['sky', 'attention']],
   r1l3_klee_dead_and_unborn: ['I cannot be grasped in the here and now, for I live just as well with the dead as with the unborn.', 'Paul Klee', 'his epitaph', 0, ['death', 'self', 'time']],
   r1l3_gauguin_following_moon: ['I should like to write as I paint my pictures—that is to say, following my fancy, following the moon, and finding the title long afterwards.', 'Paul Gauguin', 'Intimate Journals, trans. Brooks', 0, ['sky', 'dream']],
-  r2l0_weil_separation_link: ['Every separation is a link.', 'Simone Weil', 'Gravity and Grace, Metaxu, trans. Crawford', 0, ['love', 'change', 'solitude']],
   r2l0_arendt_begin: ['Men, though they must die, are not born in order to die but in order to begin.', 'Hannah Arendt', 'The Human Condition', 0, ['death', 'time', 'change']],
   r2l0_wittgenstein_mystical: ['Not how the world is, is the mystical, but that it is.', 'Ludwig Wittgenstein', 'Tractatus, 6.44, trans. Ogden', 0, ['wonder', 'knowledge']],
-  r2l0_wittgenstein_happy_world: ['The world of the happy is quite another than that of the unhappy.', 'Ludwig Wittgenstein', 'Tractatus, 6.43, trans. Ogden', 0, ['self', 'change']],
   r2l0_seneca_waterclock: ['It is not the last drop that empties the water-clock, but all that which previously has flowed out.', 'Seneca', 'Letters to Lucilius, 24, trans. Gummere', 0, ['time', 'death', 'water']],
   r2l0_heraclitus_sleepers: ['The waking have one common world, but the sleeping turn aside each into a world of his own.', 'Heraclitus', 'fragment 95, trans. Burnet', 0, ['dream', 'solitude']],
   r2l0_ibnarabi_gazelles: ['My heart has become capable of every form: it is a pasture for gazelles and a convent for Christian monks.', 'Ibn Arabi', 'Tarjumān al-Ashwāq, XI, trans. Nicholson', 0, ['love', 'animal', 'self']],
@@ -150,18 +141,14 @@ export const Q = {
   r2l0_plotinus_sunlike: ['Never did eye see the sun unless it had first become sunlike.', 'Plotinus', 'Enneads, I.6.9, trans. MacKenna', 0, ['light', 'sky', 'self']],
   r2l1_keats_posthumous: ['I have an habitual feeling of my real life having passed, and that I am leading a posthumous existence.', 'John Keats', 'letter to Charles Brown, 1820', 0, ['death', 'self', 'time']],
   r2l1_dickinson_thirst: ['Water is taught by thirst; / Land, by the oceans passed.', 'Emily Dickinson', 'Water is taught by thirst', 0, ['water', 'knowledge']],
-  r2l1_blake_cistern: ['The cistern contains, the fountain overflows.', 'William Blake', 'Proverbs of Hell', 0, ['water', 'self']],
   r2l1_neruda_train: ['Is there anything in the world sadder / than a train standing in the rain?', 'Pablo Neruda', 'The Book of Questions, III, trans. O’Daly', 0, ['solitude', 'water', 'silence']],
   r2l1_lorca_cordoba: ['Even though I know the pathways / I never shall arrive at Córdoba.', 'Federico García Lorca', 'Canción de jinete', 0, ['death', 'solitude']],
   r2l1_celan_songs: ['There are / still songs to sing beyond / humankind.', 'Paul Celan', 'Threadsuns, trans. Felstiner', 0, ['silence', 'wonder']],
   r2l1_mandelstam_body: ['I’m given a body—what to do with it?', 'Osip Mandelstam', 'Stone, 1909, trans. Smirnov', 0, ['self', 'wonder']],
   r2l1_machado_beehive: ['Last night, as I was sleeping, / I dreamt—marvelous error!— / that I had a beehive / here inside my heart.', 'Antonio Machado', 'Last night as I was sleeping, trans. Bly', 0, ['dream', 'love']],
-  r2l1_emerson_church: ['I like the silent church before the service begins, better than any preaching.', 'Ralph Waldo Emerson', 'Self-Reliance', 0, ['silence']],
   r2l1_porchia_given: ['I know what I have given you. I do not know what you have received.', 'Antonio Porchia', 'Voices, trans. Merwin', 0, ['love', 'solitude']],
   r2l1_kafka_cage: ['A cage went in search of a bird.', 'Franz Kafka', 'Zürau Aphorisms, 16, trans. Muir', 0, ['animal', 'self']],
   r2l1_transtromer_comet: ['‘My life.’ Thinking these words, I see before me a streak of light. On closer inspection it has the form of a comet.', 'Tomas Tranströmer', 'Memories Look at Me, trans. Fulton', 0, ['self', 'light', 'time']],
-  r2l1_wittgenstein_riddle: ['The solution of the riddle of life in space and time lies outside space and time.', 'Ludwig Wittgenstein', 'Tractatus, 6.4312, trans. Ogden', 0, ['time', 'knowledge']],
-  r2l2_kafka_second: ['In the fight between you and the world back the world.', 'Franz Kafka', 'Zürau Aphorisms, 52, trans. Muir', 0, ['self']],
   r2l2_tolstoy_ivan: ['Ivan Ilych’s life had been most simple and most ordinary and therefore most terrible.', 'Leo Tolstoy', 'The Death of Ivan Ilych, ch. 2, trans. Maude', 0, ['death', 'time']],
   r2l2_tolstoy_myhorse: ['To say my horse in reference to me, a live horse, seemed to me as strange as to say, my earth, my atmosphere, my water.', 'Leo Tolstoy', 'Kholstomer, trans. Dole', 0, ['animal', 'nature']],
   r2l2_melville_orphans: ['Our souls are like those orphans whose unwedded mothers die in bearing them: the secret of our paternity lies in their grave, and we must there to learn it.', 'Herman Melville', 'Moby-Dick, ch. 114', 0, ['self', 'death']],
@@ -170,12 +157,34 @@ export const Q = {
   r2l2_hawthorne_echo: ['Echo is the voice of a reflection in a mirror.', 'Nathaniel Hawthorne', 'American Note-Books', 0, ['silence', 'wonder']],
   r2l2_hearn_dead: ['The dead die never utterly. They sleep in the darkest cells of tired hearts and busy brains.', 'Lafcadio Hearn', 'Kokoro, A Street Singer', 0, ['death', 'memory']],
   r2l3_leonardo_helen: ['Helen, when she looked in her mirror, seeing the withered wrinkles made in her face by old age, wept and wondered why she had twice been carried away.', 'Leonardo da Vinci', 'Notebooks, §1163, trans. Richter', 0, ['time', 'memory', 'change']],
-  r2l3_leonardo_memory: ['Every evil leaves behind a grief in our memory, except the supreme evil, that is death, which destroys this memory together with life.', 'Leonardo da Vinci', 'Notebooks, §1164, trans. Richter', 0, ['death', 'memory']],
   r2l3_sarashina_frozen: ['In my dreams the tears of that cold night are still frozen.', 'Lady Sarashina', 'Sarashina Diary, trans. Omori and Doi', 0, ['dream', 'memory', 'time']],
-  r2l3_sarashina_prenatal: ['It would be very difficult even for a saint to dream of his prenatal life.', 'Lady Sarashina', 'Sarashina Diary, trans. Omori and Doi', 0, ['dream', 'time']],
   r2l3_vangogh_train: ['Just as we take the train to go to Tarascon or Rouen, we take death to go to a star.', 'Vincent van Gogh', 'letter 638 to Theo', 0, ['death', 'sky']],
-  r2l3_mitchell_darkness: ['Looking along this dark strip on the map, each astronomer selected his bit of darkness on which to locate the light of science.', 'Maria Mitchell', 'journal, eclipse of 1878', 0, ['sky', 'knowledge', 'light']],
   r2l3_mitchell_middleself: ['Each individual has a mean or middle self, which is not the man of to-day, nor the man of yesterday, nor the man of to-morrow.', 'Maria Mitchell', 'notebook, 1871', 0, ['self', 'time']],
+  r3l1_ecclesiastes_rivers: ['All the rivers run into the sea; yet the sea is not full; unto the place from whence the rivers come, thither they return again.', 'Ecclesiastes', 'Ecclesiastes 1:7, King James Version', 0, ['water', 'time', 'change']],
+  r3l1_job_pleiades: ['Canst thou bind the sweet influences of Pleiades, or loose the bands of Orion?', 'Book of Job', 'Job 38:31, King James Version', 0, ['sky', 'wonder', 'knowledge']],
+  r3l1_job_horse_thunder: ['Hast thou given the horse strength? hast thou clothed his neck with thunder?', 'Book of Job', 'Job 39:19, King James Version', 0, ['animal', 'wonder']],
+  r3l1_song_heart_waketh: ['I sleep, but my heart waketh.', 'Song of Songs', 'Song of Solomon 5:2, King James Version', 0, ['dream', 'love', 'self']],
+  r3l1_rigveda_perhaps_knows_not: ['Whose eye controls this world in highest heaven, he verily knows it, or perhaps he knows not.', 'Rig Veda', 'X.129, trans. Griffith', 0, ['knowledge', 'sky', 'wonder']],
+  r3l1_katha_sun_not_shine: ['The sun does not shine there, nor the moon, nor the stars; nor do these lightnings shine there, much less this fire.', 'Katha Upanishad', 'Katha Upanishad, V.15, trans. Paramananda', 0, ['light', 'sky', 'silence']],
+  r3l1_kalidasa_loves_before_birth: ['There must be recollections / Of things not seen on earth, / Deep nature’s predilections, / Loves earlier than birth.', 'Kalidasa', 'Shakuntala, Act V, trans. Ryder', 0, ['memory', 'love']],
+  r3l1_hafez_angels_tavern: ['Last night I dreamed that angels stood without / The tavern door, and knocked in vain, and wept.', 'Hafez', 'Divan, XXXIV, trans. Bell', 0, ['dream', 'wonder']],
+  r3l1_maarri_tread_lightly: ['Tread lightly, for the mighty that have been / Might now be breathing in the dust unseen.', 'Abu’l-Ala al-Ma’arri', 'Luzumiyat, XVIII, trans. Rihani', 0, ['death', 'nature']],
+  r3l1_bhartrhari_time_did_not_fly: ['Time did not fly, yet we are gone.', 'Bhartrhari', 'Verses on Renunciation, 7, trans. Vivekananda', 0, ['time', 'death', 'self']],
+  r3l2_sei_moonlit_river: ['I love to cross a river in very bright moonlight and see the trampled water fly up in chips of crystal under the oxen’s feet.', 'Sei Shōnagon', 'The Pillow-Book, trans. Waley', 0, ['water', 'light', 'animal']],
+  r3l2_kenko_full_bloom: ['Are we only to look at flowers in full bloom, at the moon when clear?', 'Yoshida Kenkō', 'Tsuredzure Gusa, 137, trans. Sansom', 0, ['attention', 'nature', 'change']],
+  r3l2_wangwei_moonlight_waves: ['When night was far advanced, I mounted Hua-tzü’s Hill and saw the moonlight tossed up and thrown down by the jostling waves of Wang River.', 'Wang Wei', 'letter to P’ei Ti, trans. Waley', 0, ['light', 'water', 'sky']],
+  r3l2_wangwei_distant_bell: ['The sound of villagers grinding their corn at night filled the gaps between the slow chiming of a distant bell.', 'Wang Wei', 'letter to P’ei Ti, trans. Waley', 0, ['silence', 'attention']],
+  r3l2_komachi_dream: ['Thinking about him / I slept, only to have him / Appear before me— / Had I known it was a dream / I should never have wakened.', 'Ono no Komachi', 'Kokinshū, trans. Keene', 0, ['dream', 'love']],
+  r3l0_lispector_hallelujah: ['At the bottom of everything there is the hallelujah.', 'Clarice Lispector', 'Água Viva, trans. Tobler', 0, ['wonder', 'silence']],
+  r3l3_szymborska_grain: ['We call it a grain of sand, / but it calls itself neither grain nor sand.', 'Wisława Szymborska', 'View with a Grain of Sand, trans. Barańczak and Cavanagh', 0, ['knowledge', 'nature', 'silence']],
+  r3l3_szymborska_lakeview: ['The window has a wonderful view of a lake, / but the view doesn’t view itself.', 'Wisława Szymborska', 'View with a Grain of Sand, trans. Barańczak and Cavanagh', 0, ['attention', 'water', 'self']],
+  r3l3_sebald_deadreturning: ['And so they are ever returning to us, the dead.', 'W. G. Sebald', 'The Emigrants, I, trans. Hulse', 0, ['death', 'memory']],
+  r3l3_sebald_annihilation: ['On every new thing there lies already the shadow of annihilation.', 'W. G. Sebald', 'The Rings of Saturn, I, trans. Hulse', 0, ['change', 'death', 'time']],
+  r3l3_chekhov_eternalsleep: ['The monotonous hollow sound of the sea rising up from below, spoke of the peace, of the eternal sleep awaiting us.', 'Anton Chekhov', 'The Lady with the Dog, II, trans. Garnett', 0, ['water', 'death', 'silence']],
+  r3l3_schulz_thinpaper: ['Reality is as thin as paper and betrays with all its cracks its imitative character.', 'Bruno Schulz', 'The Street of Crocodiles, trans. Wieniewska', 0, ['dream', 'knowledge']],
+  r3l3_calvino_pastnotknown: ['Arriving at each new city, the traveler finds again a past of his that he did not know he had.', 'Italo Calvino', 'Invisible Cities, II, trans. Weaver', 0, ['memory', 'self']],
+  r3l3_carson_yearrepeat: ['Perhaps the hardest thing about losing a lover is / to watch the year repeat its days.', 'Anne Carson', 'The Glass Essay', 0, ['love', 'time', 'memory']],
+  r3l3_bishop_fishhouses: ['It is like what we imagine knowledge to be: / dark, salt, clear, moving, utterly free', 'Elizabeth Bishop', 'At the Fishhouses', 0, ['knowledge', 'water']],
 };
 
 // what each film is about, for choosing a quote to follow it
@@ -197,8 +206,9 @@ export const FILM_THEMES = {
 };
 
 // pickQuote(film, state) -> id. state = { seen: [ids] }, persisted by the caller.
-// Picks, at random, among the unseen quotes sharing the most themes with the film; no id repeats until every
-// quote has been seen, then the cycle starts again. Mutates state.seen.
+// Picks, at random, among the unseen quotes sharing the most themes with the film; among those, quotes added in v3
+// (ids starting r1/r2/r3) come before the first collection, which is picked only when no added quote ties for the best
+// match. No id repeats until every quote has been seen, then the cycle starts again. Mutates state.seen.
 export function pickQuote(film, state, rand = Math.random) {
   const ids = Object.keys(Q), want = FILM_THEMES[film] || [];
   if (!Array.isArray(state.seen)) state.seen = [];
@@ -207,7 +217,8 @@ export function pickQuote(film, state, rand = Math.random) {
   let best = -1, pool = [];
   for (const id of ids) {
     if (seen.has(id)) continue;
-    const s = Q[id][4].reduce((n, t) => n + want.includes(t), 0);
+    // theme matches, doubled, plus 1 for an added quote: the theme match decides, being added breaks the tie
+    const s = 2 * Q[id][4].reduce((n, t) => n + want.includes(t), 0) + /^r\d/.test(id);
     if (s > best) { best = s; pool = [id] } else if (s === best) pool.push(id);
   }
   const id = pool[Math.floor(rand() * pool.length) % pool.length];
