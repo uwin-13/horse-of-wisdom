@@ -822,7 +822,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         float br=vn(p*.32+vec2(-uT*.55,uT*.18));float fl=sin(uT*(3.2+r.z*2.5)+r.y+dot(p,WD)*1.9);
         vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);
         #ifndef FAR
-        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*uHorse.w;
+        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float lie=clamp(uHorse.w-1.,0.,1.),al=clamp(dot(q,hd),-.75-.35*lie,.85+.45*lie);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62+.38*lie,.1,wl)*(.8+1.2*lie)*min(uHorse.w,1.);H*=1.-lie*.5*smoothstep(1.,.3,wl); // lying: the grass under the body pressed flat
         #endif
         float rd=distance(p,uRing.xy)-uRing.z;float rg=exp(-rd*rd*1.6)*uRing.w;b+=normalize(p-uRing.xy+1e-4)*rg*1.1;
         float bl=min(dot(b,b),.86);float gy=height(p);vec3 wp=vec3(p.x,gy-.02,p.y);wp.xz+=b*t*t*H;wp.y+=H*t*sqrt(1.-bl*t*t);
@@ -1253,7 +1253,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
     }
     const SN = 12, sec = Array.from({ length: SN }, () => []);
     P.forEach((p) => sec[Math.floor((Math.atan2(p[0], p[1]) / 6.283185 + 0.5) * SN) % SN].push(p));
-    const grp = new T3.Group(), M = new T3.Matrix4(), Q2 = new T3.Quaternion(), S2 = new T3.Vector3(), E = new T3.Euler();
+    const grp = new T3.Group(), M2 = new T3.Matrix4(), Q2 = new T3.Quaternion(), S2 = new T3.Vector3(), E = new T3.Euler();
     for (const G of sec) {
       if (!G.length) continue;
       const im2 = new T3.InstancedMesh(g, m, G.length);
@@ -1261,7 +1261,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
       G.forEach(([x, z, h], i) => {
         cx2 += x / G.length;
         cz += z / G.length;
-        im2.setMatrixAt(i, M.compose(new T3.Vector3(x, height(x, z) - 0.3, z), Q2.setFromEuler(E.set((rnd() - 0.5) * 0.06, rnd() * 6, (rnd() - 0.5) * 0.06)), S2.set(h * 0.74, h, h * 0.74)));
+        im2.setMatrixAt(i, M2.compose(new T3.Vector3(x, height(x, z) - 0.3, z), Q2.setFromEuler(E.set((rnd() - 0.5) * 0.06, rnd() * 6, (rnd() - 0.5) * 0.06)), S2.set(h * 0.74, h, h * 0.74)));
       });
       let r = 0;
       G.forEach(([x, z, h]) => r = Math.max(r, Math.hypot(x - cx2, z - cz) + h));
@@ -1310,7 +1310,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
     const pts = new T3.Points(pg, pm);
     pts.frustumCulled = false;
     scene.add(pts);
-    const M = new T3.Matrix4(), Q2 = new T3.Quaternion(), S2 = new T3.Vector3();
+    const M2 = new T3.Matrix4(), Q2 = new T3.Quaternion(), S2 = new T3.Vector3();
     return { uRise, pts, im: im2, update(dt, wind, gustAt, cam, fx, fz) {
       uW.value += dt * (0.25 + wind * 3.2);
       uC.value.set(cam.x + fx * 8, cam.y, cam.z + fz * 8);
@@ -1339,7 +1339,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
             l.p.y = -50;
           }
         }
-        im2.setMatrixAt(i, M.compose(l.p, Q2.setFromEuler(l.q), S2.setScalar(l.s * Math.min(1, Math.max(0, (Math.hypot(l.p.x - cam.x, l.p.y - cam.y, l.p.z - cam.z) - 3.2) / 4)))));
+        im2.setMatrixAt(i, M2.compose(l.p, Q2.setFromEuler(l.q), S2.setScalar(l.s * Math.min(1, Math.max(0, (Math.hypot(l.p.x - cam.x, l.p.y - cam.y, l.p.z - cam.z) - 3.2) / 4)))));
       }
       im2.instanceMatrix.needsUpdate = true;
       im2.visible = U.uDis.value.z < 0.5;
@@ -2164,11 +2164,11 @@ vec3 hairLit(vec3 t,vec3 n,vec3 v,vec3 b,float sh,float ao,float glow){ao=clamp(
         groups.push({ a: a + 1, n: N, kind: 2 });
       }
       this.G = G;
-      const M = G.length;
-      this.hp = new Float32Array(M * NN * 3);
-      this.ho = new Float32Array(M * NN * 3);
-      this.fr = new Float32Array(M * 6);
-      this.tex = new T7.DataTexture(new Float32Array(M * TW * 4), TW, M, T7.RGBAFormat, T7.FloatType);
+      const M2 = G.length;
+      this.hp = new Float32Array(M2 * NN * 3);
+      this.ho = new Float32Array(M2 * NN * 3);
+      this.fr = new Float32Array(M2 * 6);
+      this.tex = new T7.DataTexture(new Float32Array(M2 * TW * 4), TW, M2, T7.RGBAFormat, T7.FloatType);
       this.tex.minFilter = this.tex.magFilter = T7.NearestFilter;
       for (const g2 of G) {
         g2.seg = g2.L * (g2.kind < 2 ? SC : 1) / (NN - 1);
@@ -2392,7 +2392,7 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
     },
     simHair(dt, t, wind) {
       if (!this.sm) return;
-      const G = this.G, P = this.hp, O = this.ho, M = this._m || (this._m = new T7.Matrix4()), r = this._r || (this._r = V4()), d = this._d || (this._d = V4()), lat = this._l || (this._l = V4()), up = this._u || (this._u = V4()), al = this._al || (this._al = V4()), fw = this._fw || (this._fw = V4()), FR = this.fr, cg = this.cg, cx = this.cx, cf = this.cf;
+      const G = this.G, P = this.hp, O = this.ho, M2 = this._m || (this._m = new T7.Matrix4()), r = this._r || (this._r = V4()), d = this._d || (this._d = V4()), lat = this._l || (this._l = V4()), up = this._u || (this._u = V4()), al = this._al || (this._al = V4()), fw = this._fw || (this._fw = V4()), FR = this.fr, cg = this.cg, cx = this.cx, cf = this.cf, gp = this.free || this.lift > 0.05 ? null : this.gp;
       const gu = wind ? wind.at(this.p.x, this.p.z) : 0, br = wind ? wind.breeze : 0.2, W0 = WD[0] * (br * 1 + gu * 4.2) + this.air.x, W2 = WD[1] * (br * 1 + gu * 4.2) + this.air.z, sv = Math.min(8, this._sv || 0), W1 = gu * 0.7 + this.air.y, gv = -10.5 * (1 - this.u.uStar.value * 0.8), f2 = dt * dt, wob = 0.35 * br + gu * 1.1 + sv * 0.16, idt = 0.55 / dt;
       const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), tb = this._tb || (this._tb = [V4(), V4(), V4(), V4()]);
       for (let i = 0; i < 4; i++) tb[i].setFromMatrixPosition(this.bones[this.B["tail_" + (i + 1)]].matrixWorld).add(this.so);
@@ -2436,15 +2436,15 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
           P[o + 1] = O[o + 1] = r.y;
           P[o + 2] = O[o + 2] = r.z;
         } else {
-          this.skinM(q.sk, M);
-          r.copy(q.r).applyMatrix4(M).add(this.so);
+          this.skinM(q.sk, M2);
+          r.copy(q.r).applyMatrix4(M2).add(this.so);
           if (K === 0) d.set(lerp(q.d.x, q.side * 0.3, Fl * 0.85), lerp(q.d.y, 0.55, Fl * 0.85), lerp(q.d.z, -0.78, Fl * 0.85));
           else d.copy(q.d);
-          d.transformDirection(M);
-          lat.set(1, 0, 0).transformDirection(M);
-          al.copy(q.al).transformDirection(M);
-          up.set(0, 1, 0).transformDirection(M);
-          fw.set(0, 0, 1).transformDirection(M);
+          d.transformDirection(M2);
+          lat.set(1, 0, 0).transformDirection(M2);
+          al.copy(q.al).transformDirection(M2);
+          up.set(0, 1, 0).transformDirection(M2);
+          fw.set(0, 0, 1).transformDirection(M2);
           P[o] = O[o] = r.x;
           P[o + 1] = O[o + 1] = r.y;
           P[o + 2] = O[o + 2] = r.z;
@@ -2516,7 +2516,7 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
           continue;
         }
         if (K === 1) {
-          const E = M.elements, A = q.A, Bk = q.Bk, w0 = t * 2.3 + q.u * 9, life = 0.02 + 0.05 * Math.min(1.6, wob);
+          const E = M2.elements, A = q.A, Bk = q.Bk, w0 = t * 2.3 + q.u * 9, life = 0.02 + 0.05 * Math.min(1.6, wob);
           let x = r.x, y = r.y, z = r.z;
           const lr2 = q.lr || (q.lr = new Float32Array(3)), cxx = this._hi ? (r.x - lr2[0]) * 0.94 : 0, cyy = this._hi ? (r.y - lr2[1]) * 0.8 : 0, czz = this._hi ? (r.z - lr2[2]) * 0.94 : 0;
           lr2[0] = r.x;
@@ -2659,6 +2659,10 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
               P[i] += hx * e;
               P[i + 2] += hz * e;
             }
+          }
+          if (gp) {
+            const g2 = gp[0] + gp[1] * (P[i] - this.p.x) + gp[2] * (P[i + 2] - this.p.z) + 0.02;
+            if (P[i + 1] < g2) P[i + 1] = g2;
           }
         }
       }
@@ -3333,7 +3337,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       for (let li = 0; li < Ls.length; li++) {
         const L2 = Ls[li], c = this.clips[L2.c];
         if (li === Ls.length - 1 && L2.w < 1) L2.w = Math.min(1, L2.w + dt / (L2.fade || 0.5));
-        if (L2.once) L2.ph = Math.min(0.9999, L2.ph + dt / c.d * L2.rate);
+        if (L2.once) L2.ph = Math.max(0, Math.min(0.9999, L2.ph + dt / c.d * L2.rate));
         else L2.ph = (L2.ph + dt / c.d * L2.rate) % 1;
         const w = first ? 1 : ss2(0, 1, L2.w);
         const f = L2.ph * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a;
@@ -3422,6 +3426,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       const lf = ss2(1, 7, Math.max(sp2, this.air.length()));
       this.rotM(B.tail_1, X, this.tail + lerp2(-0.5, 0.16, lf));
       this.rotM(B.tail_2, X, lerp2(0.1, 0.12, lf));
+      this.post && this.post(dt, t);
       this.group.position.set(this.p.x, this.p.y + this.lift, this.p.z);
       this.group.rotation.set(0, this.yaw, 0, "YXZ");
       if (this.pitch) this.group.rotation.x = this.pitch;
@@ -3465,13 +3470,13 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         } else if (!was) this.steps[k] = { up: false };
         else if (y > 0.13) was.up = true;
       }
-      U.uHorse.value.set(this.p.x, this.p.z, this.yaw, this.lift > 0.5 ? 0 : 1);
+      U.uHorse.value.set(this.p.x, this.p.z, this.yaw, (this.lift > 0.5 ? 0 : 1) * (1 + (this.lie || 0)));
       if (this.pts.visible) {
         this.cu.uBT.value = this.skel.boneTexture;
-        const M = this.cu.uCon.value, v = this._v || (this._v = V5()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position;
-        M.copy(this.conM).multiply(this._gi ? this._gi.copy(this.group.matrixWorld).invert() : this._gi = this.group.matrixWorld.clone().invert());
+        const M2 = this.cu.uCon.value, v = this._v || (this._v = V5()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position;
+        M2.copy(this.conM).multiply(this._gi ? this._gi.copy(this.group.matrixWorld).invert() : this._gi = this.group.matrixWorld.clone().invert());
         this.cj.forEach((b, i) => {
-          v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M);
+          v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M2);
           jp.setXYZ(i, v.x, v.y, v.z);
         });
         this.ce.forEach(([a, b], i) => {
@@ -3698,7 +3703,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
   }
   var VAR = [[0.1, -0.04], [0.3, -0.16], [-0.12, 0.16], [0.02, 0.1]];
   function bake(H2, clip) {
-    const c = H2.clips[clip], F = c.n - 1, nb = H2.bones.length, w = nb * 3, D = new Float32Array(w * F * VAR.length * 4), M = H2.bones.map(() => new T10.Matrix4()), q = new T10.Quaternion(), one = new T10.Vector3(1, 1, 1), L2 = new T10.Matrix4(), S2 = new T10.Matrix4(), p = new T10.Vector3(), rx = new T10.Quaternion(), X = new T10.Vector3(1, 0, 0), wq = H2.bones.map(() => new T10.Quaternion()), inv = new T10.Quaternion();
+    const c = H2.clips[clip], F = c.n - 1, nb = H2.bones.length, w = nb * 3, D = new Float32Array(w * F * VAR.length * 4), M2 = H2.bones.map(() => new T10.Matrix4()), q = new T10.Quaternion(), one = new T10.Vector3(1, 1, 1), L2 = new T10.Matrix4(), S2 = new T10.Matrix4(), p = new T10.Vector3(), rx = new T10.Quaternion(), X = new T10.Vector3(1, 0, 0), wq = H2.bones.map(() => new T10.Quaternion()), inv = new T10.Quaternion();
     const hoof = ["front_leg_leaf_l", "front_leg_leaf_r", "back_leg_leaf_l", "back_leg_leaf_r"].map((k) => H2.B[k]), feet = new Float32Array(F * 4 * 3), tail = new Float32Array(F * 3), a5 = H2.B.spine_5, a6 = H2.B.spine_6, hd = H2.B.head, hp = H2.B.hips;
     VAR.forEach(([neck, head], v) => {
       for (let f = 0; f < F; f++) for (let i = 0; i < nb; i++) {
@@ -3716,13 +3721,13 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         else p.copy(H2.bones[i].position);
         L2.compose(p, q, one);
         if (pa >= 0) {
-          M[i].multiplyMatrices(M[pa], L2);
+          M2[i].multiplyMatrices(M2[pa], L2);
           wq[i].multiplyQuaternions(wq[pa], q);
         } else {
-          M[i].copy(L2);
+          M2[i].copy(L2);
           wq[i].copy(q);
         }
-        const e = S2.multiplyMatrices(M[i], H2.ibm[i]).elements, k = ((v * F + f) * w + i * 3) * 4;
+        const e = S2.multiplyMatrices(M2[i], H2.ibm[i]).elements, k = ((v * F + f) * w + i * 3) * 4;
         for (let r = 0; r < 3; r++) {
           D[k + r * 4] = e[r];
           D[k + r * 4 + 1] = e[4 + r];
@@ -3730,7 +3735,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
           D[k + r * 4 + 3] = e[12 + r];
         }
         if (v === 0) {
-          const h = hoof.indexOf(i), m = M[i].elements;
+          const h = hoof.indexOf(i), m = M2[i].elements;
           if (h >= 0) feet.set([m[12], m[13], m[14]], (f * 4 + h) * 3);
           if (i === H2.B.tail_3) tail.set([m[12], m[13], m[14]], f * 3);
         }
@@ -4187,11 +4192,11 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       this._c = new T11.Vector3();
       this._n = new T11.Vector3();
       this.H = horse;
-      const M = this.nd = SPAWN * q | 0;
-      this.dA = new Float32Array(M * 4).fill(-99);
-      this.dB = new Float32Array(M * 4);
+      const M2 = this.nd = SPAWN * q | 0;
+      this.dA = new Float32Array(M2 * 4).fill(-99);
+      this.dB = new Float32Array(M2 * 4);
       const dg = new T11.BufferGeometry();
-      dg.setAttribute("position", new T11.BufferAttribute(new Float32Array(M * 3), 3));
+      dg.setAttribute("position", new T11.BufferAttribute(new Float32Array(M2 * 3), 3));
       this.atA = new T11.BufferAttribute(this.dA, 4);
       this.atB = new T11.BufferAttribute(this.dB, 4);
       this.atA.setUsage(T11.DynamicDrawUsage);
@@ -4327,7 +4332,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       const f = clamp4(s2 / ds, 0, N - 1e-3), i = f | 0;
       return lerp4(A[i], A[i + 1], f - i);
     };
-    const UP = 25 * big, DOWN = LEN - 23 * big, PK = UP + (DOWN - UP) * 0.46, alt = (s2) => top * ss4(UP, PK, s2) * ss4(DOWN, PK + (DOWN - UP) * 0.06, s2), yAt = (s2) => {
+    const UP = 25 * big, DOWN2 = LEN - 23 * big, PK = UP + (DOWN2 - UP) * 0.46, alt = (s2) => top * ss4(UP, PK, s2) * ss4(DOWN2, PK + (DOWN2 - UP) * 0.06, s2), yAt = (s2) => {
       const x = p0.x + at(X, s2), z = p0.z + at(Z, s2), h2 = hgt(x, z), a = alt(s2);
       return Math.max(lerp4(p0.y, h2, ss4(12, 2, a)) + a, h2 + Math.min(a, 5));
     };
@@ -4386,12 +4391,12 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       else if (v > 0.3) gait("walk", 0.5, clamp4(v / 1.72, 0.4, 1.2));
       H2.air.set(-Math.sin(H2.yaw) * v * 0.72, 0.25 - dy * 1.5, -Math.cos(H2.yaw) * v * 0.72);
       H2.tail = 0.1 * air;
-      const climb = ss4(UP - 9, UP + 4, s) * ss4(PK * 1.02, PK * 0.8, s), land = ss4(16, 5, a) * ss4(HALF, HALF + 20, s) * ss4(DOWN + 5, DOWN - 4, s);
+      const climb = ss4(UP - 9, UP + 4, s) * ss4(PK * 1.02, PK * 0.8, s), land = ss4(16, 5, a) * ss4(HALF, HALF + 20, s) * ss4(DOWN2 + 5, DOWN2 - 4, s);
       W.flap += (Math.max(climb, land * 0.8, 0.13 * air) - W.flap) * e(1.8);
       W.rate += ((climb > 0.2 ? 0.74 : land > 0.2 ? 0.8 : 0.34) - W.rate) * e(1.6);
       W.raise += (0.42 * ss4(2, 10, s) * ss4(UP + 6, UP - 2, s) + 0.3 * land - W.raise) * e(2);
       W.roll += (clamp4(bank * -0.22, -0.16, 0.16) - W.roll) * e(2);
-      if (!folding && s > DOWN + 3) {
+      if (!folding && s > DOWN2 + 3) {
         folding = true;
         cue("land");
         const a0 = W.uA.value;
@@ -4904,12 +4909,24 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const H2 = this.H, S2 = this.S;
       let hx = 0, hz = 0, v = 0;
       const k = this.keys, f = (k.up ? 1 : 0) - (k.down ? 1 : 0), s = (k.right ? 1 : 0) - (k.left ? 1 : 0);
-      if (f || s) {
-        const a = this.yaw + Math.atan2(-s, f);
-        hx = Math.sin(a);
-        hz = Math.cos(a);
-        v = k.run ? 8 : k.slow ? 1.3 : 3.3;
+      const any = f || s, held = this.rest && this.rest.busy;
+      if (any && !this.kAny) this.kh = H2.yaw;
+      if (f && f !== this.kf) {
+        this.kh = f > 0 ? this.yaw : this.yaw + Math.PI;
+        this.kt = 0;
+      }
+      if (!f && this.kf && this.kt < 0.45) this.kgo = 1.1;
+      this.kf = f;
+      this.kAny = any;
+      if (f && !held) this.kt += dt;
+      if (!held && this.kgo > 0) this.kgo -= dt;
+      if (any || this.kgo > 0) {
+        if (s) this.kh -= s * dt * (f ? 1.05 : 1.25) * (k.run ? 0.75 : 1);
+        hx = Math.sin(this.kh);
+        hz = Math.cos(this.kh);
+        v = !f && !(this.kgo > 0) ? 0.6 : k.run ? 8 : this.kt > 1.2 ? 3.3 : 1.35;
         this.kd = true;
+        this.moved = false;
       } else if (this.kd && !this.moved) v = 0;
       else {
         const t = this.target();
@@ -4947,9 +4964,25 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       return b;
     }
+    // who is leading: the keys, or the mouse (last deliberate input wins; main.js decides when the mouse takes over)
+    get ctl() {
+      return this.kd && !this.moved ? "keys" : "mouse";
+    }
     move(dt) {
       const H2 = this.H;
       H2.sp = H2.sp || 0;
+      if (this.rest && this.rest.busy) {
+        if (this.on) {
+          this.steer(dt);
+          if (this.vt > 0) this.rest.wake();
+        }
+        if (this.mv) this.rest.wake();
+        H2.sp = 0;
+        this.tr = 0;
+        this.vt = 0;
+        H2.p.y = height(H2.p.x, H2.p.z);
+        return;
+      }
       let want = H2.yaw, tv = 0, turn = 1.5;
       const m = this.mv;
       if (m) {
@@ -5052,10 +5085,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const sp = H2.sp || 0;
       this.F.x += (H2.p.x - this.F.x) * k;
       this.F.z += (H2.p.z - this.F.z) * k;
-      this.F.y += (Math.max(H2.p.y, POND - 0.5) + H2.lift - this.F.y) * (1 - Math.exp(-dt * 2.2));
+      this.F.y += (Math.max(H2.p.y, POND - 0.5) + H2.lift - (this.low || 0) - this.F.y) * (1 - Math.exp(-dt * 2.2));
       this.hold -= dt;
       let r = 0;
-      if (this.on && this.auto && this.hold < 0 && sp > 0.25) {
+      if (this.on && this.auto && this.hold < 0 && sp > 0.25 && !this.keys.down) {
         const e = wrap(H2.yaw - this.yaw);
         r = Math.sin(e) * (Math.abs(e) > 2.6 ? 0.25 : 1) * Math.min(1, sp / 1.6) * 0.95;
       } else if (!this.on && this.auto && this.hold < -6) r = 0.018;
@@ -5231,11 +5264,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       await S2.wait(0.6);
     },
     async constellation() {
-      const { S: S2, H: H2, snd: snd2 } = this, mz = Math.atan2(S2.moonDir.x, S2.moonDir.z), dm = wrap(this.vy - mz), y = Math.abs(dm) < 0.52 ? mz + (dm < 0 ? -0.52 : 0.52) : this.vy, el = S2.wide ? 0.44 : 0.5, D = 60, dir = V6(Math.sin(y) * Math.cos(el), Math.sin(el), Math.cos(y) * Math.cos(el)), sc = S2.wide ? 14 : 11, M = new T12.Matrix4(), basis = new T12.Matrix4().lookAt(V6(), dir, V6(0, 1, 0)), o = this.home().p.clone();
+      const { S: S2, H: H2, snd: snd2 } = this, mz = Math.atan2(S2.moonDir.x, S2.moonDir.z), dm = wrap(this.vy - mz), y = Math.abs(dm) < 0.52 ? mz + (dm < 0 ? -0.52 : 0.52) : this.vy, el = S2.wide ? 0.44 : 0.5, D = 60, dir = V6(Math.sin(y) * Math.cos(el), Math.sin(el), Math.cos(y) * Math.cos(el)), sc = S2.wide ? 14 : 11, M2 = new T12.Matrix4(), basis = new T12.Matrix4().lookAt(V6(), dir, V6(0, 1, 0)), o = this.home().p.clone();
       const R2 = new T12.Matrix4().makeRotationY(-1.36);
-      M.copy(basis).multiply(R2).multiply(new T12.Matrix4().makeScale(sc, sc, sc)).multiply(new T12.Matrix4().makeTranslation(0, -1.05, -0.15));
-      M.setPosition(V6().setFromMatrixPosition(M).addScaledVector(dir, D).add(o));
-      H2.conM = M;
+      M2.copy(basis).multiply(R2).multiply(new T12.Matrix4().makeScale(sc, sc, sc)).multiply(new T12.Matrix4().makeTranslation(0, -1.05, -0.15));
+      M2.setPosition(V6().setFromMatrixPosition(M2).addScaledVector(dir, D).add(o));
+      H2.conM = M2;
       snd2.lift(1, 4);
       this.calm(1);
       H2.pts.visible = H2.cjp.visible = H2.cjl.visible = true;
@@ -6218,6 +6251,583 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
 
+  // src/rest.js
+  var AFTER = 30;
+  var DOWN = 5.4;
+  var RISE_AT = 0.25;
+  var RISE_RATE = 1.12;
+  var SNIFF = 1.9;
+  var e3 = (x) => {
+    x = clamp2(x, 0, 1);
+    return x * x * (3 - 2 * x);
+  };
+  var win = (a, b, t) => e3((t - a) / (b - a));
+  function sample(H2, c, ph) {
+    const C2 = H2.clips[c], n = H2.bones.length, f = clamp2(ph, 0, 1) * (C2.n - 1), a = Math.min(C2.n - 2, Math.floor(f)), k = f - a, q = [];
+    for (let i = 0; i < n; i++) {
+      const o = (a * n + i) * 4, A = new T12.Quaternion(C2.Q[o], C2.Q[o + 1], C2.Q[o + 2], C2.Q[o + 3]).normalize(), B = new T12.Quaternion(C2.Q[o + n * 4], C2.Q[o + n * 4 + 1], C2.Q[o + n * 4 + 2], C2.Q[o + n * 4 + 3]).normalize();
+      q.push(A.slerp(B, k));
+    }
+    return { q, p: V6(lerp2(C2.pos[a * 3], C2.pos[a * 3 + 3], k), lerp2(C2.pos[a * 3 + 1], C2.pos[a * 3 + 4], k), lerp2(C2.pos[a * 3 + 2], C2.pos[a * 3 + 5], k)) };
+  }
+  function bake2(H2) {
+    const B = H2.B, bs = H2.bones, n = bs.length, g = H2.group, SC4 = g.scale.x, hips = B.hips, X = V6(1, 0, 0);
+    const keep = { p: g.position.clone(), r: g.rotation.clone(), q: bs.map((b) => b.quaternion.clone()), h: bs[hips].position.clone() };
+    g.position.set(0, 0, 0);
+    g.rotation.set(0, 0, 0);
+    const upd = () => g.updateMatrixWorld(true), mp = (i, v = V6()) => v.setFromMatrixPosition(bs[i].matrixWorld).divideScalar(SC4);
+    const set = (P) => {
+      for (let i = 0; i < n; i++) bs[i].quaternion.copy(P.q[i]);
+      bs[hips].position.copy(P.p);
+      upd();
+    }, read = () => ({ q: bs.map((b) => b.quaternion.clone()), p: bs[hips].position.clone() });
+    const kind = bs.map((b) => /^(spine_4|spine_5|spine_6|head|ear|nose|mouth|front_scapula|ribcage_front)/.test(b.name) ? "neck" : /^front_leg|^front_humerus|^front_scapula/.test(b.name) ? b.name.endsWith("_l") ? "fl" : "fr" : /^back_leg/.test(b.name) ? b.name.endsWith("_l") ? "bl" : "br" : /^tail/.test(b.name) ? "tail" : "trunk");
+    const mix = (P, Q3, w) => ({ q: P.q.map((x, i) => x.clone().slerp(Q3.q[i], typeof w === "function" ? w(kind[i], i) : w)), p: P.p.clone().lerp(Q3.p, typeof w === "function" ? w("trunk", hips) : w) });
+    const part = (P, Q3, kinds) => ({ q: P.q.map((x, i) => kinds.includes(kind[i]) ? Q3.q[i].clone() : x.clone()), p: P.p.clone() });
+    const rootInv = new T12.Matrix4();
+    bs[0].updateMatrix();
+    rootInv.copy(bs[0].matrix).invert();
+    const root = bs[0].matrix.clone();
+    const hipsBy = (dx, dy, dz) => {
+      const v = bs[hips].position.clone().applyMatrix4(root);
+      v.x += dx;
+      v.y += dy;
+      v.z += dz;
+      bs[hips].position.copy(v.applyMatrix4(rootInv));
+      upd();
+    };
+    const ik2 = (a, b, e, t, pole) => {
+      const A = mp(a), Bp = mp(b), E = mp(e), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(E), d = clamp2(A.distanceTo(t), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+      const u = A.clone().sub(Bp).normalize(), v = E.clone().sub(Bp).normalize(), cur = Math.acos(clamp2(u.dot(v), -1, 1)), want = Math.acos(clamp2((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+      const ax = V6().crossVectors(u, v);
+      if (ax.lengthSq() < 1e-10) ax.set(1, 0, 0);
+      H2.rotM(b, ax.normalize(), want - cur);
+      upd();
+      aim(a, e, t);
+      if (pole) {
+        const A2 = mp(a), d2 = t.clone().sub(A2).normalize(), m = mp(b).sub(A2), q = pole.clone().sub(A2);
+        m.addScaledVector(d2, -m.dot(d2));
+        q.addScaledVector(d2, -q.dot(d2));
+        if (m.lengthSq() > 1e-8 && q.lengthSq() > 1e-8) {
+          m.normalize();
+          q.normalize();
+          const an = Math.atan2(V6().crossVectors(m, q).dot(d2), m.dot(q));
+          H2.rotM(a, d2, an);
+          upd();
+        }
+      }
+    };
+    const aim = (a, e, t) => {
+      const A = mp(a), E = mp(e).sub(A), D = t.clone().sub(A);
+      if (E.lengthSq() < 1e-10 || D.lengthSq() < 1e-10) return;
+      E.normalize();
+      D.normalize();
+      const ax = V6().crossVectors(E, D), s = ax.length();
+      if (s < 1e-7) return;
+      H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E.dot(D)));
+      upd();
+    };
+    const raise = (a, e, y) => {
+      const A = mp(a), E = mp(e);
+      if (E.y >= y) return;
+      const l = A.distanceTo(E), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy)), hx = E.x - A.x, hz = E.z - A.z, hl = Math.hypot(hx, hz) || 1;
+      aim(a, e, V6(A.x + hx / hl * h, A.y + dy, A.z + hz / hl * h));
+    };
+    const blendBones = (P, ids, w) => {
+      if (w >= 1) return;
+      for (const i of ids) bs[i].quaternion.copy(P.q[i].clone().slerp(bs[i].quaternion, w));
+      upd();
+    };
+    const leg = (s) => ({ sc: B["front_scapula_" + s], hu: B["front_humerus_" + s], up: B["front_leg_upper_" + s], lo: B["front_leg_lower_" + s], an: B["front_leg_ankle_" + s], fo: B["front_leg_foot_" + s], lf: B["front_leg_leaf_" + s] });
+    const hind = (s) => ({ pe: B["back_leg_pelvis_" + s], up: B["back_leg_upper_" + s], lo: B["back_leg_lower_" + s], an: B["back_leg_ankle_" + s], fo: B["back_leg_foot_" + s], to: B["back_leg_toe_" + s], lf: B["back_leg_leaf_" + s] });
+    const sv = V6(), skinLow = () => {
+      const pos2 = H2.pos, w = H2.wt, j = H2.sj, nv = pos2.length / 3, M2 = bs.map((b, i) => new T12.Matrix4().multiplyMatrices(b.matrixWorld, H2.ibm[i]));
+      let lo = 9, who = 0;
+      for (let i = 0; i < nv; i += 2) {
+        let y = 0, bw = 0, bj = 0;
+        for (let k = 0; k < 4; k++) {
+          const ww = w[i * 4 + k];
+          if (!ww) continue;
+          sv.set(pos2[i * 3], pos2[i * 3 + 1], pos2[i * 3 + 2]).applyMatrix4(M2[j[i * 4 + k]]);
+          y += sv.y * ww;
+          if (ww > bw) {
+            bw = ww;
+            bj = j[i * 4 + k];
+          }
+        }
+        y /= SC4;
+        if (y < lo) {
+          lo = y;
+          who = bj;
+        }
+      }
+      return [lo, bs[who].name];
+    };
+    H2.skinLow = skinLow;
+    const F = { l: leg("l"), r: leg("r") }, R2 = { l: hind("l"), r: hind("r") };
+    const I = sample(H2, "idle", 0), Sl = sample(H2, "sleep", 0), G = sample(H2, "getup", RISE_AT);
+    const bend = (a) => {
+      const a4 = a * 0.32;
+      H2.rotM(B.spine_4, X, a4);
+      for (const k of ["front_scapula_l", "front_scapula_r", "ribcage_front"]) H2.rotM(B[k], X, -a4);
+      H2.rotM(B.spine_5, X, a * 0.3);
+      H2.rotM(B.spine_6, X, a * 0.22);
+      H2.rotM(B.head, X, a * 0.16);
+      upd();
+    };
+    const headTo = (P, y) => {
+      let best = 0, bd = 9;
+      for (let a = -1.2; a <= 2.4; a += 0.05) {
+        set(P);
+        bend(a);
+        const m = mp(B.mouth_tip).y, d = Math.abs(m - y) + Math.abs(a) * 0.02;
+        if (d < bd) {
+          bd = d;
+          best = a;
+        }
+      }
+      set(P);
+      bend(best);
+      return read();
+    };
+    const lowNeck = headTo(I, 0.92);
+    set(I);
+    const plant = { l: mp(R2.l.lf), r: mp(R2.r.lf) }, hockOff = { l: mp(R2.l.an).sub(plant.l), r: mp(R2.r.an).sub(plant.r) };
+    const kneelFrom = part(part(lowNeck, Sl, ["fl", "fr"]), mix(lowNeck, I, 0.4), ["neck"]);
+    const kneel = () => {
+      set(kneelFrom);
+      hipsBy(0, -0.13, 0.02);
+      H2.rotM(hips, X, 0.3);
+      upd();
+      for (const s of ["l", "r"]) {
+        const f = F[s], sh = mp(f.hu), kn = V6(s === "l" ? 0.16 : -0.16, 0.085, sh.z + 0.03);
+        ik2(f.hu, f.up, f.lo, kn, sh.clone().add(V6(0, -0.2, -0.6)));
+        const fe = V6(kn.x, 0.07, kn.z - 0.27);
+        aim(f.lo, f.an, fe);
+        aim(f.an, f.lf, V6(fe.x, 0.13, fe.z - 0.17));
+      }
+      for (const s of ["l", "r"]) {
+        const h = R2[s];
+        ik2(h.up, h.lo, h.an, plant[s].clone().add(hockOff[s]), mp(h.up).add(V6(0, -0.3, 0.7)));
+        aim(h.an, h.lf, plant[s]);
+      }
+      return read();
+    };
+    const K2 = headTo(kneel(), 0.16);
+    const SlH = headTo(Sl, 0.5);
+    const fps = 30, N = Math.round(DOWN * fps) + 1, Q2 = new Int16Array(N * n * 4), pos = [];
+    for (let f = 0; f < N; f++) {
+      const t = f / (N - 1) * DOWN;
+      let P = mix(I, lowNeck, (k) => k === "neck" ? win(0, 1.3, t) : 0);
+      const wk = (k) => k === "fl" ? win(1.9, 3, t) : k === "fr" ? win(2.1, 3.2, t) : k === "neck" ? win(2, 3.3, t) : k === "bl" || k === "br" ? win(2, 3.3, t) : win(2, 3.3, t);
+      P = mix(P, K2, wk);
+      const wl = (k) => k === "neck" ? win(3.3, 4.7, t) : k === "bl" || k === "br" ? win(3.2, 4.5, t) : k === "tail" ? win(3, 4.4, t) : k === "fl" || k === "fr" ? win(3.5, 4.8, t) : win(3.3, 4.7, t);
+      P = mix(P, Sl, wl);
+      P = mix(P, SlH, (k) => k === "neck" ? win(4.3, 5.4, t) : 0);
+      set(P);
+      if (t > 1 && t < 2.6) {
+        const s = Math.sin((t - 1) * 9) * ss2(1, 1.4, t) * ss2(2.6, 2.2, t);
+        H2.rotM(B.head, X, s * 0.06);
+        H2.rotM(B.spine_6, X, s * 0.03);
+        upd();
+      }
+      if (mp(B.mouth_tip).y < 0.06) set(headTo(read(), 0.06));
+      const hw = 1 - win(3.2, 3.9, t);
+      if (hw > 0 && t > 1.9) for (const s of ["l", "r"]) {
+        const h = R2[s], ids = [h.up, h.lo, h.an], P0 = read();
+        ik2(h.up, h.lo, h.an, plant[s].clone().add(hockOff[s]), mp(h.up).add(V6(0, -0.3, 0.7)));
+        aim(h.an, h.lf, plant[s]);
+        blendBones(P0, ids, hw);
+      }
+      for (const s of ["l", "r"]) {
+        const f2 = F[s];
+        const kn = mp(f2.lo);
+        if (kn.y < 0.08) {
+          ik2(f2.hu, f2.up, f2.lo, V6(kn.x, 0.08, kn.z), mp(f2.hu).add(V6(0, -0.2, -0.6)));
+        }
+        raise(f2.lo, f2.an, 0.07);
+      }
+      for (const s of ["l", "r"]) {
+        if (t > 2.2) raise(F[s].an, F[s].lf, 0.08);
+        const hm = t > 3.4 ? 0.08 : t > 2.8 ? 0.012 : -1;
+        raise(R2[s].an, R2[s].lf, hm);
+      }
+      lift();
+      const p = bs[hips].position;
+      pos.push(+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4));
+      for (let i = 0; i < n; i++) {
+        const q = bs[i].quaternion, o = (f * n + i) * 4;
+        Q2[o] = q.x * 32767;
+        Q2[o + 1] = q.y * 32767;
+        Q2[o + 2] = q.z * 32767;
+        Q2[o + 3] = q.w * 32767;
+      }
+    }
+    function lift() {
+      let lo = 0;
+      for (let i = 0; i < n; i++) {
+        if (kind[i] === "tail" || kind[i] === "neck") continue;
+        const y = mp(i).y;
+        if (y < lo) lo = y;
+      }
+      const sk = skinLow();
+      if (lo < -4e-3) hipsBy(0, -lo - 4e-3, 0);
+      if (sk[0] < -0.03) hipsBy(0, -sk[0] - 0.03, 0);
+    }
+    H2.clips.liedown = { d: DOWN, n: N, pos, Q: Q2 };
+    {
+      const gd = H2.clips.getup.d, RT = (1 - RISE_AT) * gd / RISE_RATE, M2 = Math.round(RT * fps) + 1, Qr = new Int16Array(M2 * n * 4), pr = [];
+      for (let f = 0; f < M2; f++) {
+        const t = f / (M2 - 1) * RT, Gt = sample(H2, "getup", RISE_AT + t * RISE_RATE / gd);
+        set(mix(mix(SlH, Gt, win(0, 0.55, t)), I, (k) => k === "neck" ? 0.5 * win(0.2, 0.6, t) : 0));
+        for (const s of ["l", "r"]) {
+          const f2 = F[s], kn = mp(f2.lo);
+          if (kn.y < 0.08) ik2(f2.hu, f2.up, f2.lo, V6(kn.x, 0.08, kn.z), mp(f2.hu).add(V6(0, -0.2, -0.6)));
+          raise(f2.lo, f2.an, 0.05);
+          raise(f2.an, f2.lf, 0);
+          raise(R2[s].an, R2[s].lf, 0);
+        }
+        lift();
+        const p = bs[hips].position;
+        pr.push(+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4));
+        for (let i = 0; i < n; i++) {
+          const q = bs[i].quaternion, o = (f * n + i) * 4;
+          Qr[o] = q.x * 32767;
+          Qr[o + 1] = q.y * 32767;
+          Qr[o + 2] = q.z * 32767;
+          Qr[o + 3] = q.w * 32767;
+        }
+      }
+      H2.clips.rise = { d: RT, n: M2, pos: pr, Q: Qr };
+    }
+    set(SlH);
+    const lp = bs[hips].position;
+    const Ql = new Int16Array(2 * n * 4);
+    for (let f = 0; f < 2; f++) for (let i = 0; i < n; i++) {
+      const q = bs[i].quaternion, o = (f * n + i) * 4;
+      Ql[o] = q.x * 32767;
+      Ql[o + 1] = q.y * 32767;
+      Ql[o + 2] = q.z * 32767;
+      Ql[o + 3] = q.w * 32767;
+    }
+    H2.clips.lying = { d: 4, n: 2, pos: [lp.x, lp.y, lp.z, lp.x, lp.y, lp.z], Q: Ql };
+    bs.forEach((b, i) => b.quaternion.copy(keep.q[i]));
+    bs[hips].position.copy(keep.h);
+    g.position.copy(keep.p);
+    g.rotation.copy(keep.r);
+    upd();
+  }
+  var Rest = class _Rest {
+    constructor(S2, H2, L2, app2) {
+      this.S = S2;
+      this.H = H2;
+      this.L = L2;
+      this.app = app2;
+      this.state = "up";
+      this.quiet = 0;
+      this.after = AFTER;
+      this.t = 0;
+      this.k = 0;
+      this.lie = 0;
+      this.droop = 0;
+      this.waiters = [];
+      this.ear = { t: 3, s: 1, k: 0 };
+      this.glance = 14;
+      this.sniffT = 0;
+      const t0 = performance.now();
+      bake2(H2);
+      this.bakeMs = performance.now() - t0;
+      L2.rest = this;
+      H2.post = (dt, t) => this.post(dt, t);
+      const play = this.play = H2.play.bind(H2);
+      H2.play = (c, f, r, ph) => {
+        if (this.busy) {
+          this.want = [c, f, r, ph];
+          return;
+        }
+        play(c, f, r, ph);
+      };
+      const poke = () => {
+        this.quiet = 0;
+      };
+      let lx = -1, ly = -1;
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, poke, { capture: true, passive: true });
+      addEventListener("pointermove", (e) => {
+        if (Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) > 2) poke();
+        lx = e.clientX;
+        ly = e.clientY;
+      }, { capture: true, passive: true });
+      if (window.__DEV) window.BC = this.hooks();
+    }
+    get busy() {
+      return this.state !== "up";
+    }
+    // the graze stays put when the half minute is nearly up
+    soon() {
+      return this.quiet > this.after - 12;
+    }
+    update(dt) {
+      const app2 = this.app, L2 = this.L, H2 = this.H, on = app2.state === "on" && !app2.film;
+      if (!on || app2.mode === "lead" && L2.vt > 0 || Object.values(L2.keys).some(Boolean)) this.quiet = 0;
+      else this.quiet += dt;
+      if (this.state === "up" && on && this.quiet > this.after && H2.sp < 0.3 && !L2.mv && !H2.gest.length && !(L2.kgo > 0)) this.down();
+      if (this.state === "down") {
+        this.t += dt;
+        if (this.t >= DOWN) {
+          this.state = "lying";
+          this.t = 0;
+          this.play("lying", 0.25);
+        }
+      } else if (this.state === "lying") this.t += dt;
+      else if (this.state === "rise") {
+        this.t += dt;
+        const c = H2.clip;
+        if (this.early ? this.t > 0.8 : this.rev ? c.ph < 2e-3 : c.c === "rise" && c.ph > 0.995 || this.t > 3) this.stood();
+      }
+      const lie = this.state === "down" ? ss2(1.9, 4.6, this.t) : this.state === "lying" ? 1 : this.state === "rise" ? this.early ? 0 : this.rev ? ss2(1.9, 4.6, H2.clip.ph * DOWN) : 1 - ss2(0.35, 1.5, this.t) : 0;
+      this.lie = lie;
+      H2.lie = lie;
+      L2.low = lie * 0.5;
+      if (lie > 0) {
+        const p2 = H2.p, sx = Math.sin(H2.yaw), cz = Math.cos(H2.yaw), q = 0.7, fw = height(p2.x + sx * q, p2.z + cz * q) - height(p2.x - sx * q, p2.z - cz * q), sd = height(p2.x + cz * q * 0.7, p2.z - sx * q * 0.7) - height(p2.x - cz * q * 0.7, p2.z + sx * q * 0.7);
+        H2.pitch = lerp2(H2.pitch || 0, -Math.atan2(fw, 2 * q), lie);
+        H2.bank = lerp2(H2.bank || 0, Math.atan2(sd, 1.4 * q), lie);
+      }
+      const p = H2.p, gq = 0.5;
+      H2.gp = [p.y, (height(p.x + gq, p.z) - height(p.x - gq, p.z)) / (2 * gq), (height(p.x, p.z + gq) - height(p.x, p.z - gq)) / (2 * gq)];
+    }
+    down(instant) {
+      const app2 = this.app, L2 = this.L, H2 = this.H;
+      if (this.state !== "up") return;
+      if (L2.mv) {
+        L2.mv.r(false);
+        L2.mv = null;
+      }
+      H2.sp = 0;
+      if (app2.mode !== "lead") app2.tok = {};
+      H2.look = null;
+      const w0 = H2.lookW;
+      this.S.tween(1.2, (k) => {
+        if (this.busy) H2.lookW = w0 * (1 - k);
+      });
+      this.state = instant ? "lying" : "down";
+      this.t = 0;
+      this.droop = 0;
+      this.want = null;
+      this.glance = 12 + rnd() * 8;
+      if (instant) {
+        H2.layers = [{ c: "lying", ph: 0, w: 1, rate: 1 }];
+        H2.lookW = 0;
+      } else H2.layers.push({ c: "liedown", ph: 0, w: 0, rate: 1, fade: 0.6, once: true });
+      if (H2.layers.length > 4) H2.layers.shift();
+    }
+    // asked to move, or Wisdom: get up, front legs first
+    wake() {
+      const H2 = this.H, was = this.state, top = H2.clip;
+      if (was === "up" || was === "rise") return;
+      this.early = was === "down" && this.t < SNIFF;
+      this.rev = was === "down" && !this.early && this.t < 3.4 && top.c === "liedown";
+      this.state = "rise";
+      this.t = 0;
+      H2.off.lids = 0;
+      if (this.early) this.play("idle", 0.7);
+      else if (this.rev) top.rate = -1.7;
+      else H2.layers.push({ c: "rise", ph: 0, w: 0, rate: 1, fade: was === "lying" ? 0.12 : 0.4, once: true });
+      if (H2.layers.length > 4) H2.layers.shift();
+    }
+    stood() {
+      const app2 = this.app, H2 = this.H;
+      this.state = "up";
+      this.quiet = 0;
+      this.t = 0;
+      H2.off.lids = 0;
+      const w = this.want || ["idle", 0.6];
+      this.want = null;
+      this.play(...w);
+      this.waiters.splice(0).forEach((r) => r());
+      if (app2.mode === "free" && app2.state === "on") {
+        const tok = app2.tok = {};
+        this.S.wait(1.5).then(() => app2.tok === tok && app2.graze(tok));
+      }
+    }
+    up() {
+      if (this.state === "up") return Promise.resolve();
+      this.wake();
+      return new Promise((r) => this.waiters.push(r));
+    }
+    // put it on its feet at once (tests, teleports)
+    stand() {
+      if (this.state === "up") return;
+      this.state = "up";
+      this.t = 0;
+      this.lie = this.H.lie = 0;
+      this.L.low = 0;
+      this.H.off.lids = 0;
+      const w = this.want || ["idle", 0.01];
+      this.want = null;
+      this.H.layers = [{ c: "idle", ph: 0, w: 1, rate: 1 }];
+      this.play(...w);
+      this.waiters.splice(0).forEach((r) => r());
+    }
+    // ---- while it lies: breath, ears, a look round now and then, the head slowly lower
+    post(dt, t) {
+      const H2 = this.H, B = H2.B, X = this._X || (this._X = V6(1, 0, 0)), Y = this._Y || (this._Y = V6(0, 1, 0)), k = this.state === "lying" ? 1 : this.state === "down" ? ss2(4.4, 5.4, this.t) : this.state === "rise" && !this.early && !this.rev ? 1 - ss2(0, 0.35, this.t) : 0;
+      this.k = k;
+      if (k <= 0) return;
+      const br = Math.sin(t * 1.25) * 0.5 + 0.5;
+      H2.rotM(B.ribcage_middle, X, -(br - 0.5) * 0.05 * k);
+      H2.rotM(B.spine_3, X, -(br - 0.5) * 0.012 * k);
+      if (this.state === "lying") this.droop = Math.min(1, this.droop + dt / 70);
+      const gl = this.gw || 0, d = this.droop * (1 - gl * 0.8) * k;
+      H2.rotM(B.spine_5, X, d * 0.16);
+      H2.rotM(B.spine_6, X, d * 0.14);
+      H2.rotM(B.head, X, d * 0.22 + Math.sin(t * 0.37) * 0.02 * k);
+      H2.off.lids = this.state === "lying" ? d * 0.62 : 0;
+      const E = this.ear;
+      E.t -= dt;
+      if (E.t < 0 && E.k <= 0) {
+        E.k = 1;
+        E.s = rnd() < 0.5 ? 1 : -1;
+        E.b = rnd() < 0.3;
+      }
+      if (E.k > 0) {
+        E.k -= dt / 0.45;
+        const f = Math.sin((1 - Math.max(E.k, 0)) * Math.PI) * k;
+        for (const s of E.b ? [1, -1] : [E.s]) H2.rotM(B[s > 0 ? "ear_1_l" : "ear_1_r"], Y, f * 0.55 * s);
+        if (E.k <= 0) E.t = 2.5 + rnd() * 6;
+      }
+      if (this.state === "lying") {
+        this.glance -= dt;
+        if (this.glance < 0 && !this.gt) {
+          this.gt = 4 + rnd() * 2;
+          const a = H2.yaw + (rnd() < 0.5 ? 1 : -1) * (0.6 + rnd() * 0.7);
+          this.gl = V6(H2.p.x + Math.sin(a) * 12, H2.p.y + 1 + rnd() * 2, H2.p.z + Math.cos(a) * 12);
+        }
+      }
+      if (this.gt > 0) {
+        this.gt -= dt;
+        const a = ss2(0, 1, 4 - Math.abs(this.gt - 2) * 2);
+        this.gw = a;
+        if (this.app.mode !== "lead") {
+          H2.look = this.gl;
+          H2.lookW = a * 0.75;
+        }
+        if (this.gt <= 0) {
+          this.gt = 0;
+          this.gw = 0;
+          this.glance = 14 + rnd() * 14;
+          if (this.app.mode !== "lead") H2.lookW = 0;
+        }
+      }
+      H2.group.updateMatrixWorld(true);
+      const tb = H2.bones[B.tail_3], gy = H2.p.y + 0.04;
+      const ty = tb.matrixWorld.elements[13];
+      if (ty < gy) {
+        H2.rotM(B.tail_1, X, clamp2((ty - gy) * 1.6, -0.6, 0));
+      }
+    }
+    // ---- test hooks (dev mode only, see docs/v3/hooks-BC.md)
+    hooks() {
+      const H2 = this.H, L2 = this.L, S2 = this.S, v = V6();
+      return {
+        lie: (instant) => {
+          this.quiet = 0;
+          this.stand();
+          this.down(!!instant);
+          return this.state;
+        },
+        getUp: () => this.up(),
+        stand: () => this.stand(),
+        wake: () => this.wake(),
+        idle: (sec) => {
+          this.quiet = sec;
+          return this.quiet;
+        },
+        after: (sec) => {
+          if (sec !== void 0) this.after = sec;
+          return this.after;
+        },
+        state: () => ({ state: this.state, t: +this.t.toFixed(2), quiet: +this.quiet.toFixed(1), after: this.after, lie: +this.lie.toFixed(2), droop: +this.droop.toFixed(2), clip: H2.clip.c, ph: +H2.clip.ph.toFixed(3), layers: H2.layers.map((l) => l.c).join(">"), gait: L2.gait, mode: this.app.mode, sp: +(H2.sp || 0).toFixed(2), x: +H2.p.x.toFixed(2), z: +H2.p.z.toFixed(2), yaw: +H2.yaw.toFixed(2) }),
+        input: () => L2.ctl,
+        keys: () => ({ ...L2.keys, kh: L2.kh, kt: L2.kt, kgo: L2.kgo, vt: L2.vt }),
+        times: { down: DOWN, rise: _Rest.RISE },
+        scrub: (which, t) => this.scrub(which, t),
+        // a fixed camera beside ('side') or in front of ('front') the horse, or back to the usual camera (no argument)
+        cam: (view, d = 6, h = 1) => {
+          if (!view) {
+            S2.shot(this.app.home, 0);
+            return;
+          }
+          const sx = Math.sin(H2.yaw), cz = Math.cos(H2.yaw);
+          const p0 = H2.p.clone(), dir = view === "front" ? [sx, cz] : view === "back" ? [-sx, -cz] : view === "left" ? [cz, -sx] : [-cz, sx];
+          S2.shot(() => ({ p: V6(p0.x + dir[0] * d, p0.y + h, p0.z + dir[1] * d), l: V6(p0.x - (view === "front" ? 0 : sx * 0.15), p0.y + 0.8, p0.z), f: 40, sway: 0 }), 0);
+        },
+        // lowest point of the skinned body above the ground (metres; negative = through the ground), and how many vertices are under
+        ground: () => {
+          H2.group.updateMatrixWorld(true);
+          const pos = H2.pos, w = H2.wt, j = H2.sj, sm = H2.sm, n = pos.length / 3;
+          let lo = 9, under = 0;
+          for (let i = 0; i < n; i++) {
+            let x = 0, y = 0, z = 0;
+            for (let k = 0; k < 4; k++) {
+              const ww = w[i * 4 + k];
+              if (!ww) continue;
+              v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(sm[j[i * 4 + k]]);
+              x += v.x * ww;
+              y += v.y * ww;
+              z += v.z * ww;
+            }
+            const g = y - height(x, z);
+            if (g < lo) lo = g;
+            if (g < -0.01) under++;
+          }
+          return { lowest: +lo.toFixed(3), under };
+        }
+      };
+    }
+    // ---- for tests and frame captures: the pose at time t of the lying down ('down') or getting up ('up')
+    scrub(which, t) {
+      const H2 = this.H;
+      if (which === "down") {
+        this.state = "down";
+        this.t = t;
+        H2.layers = [{ c: "liedown", ph: clamp2(t / DOWN, 0, 0.9999), w: 1, rate: 0, once: true }];
+      } else {
+        this.state = "rise";
+        this.early = false;
+        this.t = t;
+        H2.layers = [{ c: "rise", ph: clamp2(t / H2.clips.rise.d, 0, 0.9999), w: 1, rate: 0, once: true }];
+      }
+    }
+    static get DOWN() {
+      return DOWN;
+    }
+    static get RISE() {
+      return (1 - RISE_AT) * 2.6667 / RISE_RATE;
+    }
+    // about 1.8 s
+  };
+
+  // src/keys.js
+  var M = { n: 0, t: 0, x: null, y: null };
+  function mouseMay(L2, e, firm, drag) {
+    if (firm || e.pointerType !== "mouse" || L2.ctl !== "keys") return true;
+    const k = L2.keys, held = k.up || k.down || k.left || k.right || L2.kgo > 0, now = performance.now(), d = M.x === null ? 0 : Math.hypot(e.clientX - M.x, e.clientY - M.y);
+    M.n = M.n * Math.exp(-(now - M.t) / 400) + d;
+    M.t = now;
+    M.x = e.clientX;
+    M.y = e.clientY;
+    if (held || drag) {
+      M.n = 0;
+      return false;
+    }
+    if (M.n > 60) {
+      M.n = 0;
+      return true;
+    }
+    return false;
+  }
+
   // src/main.js
   var $ = (s) => document.querySelector(s);
   var calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -6279,7 +6889,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (rnd() < 0.7) {
           const a = H.yaw + (rnd() - 0.5) * 2.6, d = 2.5 + rnd() * 5;
           const x = H.p.x + Math.sin(a) * d, z = H.p.z + Math.cos(a) * d;
-          if (Math.hypot(x, z) < 130 && pondE(x, z) > 1.1 && !S.hits.some((h) => Math.hypot(h.x - x, h.z - z) < h.r + 1.2)) await L.go(x, z, { v: 1 + rnd() * 0.2 });
+          if (!(this.recline && this.recline.soon()) && Math.hypot(x, z) < 130 && pondE(x, z) > 1.1 && !S.hits.some((h) => Math.hypot(h.x - x, h.z - z) < h.r + 1.2)) await L.go(x, z, { v: 1 + rnd() * 0.2 });
         }
         if (!ok()) return;
       }
@@ -6318,10 +6928,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         snd.bell(86, 0.014);
       }
       L.on = true;
+      this.recline && this.recline.wake();
       $("#c").style.cursor = "none";
       if (!this.told) {
         this.told = 1;
-        this.say(touch ? "Touch the field and it follows. Tap it again to let it rest." : "It follows your light. Click it again to let it rest.", 7500);
+        this.say(touch ? "Touch the field and it follows. Tap it again to let it rest." : L.ctl === "keys" ? "W walks on, hold it to trot, Shift to gallop. A and D turn." : "It follows your light. Click it again to let it rest.", 7500);
       } else this.say("");
     }
     rest() {
@@ -6344,6 +6955,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       document.body.dataset.s = "vision";
       this.say("");
       this.hush();
+      if (this.recline) await this.recline.up();
       const was = this.mode;
       this.tok = {};
       L.mv && L.mv.r(false);
@@ -6425,6 +7037,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     update(dt) {
       const px = H.p.x, pz = H.p.z;
       L.move(dt);
+      this.recline && this.recline.update(dt);
       L.camera(dt);
       this.tick && this.tick(dt);
       if (L.resting > 0) L.resting -= dt;
@@ -6528,6 +7141,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     S.still = calm;
     window.__extra && window.__extra(S);
     app = new Director();
+    app.recline = new Rest(S, H, L, app);
     if (S.herd) FILMS.herd = 0;
     if (S.wings) FILMS.wings = 0;
     if (S.cam.aspect < 0.85) {
@@ -6573,12 +7187,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     const P = /* @__PURE__ */ new Map();
     let down = null, pinch = 0;
     const on = () => app.state === "on";
-    const set = (e) => {
+    const set = (e, firm, drag) => {
+      S.ptr.x = e.clientX / S.w * 2 - 1;
+      S.ptr.y = e.clientY / S.h * 2 - 1;
+      if (!mouseMay(L, e, firm, drag)) return;
       L.ptr = { x: e.clientX, y: e.clientY };
       L.moved = true;
       L.kd = false;
-      S.ptr.x = e.clientX / S.w * 2 - 1;
-      S.ptr.y = e.clientY / S.h * 2 - 1;
     };
     const wake = () => {
       snd.start();
@@ -6597,7 +7212,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         c.setPointerCapture(e.pointerId);
       } catch (_) {
       }
-      if (e.pointerType !== "mouse" && app.mode === "lead" && !down.horse) set(e);
+      if (e.pointerType !== "mouse" && app.mode === "lead" && !down.horse) set(e, true);
     });
     c.addEventListener("pointermove", (e) => {
       if (P.has(e.pointerId)) {
@@ -6622,8 +7237,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
         down.lx = e.clientX;
         down.ly = e.clientY;
-        if (!mouse && app.mode === "lead") set(e);
-        if (mouse) set(e);
+        if (!mouse && app.mode === "lead") set(e, true);
+        if (mouse) set(e, false, true);
         return;
       }
       if (mouse) {
@@ -6649,6 +7264,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (app.mode === "lead") L.ptr = null;
         return;
       }
+      if (tap && e.pointerType === "mouse" && app.mode === "lead" && L.ctl === "keys") set(e, true);
       if (tap && app.mode !== "lead" && !app.told) app.nudge();
       if (e.pointerType !== "mouse" && app.mode === "lead" && L.ptr) {
         const t = L.target();
@@ -6685,8 +7301,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (k !== "run") {
           e.preventDefault();
           L.moved = false;
+          L.kd = true;
           L.ptr = null;
-          if (app.mode !== "lead") app.lead(true);
+          if (app.mode !== "lead") {
+            app.lead(true);
+            L.resting = 0;
+          }
         }
         L.keys[k] = 1;
       } else if (e.code === "Escape") app.rest();
@@ -6733,7 +7353,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         app.state = "on";
         document.body.dataset.s = "on";
         document.body.dataset.m = "free";
-        app.say(touch ? "Tap the horse" : "Click the horse");
+        app.say(touch ? "Tap the horse" : "Click the horse, or use WASD");
         app.graze(app.tok);
       }, calm ? 1500 : 4300);
     };

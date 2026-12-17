@@ -16,14 +16,20 @@ export class Lead {
   // gentle: near you it walks, toward the skyline it trots, up in the stars it gallops
   steer(dt) {
     const H = this.H, S = this.S; let hx = 0, hz = 0, v = 0; const k = this.keys, f = (k.up ? 1 : 0) - (k.down ? 1 : 0), s = (k.right ? 1 : 0) - (k.left ? 1 : 0);
-    if (f || s) { const a = this.yaw + Math.atan2(-s, f); hx = Math.sin(a); hz = Math.cos(a); v = k.run ? 8 : k.slow ? 1.3 : 3.3; this.kd = true } else if (this.kd && !this.moved) v = 0; else {
+    // keys: W walks away from the camera and S toward it, A and D turn the heading. A tap walks a few steps, holding on trots, Shift gallops
+    const any = f || s, held = this.rest && this.rest.busy; if (any && !this.kAny) this.kh = H.yaw; if (f && f !== this.kf) { this.kh = f > 0 ? this.yaw : this.yaw + Math.PI; this.kt = 0 } if (!f && this.kf && this.kt < .45) this.kgo = 1.1; this.kf = f; this.kAny = any; if (f && !held) this.kt += dt; if (!held && this.kgo > 0) this.kgo -= dt;
+    if (any || this.kgo > 0) { if (s) this.kh -= s * dt * (f ? 1.05 : 1.25) * (k.run ? .75 : 1); hx = Math.sin(this.kh); hz = Math.cos(this.kh); v = !f && !(this.kgo > 0) ? .6 : k.run ? 8 : this.kt > 1.2 ? 3.3 : 1.35; this.kd = true; this.moved = false } else if (this.kd && !this.moved) v = 0; else {
       const t = this.target(); if (t) { const dx = t.x - H.p.x, dz = t.z - H.p.z, d = Math.hypot(dx, dz); hx = dx / d; hz = dz / d; const was = this.gait; const far = this.sky > 0; if (far && this.sky > (was === 'run' ? .20 : .26)) v = 8; else if (d > (was === 'trot' || was === 'run' ? 11 : 14)) v = 3.4; else if (d > (was === 'idle' ? 2.5 : 1.5)) v = 1.35; else v = 0; this.close = d } }
     if (this.resting > 0) v = 0; this.hx = hx; this.hz = hz; this.vt = v
   }
   // keep clear of trunks, stones and the rim
   dodge(yaw, look) { const H = this.H, sx = Math.sin(yaw), cz = Math.cos(yaw); let b = 0, bd = look; for (const h of this.S.hits) { if (h.off) continue; const dx = h.x - H.p.x, dz = h.z - H.p.z; if (Math.abs(dx) > look + 2 || Math.abs(dz) > look + 2) continue; const al = dx * sx + dz * cz, si = dx * cz - dz * sx, w = h.r + .75; if (al > 0 && al < bd && Math.abs(si) < w) { bd = al; b = (si > 0 ? -1 : 1) * (1 - Math.abs(si) / w * .5) * (1 - al / look * .6) } } return b }
+  // who is leading: the keys, or the mouse (last deliberate input wins; main.js decides when the mouse takes over)
+  get ctl() { return this.kd && !this.moved ? 'keys' : 'mouse' }
   move(dt) {
-    const H = this.H; H.sp = H.sp || 0; let want = H.yaw, tv = 0, turn = 1.5; const m = this.mv;
+    const H = this.H; H.sp = H.sp || 0;
+    // lying down (rest.js): it stays put; asking it to move makes it get up first, and then it goes
+    if (this.rest && this.rest.busy) { if (this.on) { this.steer(dt); if (this.vt > 0) this.rest.wake() } if (this.mv) this.rest.wake(); H.sp = 0; this.tr = 0; this.vt = 0; H.p.y = height(H.p.x, H.p.z); return } let want = H.yaw, tv = 0, turn = 1.5; const m = this.mv;
     if (m) { const dx = m.x - H.p.x, dz = m.z - H.p.z, d = Math.hypot(dx, dz); want = Math.atan2(dx, dz); const e = wrap(want - H.yaw); tv = m.v * Math.max(.3, Math.cos(e)) * clamp(d / (m.v * .55), .35, 1); turn = m.turn; m.t += dt; if (d < m.near || (d < m.near * 3 && Math.abs(e) > 1.4) || m.t > 40) { this.mv = null; this.setGait('idle'); m.r(true) } }
     else if (this.on) { this.steer(dt);
       // at the rim, pointing outward walks it along the edge; only pointing straight out makes it stand and look
@@ -43,8 +49,8 @@ export class Lead {
   turn(dx, dy) { this.yaw -= dx; this.pitch = clamp(this.pitch + dy, -.30, .85); this.hold = 3.5 }
   zoom(k) { this.want = clamp(this.want * k, 2.6, 17) }
   camera(dt) {
-    const H = this.H, S = this.S, k = 1 - Math.exp(-dt * 3.2); const sp = H.sp || 0; this.F.x += (H.p.x - this.F.x) * k; this.F.z += (H.p.z - this.F.z) * k; this.F.y += (Math.max(H.p.y, POND - .5) + H.lift - this.F.y) * (1 - Math.exp(-dt * 2.2)); this.hold -= dt;
-    let r = 0; if (this.on && this.auto && this.hold < 0 && sp > .25) { const e = wrap(H.yaw - this.yaw); r = Math.sin(e) * (Math.abs(e) > 2.6 ? .25 : 1) * Math.min(1, sp / 1.6) * .95 } else if (!this.on && this.auto && this.hold < -6) r = .018; this.rate += (r - this.rate) * Math.min(1, dt * 1.6); this.yaw += this.rate * dt;
+    const H = this.H, S = this.S, k = 1 - Math.exp(-dt * 3.2); const sp = H.sp || 0; this.F.x += (H.p.x - this.F.x) * k; this.F.z += (H.p.z - this.F.z) * k; this.F.y += (Math.max(H.p.y, POND - .5) + H.lift - (this.low || 0) - this.F.y) * (1 - Math.exp(-dt * 2.2)); this.hold -= dt;
+    let r = 0; if (this.on && this.auto && this.hold < 0 && sp > .25 && !this.keys.down) { const e = wrap(H.yaw - this.yaw); r = Math.sin(e) * (Math.abs(e) > 2.6 ? .25 : 1) * Math.min(1, sp / 1.6) * .95 } else if (!this.on && this.auto && this.hold < -6) r = .018; this.rate += (r - this.rate) * Math.min(1, dt * 1.6); this.yaw += this.rate * dt;
     this.dist += (this.want + (sp > 5 ? 1.6 : sp > 2.4 ? .6 : 0) - this.dist) * (1 - Math.exp(-dt * 1.6));
     const d = this.dist, sx = Math.sin(this.yaw), cz = Math.cos(this.yaw), el = this.pitch; const so = S.cam.aspect < 1 ? .06 : this.on ? .30 : .12; this.side = (this.side ?? so) + (so - (this.side ?? so)) * Math.min(1, dt * .7); const ox = -cz * this.side * d, oz = sx * this.side * d; /* stand a little to one side, so you walk beside it and not behind it */ const x = this.F.x - sx * d * Math.cos(el) + ox, z = this.F.z - cz * d * Math.cos(el) + oz; let y = this.F.y + 1.42 + Math.sin(el) * d + d * .018; const g = Math.max(height(x, z), POND - .1) + .62 + (d > 5 ? .15 : 0); let block = 0; for (const h of S.hits) { if (h.off || h.r < .9) continue; const dx = h.x - x, dz = h.z - z; if (dx * dx + dz * dz > (d + 3) * (d + 3)) continue; const al = dx * sx + dz * cz, si = dx * cz - dz * sx - this.side * d * Math.max(0, al / d) * -1; if (al > -1.2 && al < d - .6) { const w = h.r + .35 - Math.abs(si); if (w > 0) { block = Math.max(block, Math.min(1.5, h.r * .9) * Math.min(1, w * 2)); if (this.hold < 0 && this.auto) this.yaw += (si > 0 ? 1 : -1) * dt * .55 * Math.min(1, w * 1.5) } } } /* nothing large may stand between you and the horse */ this.lift = (this.lift ?? 0); const need = Math.max(0, g - y, block); this.lift += (need - this.lift) * (1 - Math.exp(-dt * (need > this.lift ? 7 : 1.6))); y += this.lift; if (y < g - .25) y = g - .25;
     this.P.set(x, y, z); const up = 1.30 + d * .105 - Math.max(0, el) * d * .22 - Math.min(0, el) * d * 1.1; this.L.set(this.F.x + sx * 2 + ox, this.F.y + up, this.F.z + cz * 2 + oz); this.shot.f = 47 + clamp(sp - 4, 0, 5) * 1.0; return this.shot

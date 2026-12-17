@@ -12,7 +12,9 @@ const ibm=[...new Float32Array(new Uint8Array(b.slice(o,o+a0.count*64)).buffer)]
 const bones=joints.map(i=>{const N=j.nodes[i];return{n:N.name,p:joints.indexOf(par[i]),t:(N.translation||[0,0,0]).map(x=>+x.toFixed(5)),r:(N.rotation||[0,0,0,1]).map(x=>+x.toFixed(5)),s:N.scale}});
 console.log('joint order',bones.map(b=>b.n+':'+b.p).join(' '));console.log('arm',JSON.stringify(j.nodes[57]),JSON.stringify(j.nodes[56]).slice(0,200));
 const clips={};
-for(const a of ['eating','idle','run','trot','walk','rear']){const g=await load(`a_${a}.glb`),c=g.animations[0],fps=a=='idle'||a=='eating'?10:30,nf=Math.max(2,Math.round(c.duration*fps)+1);
+// sleep and getup (lay-to-idle): Mesh2Motion horse library, CC0, fetched for v3
+const FILE={getup:'lay-to-idle'};
+for(const a of ['eating','idle','run','trot','walk','rear','sleep','getup']){const g=await load(`a_${FILE[a]||a}.glb`),c=g.animations[0],fps=a=='idle'||a=='eating'||a=='sleep'?10:30,nf=Math.max(2,Math.round(c.duration*fps)+1);
  const q=[],pos=[],I=bones.map(b=>c.tracks.find(t=>t.name==b.n+'.quaternion')?.createInterpolant()),hp=c.tracks.find(t=>t.name=='hips.position').createInterpolant();
  for(let f=0;f<nf;f++){const t=f/(nf-1)*c.duration;I.forEach((i,k)=>{const v=i?[...i.evaluate(t)]:bones[k].r;const Q=new THREE.Quaternion(...v).normalize();q.push(Q.x,Q.y,Q.z,Q.w)});pos.push(...[...hp.evaluate(t)].map(x=>+x.toFixed(4)))}
  clips[a]={d:+c.duration.toFixed(4),n:nf,pos,q:Buffer.from(new Int16Array(q.map(x=>Math.round(x*32767))).buffer).toString('base64')};console.log(a,nf)}
