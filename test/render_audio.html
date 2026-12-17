@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Offline sound render</title></head>
+<body>
+<p>Offline render of the whole Sound class. Driven by test/render_audio.py (which builds ../out/audio-bundle.js first).</p>
+<script src="../out/audio-bundle.js"></script>
+<script>
+// Scripted afternoon of a horse: walking, resting, at the rim, one transformation, walking again.
+// Times are in seconds of audio. Channels written: 0,1 = the full mix after the limiter, 2 = the dry music bus (mono).
+const SCEN = [
+  [0, 'walk'], [150, 'rest'], [300, 'walk'], [330, 'rim'], [360, 'rimstand'], [452, 'lift'], [507, 'down'], [515, 'walk'], [570, 'stand']
+];
+function phase(t) { let p = SCEN[0][1]; for (const [a, n] of SCEN) if (t >= a) p = n; return p }
+function wav(chans, sr, float) { // interleaved WAV, 32-bit float or 16-bit
+  const n = chans[0].length, C = chans.length, bps = float ? 4 : 2, buf = new ArrayBuffer(44 + n * C * bps), v = new DataView(buf); let o = 0;
+  const s = x => { for (const ch of x) v.setUint8(o++, ch.charCodeAt(0)) }, u32 = x => { v.setUint32(o, x, true); o += 4 }, u16 = x => { v.setUint16(o, x, true); o += 2 };
+  s('RIFF'); u32(36 + n * C * bps); s('WAVE'); s('fmt '); u32(16); u16(float ? 3 : 1); u16(C); u32(sr); u32(sr * C * bps); u16(C * bps); u16(bps * 8); s('data'); u32(n * C * bps);
+  if (float) { const f = new Float32Array(buf, 44); for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) f[i * C + c] = chans[c][i] }
+  else for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) { v.setInt16(o, Math.max(-32767, Math.min(32767, Math.round(chans[c][i] * 32767))), true); o += 2 }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click() }
+// opts: { sec, seed, sr, only ('air' for wind+leaves+grass alone), air (gain factor), name, stem }
+async function render(opts) {
+  const { sec = 630, seed = 1, sr = 44100, only = null, air = .7, name = 'mix', stem = true } = opts, N = Math.ceil(sec * sr), DT = .1;
+  const ctx = new OfflineAudioContext({ numberOfChannels: 3, length: N, sampleRate: sr });
+  const sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(3); sp.connect(mg, 0, 0); sp.connect(mg, 1, 1); mg.connect(ctx.destination);
+  const snd = new HA.Sound(); snd.start(ctx, { seed, log: true, dest: sp, only, air });
+  if (snd.music) { const mono = ctx.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; snd.music.bus.connect(mono); mono.connect(mg, 0, 2) }
+  const gains = [], info = []; let nextStep = 1, foot = 0, lifted = 0, k = 0;
+  const tick = () => {
+    const t = ctx.currentTime, ph = phase(t);
+    const breeze = .3 + .2 * Math.sin(t / 23) + .1 * Math.sin(t / 7.3), here = .2 + .25 * Math.pow(Math.max(0, Math.sin(t / 11)), 2), oak = .15 + .3 * Math.pow(Math.max(0, Math.sin(t / 13 + 1)), 2);
+    const rim = ph === 'rim' ? Math.min(1, (t - 330) / 10) : ph === 'rimstand' || ph === 'lift' ? 1 : ph === 'down' ? Math.max(0, 1 - (t - 507) / 8) : 0;
+    const at = { tree: .3 + .3 * Math.sin(t / 40), water: t > 520 && t < 560 ? .6 : 0, rim, field: ph === 'lift' && t > 465 && t < 495 ? 0 : 1, rest: ph === 'rest' ? 1 : 0 };
+    snd.update(here, oak, breeze, at);
+    if (only !== 'air') {
+      if (Math.abs(t - 5) < DT / 2) { snd.bell(81, .02); snd.bell(86, .014) }
+      const walking = ph === 'walk' || (ph === 'rim' && t < 345);
+      if (walking && only !== 'music' && t >= nextStep) { snd.step(.6, foot++ % 2); nextStep = t + .55 }
+      if (ph === 'lift' && !lifted) { lifted = 1; snd.breath(.3); snd.lift(1, 4) }
+      if (ph === 'lift' && t > 460 && t < 490 && t >= nextStep) { snd.step(.5, 1, true); nextStep = t + .3 }
+      if (ph === 'down' && lifted === 1) { lifted = 2; snd.lift(0, 4) }
+      if (Math.abs(t - 512) < DT / 2 || Math.abs(t - 590) < DT / 2) snd.chord();
+      if (k % 50 === 0 && snd.info) info.push(Object.assign({ ph }, snd.info()));
+    }
+    const g = ['w1', 'w2', 'w3', 'lv', 'lv2', 'gr'].map(n => snd[n].gain.value); gains.push([+t.toFixed(2), ...g.map(v => +v.toFixed(6))]); k++;
+  };
+  let T = DT; const sched = () => { if (T >= sec) return; const tt = T; T += DT; ctx.suspend(tt).then(() => { tick(); sched(); ctx.resume() }) };
+  tick(); sched(); const t0 = performance.now(); const buf = await ctx.startRendering(); const ms = performance.now() - t0;
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), M = buf.getChannelData(2);
+  save(wav([L, R], sr, true), name + '.wav'); if (stem && snd.music) save(wav([M], sr, true), name + '_music.wav');
+  const meta = { name, sec, seed, sr, only, air, renderMs: Math.round(ms), log: snd.log, gains, info, scenario: SCEN };
+  save(new Blob([JSON.stringify(meta)], { type: 'application/json' }), name + '.json'); return { ok: 1, renderMs: Math.round(ms), notes: snd.log ? snd.log.length : 0 }
+}
+</script>
+</body></html>
