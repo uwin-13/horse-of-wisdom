@@ -5830,40 +5830,34 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r1l0_hume_catchmyself: ["I never can catch myself at any time without a perception, and never can observe any thing but the perception.", "David Hume", "A Treatise of Human Nature, I.4.6", 0, ["self", "attention"]],
     r1l0_zhuangzi_mirror: ["The perfect man employs his mind as a mirror. It grasps nothing: it refuses nothing. It receives, but does not keep.", "Zhuangzi", "Chuang Tzu, ch. 7, trans. Giles", 0, ["attention", "self"]],
     r1l0_zhuangzi_delusion: ["How do I know that love of life is not a delusion after all?", "Zhuangzi", "Chuang Tzu, ch. 2, trans. Giles", 0, ["death", "knowledge"]],
-    r1l0_confucius_stream: ["As he stood by a stream, the Master said, Hasting away like this, day and night, without stop!", "Confucius", "Analects, IX.16, trans. Lyall", 0, ["time", "water"]],
+    r1l0_confucius_stream: ["Hasting away like this, day and night, without stop!", "Confucius", "Analects, IX.16, trans. Lyall", 0, ["time", "water"]],
     r1l0_kabir_fish: ["I laugh when I hear that the fish in the water is thirsty.", "Kabir", "Songs of Kabir, 43, trans. Tagore", 0, ["water", "animal", "self"]],
     r1l0_dogen_oneside: ["When one side is illuminated, the other side remains in darkness.", "Dōgen", "Shōbōgenzō, Genjōkōan, trans. Tanahashi", 0, ["light", "knowledge"]],
     r1l0_browne_flame: ["Life is a pure flame, and we live by an invisible sun within us.", "Thomas Browne", "Urn-Burial, ch. 5", 0, ["light", "self"]],
-    r1l0_browne_wonders: ["We carry with us the wonders we seek without us: there is all Africa and her prodigies in us.", "Thomas Browne", "Religio Medici, I.15", 0, ["wonder", "self"]],
-    r1l0_rochefoucauld_sun: ["Neither the sun nor death can be looked at without winking.", "François de La Rochefoucauld", "Maxims, 26, trans. Bund and Friswell", 0, ["death", "light"]],
     r1l1_whitman_silence: ["In the mystical moist night-air, and from time to time, / Look’d up in perfect silence at the stars.", "Walt Whitman", "When I Heard the Learn’d Astronomer", 0, ["silence", "sky"]],
     r1l1_dickinson_brain: ["The brain is wider than the sky, / For, put them side by side, / The one the other will include / With ease, and you beside.", "Emily Dickinson", "The Brain", 0, ["self", "sky"]],
     r1l1_dickinson_slant: ["There’s a certain slant of light, / On winter afternoons, / That oppresses, like the weight / Of cathedral tunes.", "Emily Dickinson", "There’s a certain slant of light", 0, ["light"]],
     r1l1_blake_eternity: ["Eternity is in love with the productions of time.", "William Blake", "Proverbs of Hell", 0, ["time", "love"]],
-    r1l1_keats_sparrow: ["The Setting Sun will always set me to rights, or if a Sparrow come before my Window, I take part in its existence and pick about the gravel.", "John Keats", "letter to Benjamin Bailey, 1817", 0, ["animal", "attention"]],
+    r1l1_keats_sparrow: ["If a Sparrow come before my Window, I take part in its existence and pick about the gravel.", "John Keats", "letter to Benjamin Bailey, 1817", 0, ["animal", "attention"]],
     r1l1_hopkins_mountains: ["O the mind, mind has mountains; cliffs of fall / Frightful, sheer, no-man-fathomed.", "Gerard Manley Hopkins", "No worst, there is none", 0, ["self"]],
     r1l1_tagore_road: ["I am like the road in the night listening to the footfalls of its memories in silence.", "Rabindranath Tagore", "Stray Birds, 182", 0, ["memory", "silence"]],
     r1l1_tagore_lamp: ["The night’s silence, like a deep lamp, is burning with the light of its milky way.", "Rabindranath Tagore", "Stray Birds, 251", 0, ["silence", "sky"]],
-    r1l1_tagore_nightflowers: ["The night opens the flowers in secret and allows the day to get thanks.", "Rabindranath Tagore", "Stray Birds, 157", 0, ["silence", "nature"]],
     r1l1_kabir_moon: ["The moon shines in my body, but my blind eyes cannot see it: / The moon is within me, and so is the sun.", "Kabir", "Songs of Kabir, 6, trans. Tagore", 0, ["sky", "self"]],
     r1l1_sappho_pleiades: ["The moon has set, and the Pleiades; it is midnight, the time is going by, and I sleep alone.", "Sappho", "fragment 52, trans. Wharton", 0, ["solitude", "time", "sky"]],
     r1l1_dante_love: ["The Love which moves the sun and the other stars.", "Dante Alighieri", "Paradiso, XXXIII, trans. Longfellow", 0, ["love", "sky"]],
     r1l1_dante_stars: ["Thence we came forth to rebehold the stars.", "Dante Alighieri", "Inferno, XXXIV, trans. Longfellow", 0, ["sky", "change"]],
     r1l1_leopardi_shipwreck: ["Thus wandering my thought in this immensity / Is drowned; and sweet to me is shipwreck on this sea.", "Giacomo Leopardi", "The Infinite, trans. Townsend", 0, ["self", "wonder"]],
-    r1l1_dufu_constellations: ["And the sheer constellations sway / O’er soundless gulfs of nothingness.", "Du Fu", "A Night of Song, trans. Cranmer-Byng", 0, ["sky", "silence"]],
     r1l1_bai_juyi_moonsteps: ["Alone drinking, alone singing my songs / I do not notice that the moon is level with the steps.", "Bai Juyi", "Planting Flowers on the Eastern Embankment, trans. Waley", 0, ["solitude", "time", "attention"]],
     r1l1_yangdi_wave: ["Suddenly a wave carries the moon away / And the tidal water comes with its freight of stars.", "Emperor Yang of Sui", "Flowers and Moonlight on the Spring River, trans. Waley", 0, ["water", "sky"]],
     r1l1_tzuyeh_moonlight: ["All night I could not sleep / Because of the moonlight on my bed. / I kept on hearing a voice calling: / Out of Nowhere, Nothing answered ‘yes.’", "Lady Midnight (Zi Ye)", "Tzŭ-yeh Songs, 2, trans. Waley", 0, ["silence", "sky", "solitude"]],
     r1l1_mandelstam_windowglass: ["My breath, my warmth lay already down / On the window glass of eternity.", "Osip Mandelstam", "Stone, 1909, trans. Smirnov", 0, ["time", "self"]],
     r1l1_akhmatova_whitestone: ["Like a white stone deep in a draw-well lying, / As hard and clear, a memory lies in me.", "Anna Akhmatova", "Like a White Stone, trans. Deutsch and Yarmolinsky", 0, ["memory", "water"]],
     r1l1_rilke_whoeverdies: ["Whoever dies somewhere in the world / Dies without cause in the world / Looks at me.", "Rainer Maria Rilke", "Silent Hour, trans. Lemont", 0, ["death"]],
-    r1l1_pessoa_dreams: ["We are our dreams of ourselves, souls by gleams, / And each to each other dreams of others’ dreams.", "Fernando Pessoa", "35 Sonnets, I", 0, ["dream", "self"]],
     r1l1_pessoa_stars: ["Shall that of me that now contains the stars / Be by the very contained stars survived?", "Fernando Pessoa", "35 Sonnets, VII", 0, ["death", "sky", "self"]],
     r1l1_pessoa_heartasleep: ["As to a child, I talked my heart asleep / With empty promise of the coming day.", "Fernando Pessoa", "35 Sonnets, X", 0, ["self"]],
     r1l1_transtromer_parachute: ["Waking up is a parachute jump from dreams.", "Tomas Tranströmer", "Prelude, 1954", 0, ["dream"]],
     r1l1_basho_journey: ["On a journey, ill, / and over fields all withered, dreams / go wandering still.", "Matsuo Bashō", "death poem, 1694, trans. Henderson", 0, ["death", "dream"]],
     "r1l2_wisdom-woe": ["There is a wisdom that is woe; but there is a woe that is madness.", "Herman Melville", "Moby-Dick, ch. 96", 0, ["knowledge"]],
-    "r1l2_lofty-sky": ["Above him there was now nothing but the sky—the lofty sky, not clear yet still immeasurably lofty, with gray clouds gliding slowly across it.", "Leo Tolstoy", "War and Peace, trans. Maude", 0, ["sky", "silence"]],
     "r1l2_too-conscious": ["I swear, gentlemen, that to be too conscious is an illness—a real thorough-going illness.", "Fyodor Dostoevsky", "Notes from Underground, I.2, trans. Garnett", 0, ["self", "attention"]],
     "r1l2_whole-moment": ["My God, a whole moment of happiness! Is that too little for the whole of a man’s life?", "Fyodor Dostoevsky", "White Nights, trans. Garnett", 0, ["time", "love"]],
     "r1l2_smell-and-taste": ["The smell and taste of things remain poised a long time, like souls.", "Marcel Proust", "Swann’s Way, trans. Scott Moncrieff", 0, ["memory"]],
@@ -5872,19 +5866,16 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     "r1l2_no-time": ["Did you too learn that secret from the river: that there is no time?", "Hermann Hesse", "Siddhartha, The Ferryman", 0, ["time", "water"]],
     "r1l2_cracked-kettle": ["Human speech is like a cracked tin kettle, on which we hammer out tunes to make bears dance when we long to move the stars.", "Gustave Flaubert", "Madame Bovary, II.12, trans. Marx-Aveling", 0, ["self", "sky"]],
     "r1l2_live-as-we-dream": ["We live, as we dream—alone.", "Joseph Conrad", "Heart of Darkness", 0, ["solitude", "dream"]],
-    "r1l2_profound-secret": ["A wonderful fact to reflect upon, that every human creature is constituted to be that profound secret and mystery to every other.", "Charles Dickens", "A Tale of Two Cities, I.3", 0, ["solitude", "self"]],
-    "r1l2_blighted-star": ["‘Which do we live on—a splendid one or a blighted one?’ ‘A blighted one.’", "Thomas Hardy", "Tess of the d’Urbervilles, ch. 4", 0, ["sky"]],
+    "r1l2_profound-secret": ["Every human creature is constituted to be that profound secret and mystery to every other.", "Charles Dickens", "A Tale of Two Cities, I.3", 0, ["solitude", "self"]],
     "r1l2_thousand-years": ["If the stars should appear one night in a thousand years, how would men believe and adore!", "Ralph Waldo Emerson", "Nature, ch. 1", 0, ["sky", "wonder"]],
     "r1l2_monster-miracle": ["I have never seen greater monster or miracle in the world than myself.", "Michel de Montaigne", "Essays, III.11, trans. Cotton", 0, ["self", "wonder"]],
     "r1l2_cover-of-night": ["Every man had his real, most interesting life under the cover of secrecy and under the cover of night.", "Anton Chekhov", "The Lady with the Dog, trans. Garnett", 0, ["solitude", "self"]],
     "r1l2_far-out-to-sea": ["She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone.", "Virginia Woolf", "Mrs Dalloway", 0, ["solitude", "water"]],
     "r1l2_snow-falling-faintly": ["He heard the snow falling faintly through the universe and faintly falling, like the descent of their last end, upon all the living and the dead.", "James Joyce", "The Dead", 0, ["death", "silence"]],
-    "r1l2_horai-ghost": ["It is not made of air at all, but of ghost, the substance of quintillions of quintillions of generations of souls blended into one immense translucency.", "Lafcadio Hearn", "Kwaidan, Hōrai", 0, ["death", "wonder"]],
     "r1l2_patterns-of-shadows": ["We find beauty not in the thing itself but in the patterns of shadows, the light and the darkness, that one thing against another creates.", "Jun'ichirō Tanizaki", "In Praise of Shadows, trans. Harper and Seidensticker", 0, ["light"]],
     r1l3_leonardo_river_time: ["The water you touch in a river is the last of that which has passed, and the first of that which is coming. Thus it is with time present.", "Leonardo da Vinci", "Notebooks, §1174, trans. Richter", 0, ["time", "water"]],
     r1l3_leonardo_midnight: ["Every object we see will appear larger at midnight than at midday, and larger in the morning than at midday.", "Leonardo da Vinci", "Notebooks, §31, trans. Richter", 0, ["attention", "light"]],
     r1l3_vangogh_corot_dream: ["Shortly before his death good old father Corot said: ‘Last night in my dream I saw landscapes with pink-coloured skies.’", "Vincent van Gogh", "letter to Theo, trans. Ludovici", 0, ["dream", "death", "sky"]],
-    r1l3_muir_trees_and_stars: ["Life seems neither long nor short, and we take no more heed to save time or make haste than do the trees and stars.", "John Muir", "My First Summer in the Sierra", 0, ["time", "nature"]],
     r1l3_poincare_gleam: ["Thought is only a gleam in the midst of a long night. But it is this gleam which is everything.", "Henri Poincaré", "The Value of Science, trans. Halsted", 0, ["light", "knowledge"]],
     r1l3_poincare_space_word: ["Space is only a word that we have believed a thing.", "Henri Poincaré", "Science and Hypothesis, trans. Halsted", 0, ["knowledge"]],
     r1l3_darwin_patagonia_memory: ["In calling up images of the past, I find that the plains of Patagonia frequently cross before my eyes; yet these plains are pronounced by all wretched and useless.", "Charles Darwin", "The Voyage of the Beagle, ch. 21", 0, ["memory"]],
@@ -5894,14 +5885,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r1l3_constable_silvery_clouds: ["I can hardly write for looking at the silvery clouds; how I sigh for that peace (to paint them) which this world cannot give.", "John Constable", "a letter", 0, ["sky", "attention"]],
     r1l3_klee_dead_and_unborn: ["I cannot be grasped in the here and now, for I live just as well with the dead as with the unborn.", "Paul Klee", "his epitaph", 0, ["death", "self", "time"]],
     r1l3_gauguin_following_moon: ["I should like to write as I paint my pictures—that is to say, following my fancy, following the moon, and finding the title long afterwards.", "Paul Gauguin", "Intimate Journals, trans. Brooks", 0, ["sky", "dream"]],
-    r2l0_arendt_begin: ["Men, though they must die, are not born in order to die but in order to begin.", "Hannah Arendt", "The Human Condition", 0, ["death", "time", "change"]],
     r2l0_wittgenstein_mystical: ["Not how the world is, is the mystical, but that it is.", "Ludwig Wittgenstein", "Tractatus, 6.44, trans. Ogden", 0, ["wonder", "knowledge"]],
     r2l0_seneca_waterclock: ["It is not the last drop that empties the water-clock, but all that which previously has flowed out.", "Seneca", "Letters to Lucilius, 24, trans. Gummere", 0, ["time", "death", "water"]],
     r2l0_heraclitus_sleepers: ["The waking have one common world, but the sleeping turn aside each into a world of his own.", "Heraclitus", "fragment 95, trans. Burnet", 0, ["dream", "solitude"]],
     r2l0_ibnarabi_gazelles: ["My heart has become capable of every form: it is a pasture for gazelles and a convent for Christian monks.", "Ibn Arabi", "Tarjumān al-Ashwāq, XI, trans. Nicholson", 0, ["love", "animal", "self"]],
     r2l0_traherne_sea_veins: ["You never enjoy the world aright, till the Sea itself floweth in your veins, till you are clothed with the heavens, and crowned with the stars.", "Thomas Traherne", "Centuries of Meditations, I.29", 0, ["sky", "water", "wonder"]],
     r2l0_bergson_register: ["Wherever anything lives, there is, open somewhere, a register in which time is being inscribed.", "Henri Bergson", "Creative Evolution, ch. 1, trans. Mitchell", 0, ["time", "nature"]],
-    r2l0_eckhart_same_eye: ["The eye wherein I see God is the same eye wherein God sees me; my eye and God’s eye are one eye, one vision, one knowing, one love.", "Meister Eckhart", "Sermon 96, trans. Evans", 0, ["attention", "self", "love"]],
+    r2l0_eckhart_same_eye: ["The eye wherein I see God is the same eye wherein God sees me; my eye and God’s eye are one eye.", "Meister Eckhart", "Sermon 96, trans. Evans", 0, ["attention", "self", "love"]],
     r2l0_pascal_hope_to_live: ["So we never live, but we hope to live; and, as we are always preparing to be happy, it is inevitable we should never be so.", "Blaise Pascal", "Pensées, 172, trans. Trotter", 0, ["time", "self"]],
     r2l0_plotinus_sunlike: ["Never did eye see the sun unless it had first become sunlike.", "Plotinus", "Enneads, I.6.9, trans. MacKenna", 0, ["light", "sky", "self"]],
     r2l1_keats_posthumous: ["I have an habitual feeling of my real life having passed, and that I am leading a posthumous existence.", "John Keats", "letter to Charles Brown, 1820", 0, ["death", "self", "time"]],
@@ -5916,22 +5906,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r2l1_transtromer_comet: ["‘My life.’ Thinking these words, I see before me a streak of light. On closer inspection it has the form of a comet.", "Tomas Tranströmer", "Memories Look at Me, trans. Fulton", 0, ["self", "light", "time"]],
     r2l2_tolstoy_ivan: ["Ivan Ilych’s life had been most simple and most ordinary and therefore most terrible.", "Leo Tolstoy", "The Death of Ivan Ilych, ch. 2, trans. Maude", 0, ["death", "time"]],
     r2l2_tolstoy_myhorse: ["To say my horse in reference to me, a live horse, seemed to me as strange as to say, my earth, my atmosphere, my water.", "Leo Tolstoy", "Kholstomer, trans. Dole", 0, ["animal", "nature"]],
-    r2l2_melville_orphans: ["Our souls are like those orphans whose unwedded mothers die in bearing them: the secret of our paternity lies in their grave, and we must there to learn it.", "Herman Melville", "Moby-Dick, ch. 114", 0, ["self", "death"]],
-    r2l2_eliot_childhood: ["We could never have loved the earth so well if we had had no childhood in it.", "George Eliot", "The Mill on the Floss, I.5", 0, ["memory", "nature", "love"]],
     r2l2_chekhov_dog: ["The dog walked in the street and was ashamed of its crooked legs.", "Anton Chekhov", "Note-Book, trans. Koteliansky and Woolf", 0, ["animal", "self"]],
     r2l2_hawthorne_echo: ["Echo is the voice of a reflection in a mirror.", "Nathaniel Hawthorne", "American Note-Books", 0, ["silence", "wonder"]],
     r2l2_hearn_dead: ["The dead die never utterly. They sleep in the darkest cells of tired hearts and busy brains.", "Lafcadio Hearn", "Kokoro, A Street Singer", 0, ["death", "memory"]],
     r2l3_leonardo_helen: ["Helen, when she looked in her mirror, seeing the withered wrinkles made in her face by old age, wept and wondered why she had twice been carried away.", "Leonardo da Vinci", "Notebooks, §1163, trans. Richter", 0, ["time", "memory", "change"]],
     r2l3_sarashina_frozen: ["In my dreams the tears of that cold night are still frozen.", "Lady Sarashina", "Sarashina Diary, trans. Omori and Doi", 0, ["dream", "memory", "time"]],
     r2l3_vangogh_train: ["Just as we take the train to go to Tarascon or Rouen, we take death to go to a star.", "Vincent van Gogh", "letter 638 to Theo", 0, ["death", "sky"]],
-    r2l3_mitchell_middleself: ["Each individual has a mean or middle self, which is not the man of to-day, nor the man of yesterday, nor the man of to-morrow.", "Maria Mitchell", "notebook, 1871", 0, ["self", "time"]],
     r3l1_ecclesiastes_rivers: ["All the rivers run into the sea; yet the sea is not full; unto the place from whence the rivers come, thither they return again.", "Ecclesiastes", "Ecclesiastes 1:7, King James Version", 0, ["water", "time", "change"]],
     r3l1_job_pleiades: ["Canst thou bind the sweet influences of Pleiades, or loose the bands of Orion?", "Book of Job", "Job 38:31, King James Version", 0, ["sky", "wonder", "knowledge"]],
     r3l1_job_horse_thunder: ["Hast thou given the horse strength? hast thou clothed his neck with thunder?", "Book of Job", "Job 39:19, King James Version", 0, ["animal", "wonder"]],
     r3l1_song_heart_waketh: ["I sleep, but my heart waketh.", "Song of Songs", "Song of Solomon 5:2, King James Version", 0, ["dream", "love", "self"]],
     r3l1_rigveda_perhaps_knows_not: ["Whose eye controls this world in highest heaven, he verily knows it, or perhaps he knows not.", "Rig Veda", "X.129, trans. Griffith", 0, ["knowledge", "sky", "wonder"]],
     r3l1_katha_sun_not_shine: ["The sun does not shine there, nor the moon, nor the stars; nor do these lightnings shine there, much less this fire.", "Katha Upanishad", "Katha Upanishad, V.15, trans. Paramananda", 0, ["light", "sky", "silence"]],
-    r3l1_kalidasa_loves_before_birth: ["There must be recollections / Of things not seen on earth, / Deep nature’s predilections, / Loves earlier than birth.", "Kalidasa", "Shakuntala, Act V, trans. Ryder", 0, ["memory", "love"]],
     r3l1_hafez_angels_tavern: ["Last night I dreamed that angels stood without / The tavern door, and knocked in vain, and wept.", "Hafez", "Divan, XXXIV, trans. Bell", 0, ["dream", "wonder"]],
     r3l1_maarri_tread_lightly: ["Tread lightly, for the mighty that have been / Might now be breathing in the dust unseen.", "Abu’l-Ala al-Ma’arri", "Luzumiyat, XVIII, trans. Rihani", 0, ["death", "nature"]],
     r3l1_bhartrhari_time_did_not_fly: ["Time did not fly, yet we are gone.", "Bhartrhari", "Verses on Renunciation, 7, trans. Vivekananda", 0, ["time", "death", "self"]],
@@ -5967,15 +5953,30 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     wings: ["dream", "wonder", "animal"],
     butterfly: ["dream", "self"]
   };
+  var TIER2 = ["sisyphus", "unexamined", "become", "drummer", "rare", "learning", "river", "backwards", "step", "softest", "demandnot", "heart", "wonder", "trust"];
+  var CLUSTERS = {
+    river: ["river", "stream", "r1l0_confucius_stream", "r1l3_leonardo_river_time", "r1l2_no-time", "r3l1_ecclesiastes_rivers"],
+    moon: ["r1l1_kabir_moon", "r1l1_sappho_pleiades", "r1l1_bai_juyi_moonsteps", "r1l1_yangdi_wave", "r1l1_tzuyeh_moonlight", "r1l3_okakura_moon_frosted_grass", "r1l3_gauguin_following_moon", "r3l1_katha_sun_not_shine", "r3l2_sei_moonlit_river", "r3l2_kenko_full_bloom", "r3l2_wangwei_moonlight_waves"]
+  };
+  var T22 = new Set(TIER2);
+  var RESERVE = 5;
+  var clustersOf = (id) => Object.keys(CLUSTERS).filter((c) => CLUSTERS[c].includes(id));
   function pickQuote(film, state, rand = Math.random) {
     const ids = Object.keys(Q), want = FILM_THEMES[film] || [];
     if (!Array.isArray(state.seen)) state.seen = [];
     let seen = new Set(state.seen.filter((i) => i in Q));
     if (seen.size >= ids.length) seen = /* @__PURE__ */ new Set();
+    const unseen = ids.filter((i) => !seen.has(i));
+    const u2 = unseen.filter((i) => T22.has(i)).length, u1 = unseen.length - u2;
+    const only2 = u2 > 0 && u1 - RESERVE <= u2 - 1;
+    const allow2 = only2 || seen.size >= ids.length / 4;
+    let cand = unseen.filter((i) => T22.has(i) ? allow2 : !only2);
+    const lastC = state.last in Q ? clustersOf(state.last) : [];
+    const free = cand.filter((i) => !clustersOf(i).some((c) => lastC.includes(c)));
+    if (free.length) cand = free;
     let best = -1, pool = [];
-    for (const id2 of ids) {
-      if (seen.has(id2)) continue;
-      const s = 2 * Q[id2][4].reduce((n, t) => n + want.includes(t), 0) + /^r\d/.test(id2);
+    for (const id2 of cand) {
+      const s = 2 * Q[id2][4].reduce((n, t) => n + want.includes(t), 0) + !T22.has(id2);
       if (s > best) {
         best = s;
         pool = [id2];
@@ -5984,6 +5985,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     const id = pool[Math.floor(rand() * pool.length) % pool.length];
     seen.add(id);
     state.seen = [...seen];
+    state.last = id;
     return id;
   }
 

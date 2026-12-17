@@ -39,29 +39,46 @@ const maxAuthor = Object.entries(byAuthor).sort((a, b) => b[1] - a[1])[0];
 for (const [a, n] of Object.entries(byAuthor)) if (n > 5) fail(`${a} has ${n} quotes (max 5)`);
 for (const [f, ts] of Object.entries(FILM_THEMES)) for (const t of ts) if (!ALLOWED.includes(t)) fail(`FILM_THEMES.${f}: theme "${t}" not allowed`);
 
-// pickQuote: three full cycles over random films, from an empty state
-const films = Object.keys(FILM_THEMES), st = { seen: [] };
-for (let c = 0; c < 3; c++) {
-  const got = new Set();
+// pickQuote: five full cycles over random films from an empty state, checked against the picking rules, defined here
+// independently of quotes.js: tier 1 = every added line (r1/r2/r3 ids) plus the strong originals below; tier 2 = the
+// other originals. Clusters: river (listed ids) and moon (text contains "moon").
+const TIER1_ORIG = 'spaces reed chamber butterfly notevent whattime attention whitehorse horsegods handsome darius hoofs afterrace freeman something fromnothing starry ubuntu wretched muddy water whole swallow morningstar stream truth views departure knowself chaos'.split(' ');
+for (const x of TIER1_ORIG) if (!(x in Q)) fail(`tier-1 original ${x} missing from Q`);
+const tier = id => /^r\d/.test(id) || TIER1_ORIG.includes(id) ? 1 : 2;
+const RIVER = ['river', 'stream', 'r1l0_confucius_stream', 'r1l3_leonardo_river_time', 'r1l2_no-time', 'r3l1_ecclesiastes_rivers'];
+const clusters = id => [...(RIVER.includes(id) ? ['river'] : []), ...(/moon/i.test(Q[id][0]) ? ['moon'] : [])];
+const clash = (a, b) => a != null && clusters(a).some(c => clusters(b).includes(c));
+const score = (id, f) => Q[id][4].filter(t => FILM_THEMES[f].includes(t)).length;
+const films = Object.keys(FILM_THEMES), st = { seen: [] }, CYCLES = 5;
+let clashes = 0, unavoidable = 0, t2early = 0;
+const n2 = ids.filter(i => tier(i) === 2).length;
+for (let c = 0; c < CYCLES; c++) {
+  const got = [], gotSet = new Set();
   for (let i = 0; i < ids.length; i++) {
-    const id = pickQuote(films[Math.random() * films.length | 0], st);
+    const f = films[Math.random() * films.length | 0], unseen = ids.filter(x => !gotSet.has(x)), prev = st.last;
+    const id = pickQuote(f, st);
     if (!(id in Q)) { fail(`pickQuote returned unknown id ${id}`); break }
-    if (got.has(id)) { fail(`pickQuote repeated ${id} within cycle ${c + 1}`); break }
-    got.add(id);
+    if (gotSet.has(id)) { fail(`pickQuote repeated ${id} within cycle ${c + 1}`); break }
+    // tier 2 only after a quarter of the cycle (unless forced by the end-of-cycle reserve)
+    const u2 = unseen.filter(x => tier(x) === 2).length, u1 = unseen.length - u2, forced = u2 > 0 && u1 - 5 <= u2 - 1;
+    if (tier(id) === 2 && got.length < ids.length / 4 && !forced) { t2early++; fail(`cycle ${c + 1}: tier-2 ${id} picked at ${got.length + 1}, before a quarter of the cycle`) }
+    // consecutive picks in one cluster: allowed only if every unseen quote of the pick's tier would clash too
+    if (i > 0 && clash(prev, id)) {
+      clashes++;
+      if (unseen.every(x => tier(x) !== tier(id) || clash(prev, x))) unavoidable++;
+      else fail(`cycle ${c + 1}: ${prev} then ${id} share a cluster although another choice existed`);
+    }
+    // theme first: best theme match among the same-tier quotes it could take; tier 1 wins ties unless tier 2 is forced
+    const avail = unseen.filter(x => !clash(i ? prev : null, x));
+    const pool = avail.length && !clash(i ? prev : null, id) ? avail : unseen;
+    const best = Math.max(...pool.filter(x => tier(x) === tier(id)).map(x => score(x, f)));
+    if (score(id, f) !== best) fail(`cycle ${c + 1}: ${id} for ${f} is below the best theme match of its tier`);
+    if (tier(id) === 2 && !forced && pool.some(x => tier(x) === 1 && score(x, f) >= score(id, f))) fail(`cycle ${c + 1}: tier-2 ${id} picked for ${f} while a tier-1 quote matched as well`);
+    got.push(id); gotSet.add(id);
   }
-  if (got.size !== ids.length) fail(`cycle ${c + 1} covered ${got.size} of ${ids.length} ids`);
-}
-// the first collection (ids without an r1/r2/r3 prefix) is picked only when no unseen added quote matches the film as well
-{
-  const isAdded = id => /^r\d/.test(id), score = (id, f) => Q[id][4].filter(t => FILM_THEMES[f].includes(t)).length;
-  const s = { seen: [] };
-  for (let i = 0; i < ids.length; i++) {
-    const f = films[Math.random() * films.length | 0], unseen = ids.filter(x => !s.seen.includes(x));
-    const id = pickQuote(f, s);
-    const best = Math.max(...unseen.map(x => score(x, f)));
-    if (score(id, f) !== best) { fail(`pickQuote chose ${id} for ${f} below the best theme match`); break }
-    if (!isAdded(id) && unseen.some(x => isAdded(x) && score(x, f) === best)) { fail(`pickQuote chose original ${id} for ${f} while an added quote tied`); break }
-  }
+  if (gotSet.size !== ids.length) fail(`cycle ${c + 1} covered ${gotSet.size} of ${ids.length} ids`);
+  const tail = got.slice(-3).filter(x => tier(x) !== 1);
+  if (tail.length) fail(`cycle ${c + 1}: last 3 picks include tier 2: ${tail.join(', ')}`);
 }
 // it suits the film: the first pick for eclipse from a fresh state shares a theme with it
 { const id = pickQuote('eclipse', { seen: [] }); if (!Q[id][4].some(t => FILM_THEMES.eclipse.includes(t))) fail('pickQuote ignores film themes') }
@@ -69,7 +86,7 @@ for (let c = 0; c < 3; c++) {
 // status counts from the sources doc
 const status = {};
 for (const l of doc.split('\n')) {
-  const m = l.match(/^\| `[^`]+` \|.*\| (verified, wording corrected|verified \(scholarly snippet\)|verified|paraphrase \(“after”\)|not traced) \| [^|]*\|$/);
+  const m = l.match(/^\| `[^`]+` \|.*\| (verified, wording corrected|verified, excerpt trimmed|verified \(scholarly snippet\)|verified|paraphrase \(“after”\)|not traced) \| [^|]*\|$/);
   if (m) status[m[1]] = (status[m[1]] || 0) + 1;
 }
 const nStatus = Object.values(status).reduce((a, b) => a + b, 0);
@@ -81,6 +98,7 @@ console.log(`authors: ${Object.keys(byAuthor).length}`);
 console.log(`max per author: ${maxAuthor[1]} (${Object.entries(byAuthor).filter(e => e[1] === maxAuthor[1]).map(e => e[0]).join(', ')})`);
 console.log(`longest: ${longest[0]} words (${longest[1]})`);
 console.log('status:', Object.entries(status).map(([k, v]) => `${k} ${v}`).join('; '));
+console.log(`pickQuote: ${CYCLES} cycles of ${ids.length}, tier 1 ${ids.length - n2}, tier 2 ${n2}; same-cluster consecutive picks: ${clashes} (unavoidable ${unavoidable})`);
 console.log(`paraphrase flag: ${ids.filter(i => Q[i][3]).length}`);
 if (fails.length) { console.log(`\nFAIL (${fails.length})`); for (const f of fails) console.log('  ' + f); process.exit(1) }
 console.log('\nOK');
