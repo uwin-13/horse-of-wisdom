@@ -50,7 +50,7 @@ claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude
 
 #fail{display:none;position:fixed;inset:0;place-items:center;padding:32px;text-align:center;font-size:22px}
 [data-s=fail] #fail{display:grid}[data-s=fail] h1,[data-s=fail] #bar,[data-s=fail] #foot{display:none}
-@media (hover:hover) and (pointer:fine){#hint{font-size:18px;letter-spacing:.01em;text-shadow:0 0 16px rgba(3,7,14,.95),0 0 5px rgba(3,7,14,.85)}} /* on a computer too the hint sits just above Wisdom, a little smaller and quieter (round 5: it no longer floats in the sky over the horse) */
+@media (hover:hover) and (pointer:fine){#hint{font-size:18px;letter-spacing:.01em;text-shadow:0 0 16px rgba(3,7,14,.95),0 0 5px rgba(3,7,14,.85);width:fit-content;margin:0 auto;padding:7px 34px;border-radius:40px;background:radial-gradient(closest-side,rgba(3,7,14,.5),rgba(3,7,14,.32) 55%,rgba(3,7,14,0))}} /* round 6: a very soft dark backing, so the line reads cleanly even where it crosses the horse's legs */ /* on a computer too the hint sits just above Wisdom, a little smaller and quieter (round 5: it no longer floats in the sky over the horse) */
 @media (max-width:480px){#sound span{display:none}#quote{top:12vh}#hint{font-size:18.5px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>

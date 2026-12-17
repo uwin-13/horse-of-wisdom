@@ -22,7 +22,7 @@ export class Horse {
     this.skel = new T.Skeleton(this.bones, this.ibm); this.clips = {}; for (const k in rig.clips) { const c = rig.clips[k]; this.clips[k] = { ...c, Q: new Int16Array(bytes(c.q).buffer) }; }
     // --- look
     const fc = D.face, arr = a => new T.Vector3().fromArray(a);
-    this.u = { uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uLid: { value: .1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
+    this.u = { uLie: { value: 0 }, uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uLid: { value: .1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
     this.mesh = new T.SkinnedMesh(g, this.coat()); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.group = new T.Group(); this.group.scale.setScalar(SC); this.mesh.add(this.bones[0]); this.group.add(this.mesh); this.mesh.bind(this.skel, new T.Matrix4()); scene.add(this.group);
     this.hair(quality); this.eyes(); this.constellation();
@@ -96,7 +96,7 @@ export class Horse {
         vec3 lidT(vec3 q,float s){float a=reg2.x*uLid,c=cos(a),n=sin(a);vec3 O=uEo*vec3(s,1.,1.),Y=uEu*vec3(s,1.,1.);float o=dot(q,O),y=dot(q,Y);return q+O*(o*c+y*n-o)+Y*(y*c-o*n-y);}`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nfloat sd=position.x<0.?-1.:1.;vRn=objectNormal;if(reg2.x>0.)objectNormal=lidT(objectNormal,sd);`)
         .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>\n{mat3 sm=normalMatrix*mat3(skinMatrix);vAx=normalize(sm[0]);vAy=normalize(sm[1]);vAz=normalize(sm[2]);}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvReg=reg;vRg=reg2.xyz;vRest=position;if(reg2.x>0.){vec3 ec=uEc*vec3(sd,1.,1.);transformed=ec+lidT(position-ec,sd);}`).replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowIntensity', 'directionalLightShadow.shadowIntensity*.62')).replace('#include <common>', `#include <common>\nvarying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform float uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowIntensity', 'directionalLightShadow.shadowIntensity*.62')).replace('#include <common>', `#include <common>\nvarying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform float uLie,uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
         float fur(vec3 q){return vn3(q)+.5*vn3(q*vec3(2.1,2.1,1.7)+7.);}`)
         .replace('#include <color_fragment>', `vec3 p=vRest;float gk=-9.,dh=0.;if(uGone>0.){dh=h31(floor(p*760.)+3.);gk=uGone*1.25-(fbm3(p*5.5)*.58+vn3(p*64.)*.13+vn3(p*210.)*.15+dh*.17+(1.-clamp(p.z*.25+.5,0.,1.))*.12);if(gk>0.)discard;}
         float ax=abs(p.x),ao=vReg.z,cv=(vRg.y-.5)*2.;
@@ -129,7 +129,7 @@ export class Horse {
         if(fv>.01){const float e=.22;float gu=(fur(fq+vec3(e,0.,0.))-f0)/e*420.,gv=(fur(fq+vec3(0.,e,0.))-f0)/e*420.,gw=(fur(fq+vec3(0.,0.,e))-f0)/e*62.;G+=(vec3(1.,0.,0.)*gu+bd*gv+ad*gw)*.00034*fv;}
         if(nk>.01){const float e=.24;float gu=(fur(nq+vec3(e,0.,0.))-f3)/e*1554.,gv=(fur(nq+vec3(0.,e,0.))-f3)/e*1554.,gw=(fur(nq+vec3(0.,0.,e))-f3)/e*143.;G+=(vec3(1.,0.,0.)*gu+bd*gv+ad*gw)*.000115*nk;}
         if(f2k>.01){const float e=.30;vec3 gq=fq*vec3(.23,.23,.26)+3.,g2=fq*vec3(.47,.47,.5)+11.;float fe=vn3(gq+vec3(0.,e,0.))+.5*vn3(g2+vec3(0.,e*2.,0.))-.75,fx=vn3(gq+vec3(e,0.,0.))+.5*vn3(g2+vec3(e*2.,0.,0.))-.75;G+=(bd*(fe-f1)+vec3(1.,0.,0.)*(fx-f1))/e*97.*.00052*f2k;} // the lie of the coat, for raking light
-        vec3 gv=normalize(vAx)*G.x+normalize(vAy)*G.y+normalize(vAz)*G.z;gv-=n0*dot(gv,n0);gv*=1./max(1.,length(gv)/.95);normal=normalize(n0-gv*(1.-.55*uStar));}`)
+        G*=1.-.8*uLie*leg;vec3 gv=normalize(vAx)*G.x+normalize(vAy)*G.y+normalize(vAz)*G.z;gv-=n0*dot(gv,n0);gv*=1./max(1.,length(gv)/.95);normal=normalize(n0-gv*(1.-.55*uStar));}`)
         .replace('#include <opaque_fragment>', `vec3 Vd=normalize(vViewPosition);float fr=pow(1.-max(dot(normal,Vd),0.),3.2);
         vec3 ml=(viewMatrix*vec4(uMoonDir,0.)).xyz;vec3 nr=normalize(mix(n0,normal,.35));float rim=pow(1.-max(dot(nr,Vd),0.),2.4)*smoothstep(-.35,.6,dot(nr,ml));
         {vec3 wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*uHS*vec3(.125,.148,.140)*smoothstep(.3,-.8,wn.y)*smoothstep(.1,.5,ao)*smoothstep(1.5,.75,vRest.y)*(1.-hd);} // light off the grass

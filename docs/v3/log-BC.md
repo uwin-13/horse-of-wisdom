@@ -135,3 +135,35 @@
 
 ### Checks (round 5)
 - npm run build ok; site/index.html loads with no console errors. test/keys.py 28/28 pass. resetTest(all 13, (-30,3), lie=1): all clean, moved 0.00, none stuck. BC.ground() lying: lowest -0.016 to -0.03 m, under 10 vertices.
+
+## Round 6
+
+### C. Lying down (grader: slump-like kneel, lift-like quarters, sphinx forelegs, rod tail, stilt and paw-like hind)
+- Kneel: the knees now come down under the front of the chest (target 0.11 m ahead of the shoulder joint instead of 0.04), so the horse kneels under itself instead of slumping forward with the knees under the girth.
+- While kneeling and while the quarters come down, the head is turned a little aside (neck yaw up to 0.42 at 4.1 s, then back), so a camera straight in front sees the knees buckle and the chest drop beside the head rather than only a white head.
+- Lying trunk: rolled further onto the left hip (0.31 rad, about 18 degrees, was 0.22) and the chest follows more of the roll (counter-roll 0.05 instead of 0.11), so the body visibly leans onto one hip instead of sitting flat and symmetric.
+- Forelegs asymmetric: the right foreleg (camera side in `BC.cam('side')`) is tucked under the chest with the knee forward; the left is half out, forearm forward, the cannon reaching forward along the grass and the hoof resting just ahead of it. Choice: the half-out leg is the left one, so from the side the tucked knee reads clearly and from the front the two legs differ.
+- Hind legs: the under (left) hock is tucked in beneath the body (0.15 m further in), which removes the pale stilt seen from behind-left. The top (right) hind keeps the hock folded on the ground by the quarters; its fetlock now sits higher (0.13 m) with the pastern and hoof pointing down onto the grass, so the hoof shows its wall, not a flat sole disc (the "paw").
+- Lower legs while lying: the drawn relief and fur grain of the lower legs (dark stockings) fade while the horse lies (`uLie` uniform on the horse material, set by rest.js), which removes the parallel stripes on the flat cannons.
+- Tail: curls more along the ground (all four tail joints turn a little, about 0.84 rad in total) so it lies in a soft curve instead of a straight rod.
+
+### C. Resting life (grader: small change over 20 s, ears not readable)
+- Head droop: eased in over 20 s (was linear over 24 s) and deeper (neck root 0.36 rad, head 0.26 rad); the muzzle may come to 4.5 cm above the ground (was 7 cm). At 13-21 s the nose is down by the grass.
+- Ears: besides the flicks (now 0.9 s long) the ears drift slowly round on their own while lying (each up to about 18 degrees, different slow rhythms), so frames seconds apart show the ears in different places.
+
+### C. Getting up (grader: forelegs splayed at 45 degrees, hind legs trailing, no lunge)
+- Forelegs: each is planted with the hoof only about 0.1 m ahead of the shoulder point (was 0.2-0.36 m) and the knee on its arc in front of the elbow. While the front sits up (1.12-1.36 s) the body is pitched up more (0.29 rad) and higher, so the forelegs stand nearly vertical under the shoulder (measured: hoof 0.09 m ahead of the shoulder, knee straight above the fetlock).
+- Fixed a fold that flipped the elbow up and out on the way out of lying (the knee target came too close to the shoulder): the right foreleg no longer juts sideways from the front.
+- Hind legs: the hooves are planted further forward under the belly (by 1.45-1.52 s) and held there while the quarters heave (1.72 s, a little later than before), so the push comes from the ground. The head and neck lunge further forward and down during the heave (reach 1.3 at 1.78 s). Still 2.4 s.
+
+### B. Controls
+- Desktop hint: keeps its place above Wisdom but now sits on a very soft dark oval (radial gradient, 0.5 alpha at the centre fading to nothing), so where it crosses the horse's legs or the dark grass it still reads cleanly. Phones unchanged. Same CSS in `test/app.html`.
+- Trot from behind: the croup's two beats a stride are 70% deeper and the tail lifts and falls with them (only at trot speed); and while the keys lead the camera now falls back 1.8 m more at a trot (was 1.1 m net), so the horse visibly pulls away (camera distance 5.9 m walking to 7.5 m trotting).
+- A/D: turning on the spot (A or D alone) is slower and calmer (0.55 rad/s instead of 0.85), and while A/D is held the camera lets the horse turn about 15 degrees within the frame before it starts to follow (dead zone), so the horse is seen turning in three-quarter view rather than the world spinning round a side-on horse. Releasing A/D lets the camera catch up behind.
+
+### Tester: marathon "not moving at the rim"
+- Cause: stones and trees stand close to the rim; when the horse was led along the edge it could walk into the narrow gap between such an obstacle and the rim and be held between the obstacle push and the rim clamp (and, facing out, the rim code also kept stopping it).
+- Fixes (src/lead.js): by the rim, going round an obstacle is always done on the inside; facing out at the rim but asked along or back in, it turns on the spot at full rate instead of being stopped; and if it is being led, asked to move and has not covered 0.3 m in a second, it turns in toward the meadow for about 3 s. Targeted test (5 rim spots x 10 pointer positions, 4 s each): longest stand 2 s (was 3.5 s, never moving). marathon(20) x3: empty logs.
+
+### Checks (round 6)
+- npm run build ok; site/index.html loads with no console errors; test/real_input.py 800 500 mouse passes, no errors. test/keys.py 28/28. resetTest(all 13 + wings + herd, (-30,3,0), lie=1): all clean, moved 0.00. marathon(20) x 3: log empty. BC.ground() lying -0.02 to -0.03 m.
