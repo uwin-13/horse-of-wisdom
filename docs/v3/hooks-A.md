@@ -6,7 +6,7 @@ Everything here exists only in dev mode (`window.__DEV`, i.e. `test/app.html` lo
 
 | Hook | What it does |
 |---|---|
-| `glideAt(t)` | Puts the camera where the first-visit glide is at `t` seconds (0 to `GLIDE.full` = 9.4) and freezes it there. Returns the glide length. Keyframes (round 2): 0 out over the cloud, 2.6 by the waterfall, 3.9 along the spit, 5.1 over the lip by the moon lookout, 6.4 and 7.6 over the meadow and pond, 8.6 beside the horse, 9.4 on the horse's camera. |
+| `glideAt(t)` | Puts the camera where the first-visit glide is at `t` seconds (0 to `GLIDE.full` = 9.4) and freezes it there. Returns the glide length. Keyframes (round 3): 0 low over the cloud south-east of the island, 2.4 nearer, under the island's edge, 4.3 in along the dark lookout's spur, 5.4 just over the spur's tip, 6.4 to 7.4 low over the meadow, 8.5 beside the horse, 9.4 on the horse's camera. Use `glideAt(9.39)` for the last frame. |
 | `glideAt(t, true)` | Same for the short return-visit glide (0 to `GLIDE.short` = 3.6). |
 | `glidePlay()` / `glidePlay(true)` | Plays the real opening (first visit / return visit) from the start, driven by `run()`/`frame()`. Any `pointerdown` or `keydown` on the window skips it (camera eases to the horse in 1.8 s). Returns `{g, end}`; `end(true)` also skips. |
 | `glideEnd()` | Puts the camera back on the horse at once. |
@@ -29,7 +29,7 @@ On the shipped page (`site/index.html`): the first visit gets the 9.4 s glide (t
 | Hook / value | Meaning |
 |---|---|
 | `LOOKOUTS` | `[{name, a, yaw, x, z, edge}]` for `arch`, `moon`, `dark`. `x,z` is where to stand (a few metres inside the edge), `yaw` the outward direction (`H.yaw` convention: forward is `(sin yaw, cos yaw)`), `edge` the rim radius there. Also exported from `src/glsl.js`. `LOOKOUTS[2].isle` is the dark horse's island. |
-| `lookout('arch' | 'moon' | 'dark', back=6.6)` | Stands the horse at that lookout facing out, camera behind it at `back` metres (arch: 10). The camera pitch is 0.13 (a little down) at moon and dark so the cloud sea shows below the grass line; 0.02 at the arch. |
+| `lookout('arch' | 'moon' | 'dark', back, side)` | Stands the horse at that lookout facing out. Round 3: at moon and dark the camera stands `back` m behind (default 6.5) and `side` m to the side (default moon -5.5, dark +5.5) and looks out past the horse, so the spur's brow and the drop show. `side = 0` (and always at the arch, back 10) gives the plain camera straight behind the horse. |
 | `waterfallView()` | Stands the horse on the western shoulder of the cove with the camera looking across the cove at the waterfall. |
 | `ISLES` | The 8 small floating islands `{x, y, z, R, trees, deep, lob, belly, skew}`; `ISLES[0]` (`fall: 1`) has a small waterfall; the one with `dark: 1` also has `horse: {x, y, z, yaw}` = where the dark horse would stand, facing its lookout (for section F). Exported from `src/island.js`. |
 | `COVE`, `BROOK` | The cove (`a` angle, `x,z` back of the cove where the brook falls) and the brook line (`ax,az` start at the pond, `dx,dz` direction, `L` length). |
@@ -55,3 +55,18 @@ A free camera for views from outside the island: `S.shot(()=>({p:new TH.Vector3(
 | resetTest | Load it with `new Promise(r=>{const s=document.createElement('script');s.src='reset.js';s.onload=()=>r(1);document.head.appendChild(s)})`, without calling `clean()` first (it removes `#hint`, which resetTest touches). Then e.g. `resetTest(Object.keys(FILMS),[[-1.2,-5,0],[LOOKOUTS[1].x,LOOKOUTS[1].z,LOOKOUTS[1].yaw],[LOOKOUTS[2].x,LOOKOUTS[2].z,LOOKOUTS[2].yaw]])`. Round 2 run: 39 of 39 clean. |
 | Rim trees | `S.forest.spots` are the obstacles (firs taller than 1.5 m). The total count is `S.forest.mesh.children.reduce((a,m)=>a+m.count,0)` (263). |
 | Good outside views | `cam(x,y,z,lx,ly,lz,f)` as in `S.shot(...)` above: `(-230,45,-200)` to `(-10,-30,-40)` (whole island, waterfall); `(-170,-50,-280)` to `(0,-60,0)` (underside from below the rim); `(-60,-40,-200)` to `(-20,-50,-120)` f 50 (close: beds, roots, spray); `(-120,20,-80)` to `(-200,0,-160)` f 50 (the small island with its waterfall). |
+
+## Round 3 additions
+
+| Thing | Where / how |
+|---|---|
+| Spurs at the lookouts | The moon and dark lookouts stand on short spurs (9 m out, about 10 m wide at the tip). `LOOKOUTS[i].edge` is the rim radius at the spur's tip; `x,z` is 4.8 m inside it. The spur is part of `rimR` and `height2`, so the rim stop covers it. Walk the horse along the spur and off its flanks: it must stop. My check: never closer than 3.4 m radially / 2.7 m true distance to the edge. |
+| Lookout views | `lookout('moon');go(.1)`, `lookout('dark');go(.1)`, `lookout('arch');go(.1)`. Straight behind: `lookout('moon',6.6,0);go(.1)`. |
+| Glide frames | `glideAt(t);go(.05)` for t = 0 .. 9.39. Check 4.2 to 5.6 s (the spur crossing) for clipping. |
+| Sky mood at a lookout | `mood(2);lookout('moon');go(.1)` (moods 0..3). |
+| Small islands | `ISLES` (8): `fall` (near, with a waterfall, -112 deg), `arch` (a stone arch on it), `lone` (one great tree), the spire (no trees, `deep: 6.5`), `dark` (the dark horse's island, `horse` = where it would stand). |
+| Under-rim parts hidden from inside | `S.isle.under` (underside, keels, roots, wisps) are not drawn when the camera is more than 14 m inside the rim and 0 to 12 m above the ground (the lip hides them). Any outside camera shows them. |
+| Rim trees | 276 firs (`S.forest.mesh.children.reduce((a,m)=>a+m.count,0)`). |
+| Good outside views (round 3) | `cam(-230,45,-200,-10,-30,-40)` whole island; `cam(-170,-50,-280,0,-60,0)` underside, waterfall; `cam(260,-20,120,0,-50,0)` underside from the east; `cam(-60,-150,-160,0,-60,0,55)` from just above the cloud looking up at the keels; `cam(-85.7*1.3,-25,-142.6*1.3,-85.7,-8,-142.6,50)` the moon spur and its buttress from outside; `cam(-120,20,-80,-200,0,-160,50)` the spit and waterfall. Views from below the cloud sea (y < -165) look through the cloud's underside and are not meant to be seen. |
+
+`cam` is not a page function: define it after load as `window.cam=(x,y,z,lx,ly,lz,f)=>{S.shot(()=>({p:new TH.Vector3(x,y,z),l:new TH.Vector3(lx,ly,lz),f:f||46,sway:0}),0);return go(.1)}`.

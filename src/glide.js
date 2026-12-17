@@ -14,11 +14,12 @@ const pace = K => { const n = K.length, d = [], m = []; for (let i = 0; i < n - 
 export function glide(home, short) {
   const h = home(), P3 = h.p.clone(), L3 = h.l.clone(), f3 = h.f, Tm = short ? GLIDE.short : GLIDE.full;
   if (!short) {
-    // out over the cloud, toward the waterfall; along the spit close enough to see roots and spray; up over the lip by the moon lookout,
-    // the firs going by on either hand; low over the meadow past the pond; round to the horse
-    const K = [0, 2.6, 3.9, 5.1, 6.4, 7.6, 8.6, 9.4], ix = pace(K);
-    const cp = new T.CatmullRomCurve3([V(-200, 22, -318), V(-100, 1, -222), V(-78, 5, -180), V(-86, 15, -124), V(-42, 7.5, -76), V(-35, 5.5, -28), V(-14, 4.4, 10), P3], false, 'catmullrom', .5);
-    const cl = new T.CatmullRomCurve3([V(-34, -48, -128), V(-46, -26, -178), V(-46, -6, -150), V(-30, -1, -70), V(-20, -1, -34), V(-8, 1.6, -10), L3.clone().add(V(-1, -.5, 0)), L3], false, 'catmullrom', .5);
+    // round 3: in from the south-east, low over the cloud, under the island's moonlit edge (the moon ahead the whole way, so the
+    // sky and its colours turn slowly and never jump); past the dark horse's island; up over the lip at the dark lookout, where
+    // there are no trees; low over the meadow; round to the horse
+    const K = [0, 2.4, 4.3, 5.4, 6.4, 7.4, 8.5, 9.4], ix = pace(K), D = LOOKOUTS.find(l => l.name === 'dark'), dx = Math.sin(D.a), dz = Math.cos(D.a), E = D.edge, gy = (r, y) => Math.max(y, height(dx * r, dz * r) + 3.6);
+    const cp = new T.CatmullRomCurve3([V(330, -46, 178), V(dx * (E + 120) + 30, -22, dz * (E + 120) + 8), V(dx * (E + 40), 2.5, dz * (E + 40)), V(dx * (E + 4), 2.7, dz * (E + 4)), V(dx * (E - 16), gy(E - 16, 3.2), dz * (E - 16)), V(46, 3.7, 52), V(9, 3.4, 15), P3], false, 'catmullrom', .5);
+    const cl = new T.CatmullRomCurve3([V(40, -34, 30), V(48, -14, 48), V(dx * (E - 30), 1.5, dz * (E - 30)), V(dx * (E - 50), 1.5, dz * (E - 50)), V(40, 2.5, 30), V(6, 2.6, 0), L3.clone().add(V(-.6, -.2, -2)), L3], false, 'catmullrom', .5);
     const g = { t: 0, T: Tm, sway: h.sway ?? .7, p: V(), l: V(), out: null };
     g.shot = () => { const k = ix(g.t) / (K.length - 1), u = g.t / Tm; cp.getPoint(k, g.p); cl.getPoint(k, g.l); const cur = home(); const w = sst(.86, 1, u); g.p.lerp(cur.p, w); g.l.lerp(cur.l, w); /* land exactly where the horse's own camera is */
       return g.out = { p: g.p, l: g.l, f: 50 + (cur.f - 50) * sst(.6, 1, u), sway: g.sway * sst(.85, 1, u) } };
@@ -56,6 +57,9 @@ export function devHooks(S, app, H, L) {
     mood(m) { U.uMood.value = m; app.moodTo = app.moodAt = Math.round(m); app.paint(); return m },
     // the waterfall seen from the rim beside the spit (walkable: the shoulder between the spit and the arch)
     waterfallView() { const a = COVE.a - .22, R = rimR(Math.sin(a), Math.cos(a)) - 4.2, x = Math.sin(a) * R, z = Math.cos(a) * R, y = Math.atan2(COVE.x - x, COVE.z - z); H.p.set(x, height(x, z), z); H.yaw = y + 1.3; L.yaw = y - .06; L.pitch = .30; L.want = L.dist = 6; L.place(); L.on = false; app.mode = 'free'; app.tok = {}; L.setGait('idle', .01); S.shot(home, 0); return { x, z } },
-    lookout(name, back) { const o = LOOKOUTS.find(l => l.name === name) || LOOKOUTS[name | 0]; back = back ?? (o.name === 'arch' ? 10 : 6.6); H.p.set(o.x, height(o.x, o.z), o.z); H.yaw = o.yaw; L.yaw = o.yaw; L.pitch = o.name === 'arch' ? .02 : .13; L.want = L.dist = back; L.place(); L.on = false; app.mode = 'free'; app.tok = {}; L.setGait('idle', .01); S.shot(home, 0); return o },
+    // side: the camera stands that many metres to the right (negative: left) of the line behind the horse, so the spur's flank and
+    // the lip falling away show beside it (default: 5.5 at moon and dark, 0 at the arch; the camera looks out, past the horse)
+    lookout(name, back, side) { const o = LOOKOUTS.find(l => l.name === name) || LOOKOUTS[name | 0], ar = o.name === 'arch'; back = back ?? (ar ? 10 : 6.5); side = side ?? (ar ? 0 : o.name === 'moon' ? -5.5 : 5.5); H.p.set(o.x, height(o.x, o.z), o.z); H.yaw = o.yaw; L.yaw = o.yaw; L.pitch = ar ? .02 : .13; L.want = L.dist = Math.hypot(back, side); L.place(); L.on = false; app.mode = 'free'; app.tok = {}; L.setGait('idle', .01);
+      if (!side) { S.shot(home, 0); return o } const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), x = o.x - fx * back + fz * side, z = o.z - fz * back - fx * side, y = Math.max(height(x, z), H.p.y) + 2.3; S.shot(() => ({ p: new T.Vector3(x, y, z), l: new T.Vector3(o.x + fx * 12, H.p.y - 1.2, o.z + fz * 12), f: 50, sway: 0 }), 0); return o },
   });
 }

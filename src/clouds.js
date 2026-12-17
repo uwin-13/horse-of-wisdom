@@ -34,20 +34,22 @@ function sheet(scene, o) {
 // sc (1/size), cov (0 solid .. 1 empty), n (steps), ring [r0, r1, in, out], op, drift, far, haze, seed, flat (how much of the heap hangs below mid)
 const heap = (o) => `varying vec3 wp;${NOISE}${WORLD}${AIR}
   float hn(vec2 p){return vn(p)*.55+vn(p*2.13+3.7)*.28+vn(p*4.7+9.1)*.17;}
-  float H(vec2 xz){vec2 q=xz*${o.sc.toFixed(5)}+vec2(-uT*${o.drift.toFixed(5)},uT*${(o.drift * .4).toFixed(5)})+${o.seed.toFixed(1)};float h=vn(q)*.62+vn(q*2.13+3.7)*.38;h=max(h-${o.cov.toFixed(2)},0.)/${(1 - o.cov).toFixed(2)};h=h*h*(3.-2.*h);float b=vn(q*5.3+1.3)*.6+vn(q*11.+7.7)*.4;return h*(.78+.30*b)+.04*b;}
+  float gL=1.;
+  float H(vec2 xz){vec2 q=xz*${o.sc.toFixed(5)}+vec2(-uT*${o.drift.toFixed(5)},uT*${(o.drift * .4).toFixed(5)})+${o.seed.toFixed(1)};float h=vn(q)*.62+vn(q*2.13+3.7)*.38;h=max(h-${o.cov.toFixed(2)},0.)/${(1 - o.cov).toFixed(2)};h=h*h*(3.-2.*h);float b=vn(q*5.3+1.3)*.6+(gL>.01?(vn(q*11.+7.7)-.5)*gL*.4+.2:.2);return h*(.78+.30*b)+.04*b;} // the finest heaps fade out with distance, so far tops do not sparkle
   void main(){float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
     float r=length(wp.xz);float ring=smoothstep(${o.ring[0].toFixed(1)},${(o.ring[0] + o.ring[2]).toFixed(1)},r)*smoothstep(${o.ring[1].toFixed(1)},${(o.ring[1] - o.ring[3]).toFixed(1)},r);if(ring<.003)discard;
     vec3 V=normalize(wp-cameraPosition);float D0=distance(wp,cameraPosition);float vy=min(V.y,-.02);
     float HC=${o.hc.toFixed(1)},MID=${o.mid.toFixed(1)},FL=${(o.flat ?? 0).toFixed(2)};float L=min(HC*(1.+FL)/-vy,${(o.reach ?? 700).toFixed(1)});
-    vec3 p=wp,pp=wp;float hit=0.,h=0.,hp=0.,dp=-1.;
-    float jt=h21(gl_FragCoord.xy)*.55;for(int i=1;i<=${o.n};i++){p=wp+V*(L*(float(i)-jt)/${o.n}.);h=H(p.xz);float d=(MID+HC*h)-p.y;if(d>0.&&p.y>MID-HC*FL*h){vec3 a0=pp,a1=p;for(int j=0;j<3;j++){vec3 m=(a0+a1)*.5;float hm=H(m.xz);if(MID+HC*hm>m.y){a1=m;h=hm;}else a0=m;}p=a1;hit=1.;break;}dp=(MID+HC*h)-p.y;pp=p;hp=h;}
+    gL=1.-smoothstep(220.,700.,D0);vec3 p=wp,pp=wp;float hit=0.,h=0.,hp=0.,dp=-1.;
+    float jt=h21(gl_FragCoord.xy)*.22;for(int i=1;i<=${o.n};i++){p=wp+V*(L*(float(i)-jt)/${o.n}.);h=H(p.xz);float d=(MID+HC*h)-p.y;if(d>0.&&p.y>MID-HC*FL*h){vec3 a0=pp,a1=p;for(int j=0;j<4;j++){vec3 m=(a0+a1)*.5;float hm=H(m.xz);if(MID+HC*hm>m.y){a1=m;h=hm;}else a0=m;}p=a1;hit=1.;break;}dp=(MID+HC*h)-p.y;pp=p;hp=h;}
     ${o.floor ? 'if(hit<.5){hit=1.;h=H(p.xz);}' : 'if(hit<.5)discard;'}
     float D=distance(p,cameraPosition);vec3 md=normalize(uMoonDir);vec2 mx=normalize(md.xz);
-    float hm=H(p.xz+mx*${(14 / o.sc / 240).toFixed(1)});float lit=clamp(.45+(h-hm)*4.5,0.,1.);float tp=clamp((p.y-MID)/HC,0.,1.);
+    float hm=H(p.xz+mx*${(14 / o.sc / 240).toFixed(1)});float lit=clamp(.45+(h-hm)*3.2,0.,1.);float tp=clamp((p.y-MID)/HC,0.,1.);
     float fine=1.-smoothstep(150.,700.,D);float fd=fine>.01?(vn(p.xz*.09+uT*.02)*.6+vn(p.xz*.23-uT*.03)*.4-.5)*fine:0.;
     vec2 vd=normalize(p.xz-cameraPosition.xz+1e-4);float ms=pow(max(dot(vd,mx),0.),5.),ws=warmSide(vd);
     float ao=pow(tp,.8);vec3 c=uFog*${o.dark.toFixed(2)}*(.30+.70*ao)+vec3(.30,.36,.48)*uMoonI*((.06+.62*lit*lit)*(.15+.85*ao)*(1.+fd)+ms*.30*ao)+uFogW*ws*.12*ao;
     c+=vec3(.36,.42,.54)*uMoonI*ms*(1.-tp)*.25*hit;
+    ${o.shadow ? `{vec3 sm=normalize(uMoonDir+vec3(0.,.05,0.));float tt=(-45.-p.y)/max(sm.y,.12);vec2 sx=p.xz+sm.xz*tt-vec2(20.,-12.);float sd=length(sx)+(vn(p.xz*.012)-.5)*60.;c*=1.-.42*smoothstep(175.,85.,sd);}` : ''} // the island's soft shadow on the cloud below
     vec3 hz=mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms;float f=1.-exp(-D*${o.haze.toFixed(5)});f=max(f,smoothstep(${(o.far * .5).toFixed(1)},${o.far.toFixed(1)},D));c=mix(c,hz*1.02,f);
     float a=ring*${o.op.toFixed(2)}*${o.floor ? '1.' : 'smoothstep(0.,.18,h)'};a*=uDis.z>.01?smoothstep(0.,-70.,k):1.;if(a<.004)discard;gl_FragColor=vec4(c,a);}`;
 function heaps(scene, o) {
@@ -58,10 +60,10 @@ function heaps(scene, o) {
 export function mistSea(scene) {
   const grp = new T.Group(); scene.add(grp);
   // the sea itself: solid, broad heaps, lit on top, dark in the folds, fading into the horizon's haze
-  const sea = heaps(grp, { mid: SEA - 46, hc: 46, sc: .0062, cov: .08, n: 12, ring: [0, 2200, 1, 600], op: 1, floor: 1, drift: .0012, far: 1900, haze: .0008, dark: .62, seed: 3, order: -4, reach: 900 });
+  const sea = heaps(grp, { mid: SEA - 46, hc: 46, sc: .0062, cov: .08, n: 12, ring: [0, 2200, 1, 600], op: 1, floor: 1, drift: .0012, far: 1900, haze: .0008, dark: .62, seed: 3, order: -4, reach: 900, shadow: 1 });
   // a lower, darker floor seen in the gaps of nothing: the sea is solid, so this is only under the banks (none needed)
   // loose banks above it, near the island: they give the drop its depth when you look over the edge
-  const banks = heaps(grp, { mid: SEA + 66, hc: 20, flat: .5, sc: .0105, cov: .50, n: 6, ring: [170, 950, 60, 300], op: .95, drift: .0030, far: 1150, haze: .0010, dark: .72, seed: 11, order: -3, reach: 500 });
+  const banks = heaps(grp, { mid: SEA + 66, hc: 20, flat: .5, sc: .0105, cov: .50, n: 6, ring: [170, 950, 60, 300], op: .95, drift: .0030, far: 1150, haze: .0010, dark: .72, seed: 11, order: -3, reach: 500, shadow: 1 });
   // wisps round the island's foot, the rock passing through them
   const w1 = sheet(grp, { y: SEA + 26, sc: .020, cov: .52, hs: 12, ring: [8, 260, 30, 120], op: .80, fill: 0, drift: .006, far: 700, haze: .0012, dark: .80, seed: 23, order: -2 });
   const w2 = sheet(grp, { y: SEA + 44, sc: .028, cov: .62, hs: 9, ring: [8, 200, 30, 100], op: .65, fill: 0, drift: .008, far: 600, haze: .0012, dark: .85, seed: 31, order: -2 });
@@ -71,7 +73,7 @@ export function mistSea(scene) {
 // The far range: a soft silhouette standing in the haze beyond the cloud, no facets, its foot lost in the cloud.
 export function range(scene) {
   const out = [];
-  for (const [R, H0, H1, sh, sd, op] of [[1650, 70, 230, .55, 5, .55], [1900, 120, 330, .30, 9, .42]]) {
+  for (const [R, H0, H1, sh, sd, op] of [[1650, 50, 140, .16, 5, .30], [1900, 110, 300, .13, 9, .34]]) {
     const g = new T.CylinderGeometry(R, R, 1, 192, 1, true); g.translate(0, .5, 0);
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.BackSide, uniforms: { ...pick(...AIRU, 'uSink') },
       vertexShader: `uniform float uSink;varying vec3 wp;void main(){vec3 p=position;p.y=${(SEA - 40).toFixed(1)}+p.y*${(H1 + 120).toFixed(1)};wp=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
