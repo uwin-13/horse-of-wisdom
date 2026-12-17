@@ -21,10 +21,10 @@ function wav(chans, sr, float) { // interleaved WAV, 32-bit float or 16-bit
 function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click() }
 // opts: { sec, seed, sr, only ('air' for wind+leaves+grass alone), air (gain factor), name, stem, others (hooves, water, crickets and owl all through, with a stronger wind: for the check that the 0.7 cut leaves them unchanged) }
 async function render(opts) {
-  const { sec = 630, seed = 1, sr = 44100, only = null, air = .7, name = 'mix', stem = true, others = false, part = null, soft = 0 } = opts, N = Math.ceil(sec * sr), DT = .1;
+  const { sec = 630, seed = 1, sr = 44100, only = null, air = .7, name = 'mix', stem = true, others = false, part = null, soft = 0, rimDrive = null } = opts, N = Math.ceil(sec * sr), DT = .1;
   const ctx = new OfflineAudioContext({ numberOfChannels: 5, length: N, sampleRate: sr });
   const sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(5); sp.connect(mg, 0, 0); sp.connect(mg, 1, 1); mg.connect(ctx.destination);
-  const snd = new HA.Sound(); snd.start(ctx, { seed, log: true, dest: sp, only, air, part, soft });
+  const snd = new HA.Sound(); snd.start(ctx, { seed, log: true, dest: sp, only, air, part, soft, rimDrive: rimDrive ?? undefined });
   if (snd.music) { const mono = ctx.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; (snd.music.post || snd.music.bus).connect(mono); mono.connect(mg, 0, 2); [snd.music.slp, snd.music.pb].forEach((n, i) => { const g = ctx.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; n.connect(g); g.connect(mg, 0, 3 + i) }) }
   const gains = [], info = [], red = [], targets = []; let nextStep = 1, foot = 0, lifted = 0, k = 0;
   const tick = () => {
@@ -45,7 +45,7 @@ async function render(opts) {
       if (Math.abs(t - 512) < DT / 2 || Math.abs(t - 590) < DT / 2) snd.chord();
       if (k % 50 === 0 && snd.info) info.push(Object.assign({ ph }, snd.info()));
     }
-    const g = ['w1', 'w2', 'w3', 'lv', 'lv2', 'gr'].map(n => snd[n].gain.value), tg = snd.tg; gains.push([+t.toFixed(2), ...g.map(v => +v.toFixed(6))]); targets.push([+t.toFixed(2), tg.w, tg.o, tg.q, tg.A, tg.w1, tg.w2, tg.w3, tg.lv, tg.lv2, tg.gr].map(v => +(+v).toFixed(7))); red.push([+t.toFixed(2), +snd.cp.reduction.toFixed(3), +snd.lim.reduction.toFixed(3)]); k++;
+    const g = ['w1', 'w2', 'w3', 'lv', 'lv2', 'gr'].map(n => snd[n].gain.value), tg = snd.tg; gains.push([+t.toFixed(2), ...g.map(v => +v.toFixed(6))]); targets.push([+t.toFixed(2), tg.w, tg.o, tg.q, tg.A, tg.w1, tg.w2, tg.w3, tg.lv, tg.lv2, tg.gr, tg.wg ?? tg.w].map(v => +(+v).toFixed(7))); red.push([+t.toFixed(2), +snd.cp.reduction.toFixed(3), +snd.lim.reduction.toFixed(3)]); k++;
   };
   let T = DT; const sched = () => { if (T >= sec) return; const tt = T; T += DT; ctx.suspend(tt).then(() => { try { tick() } catch (e) { console.error('tick at ' + tt.toFixed(1) + ' s: ' + e.stack) } sched(); ctx.resume() }) };
   tick(); sched(); const t0 = performance.now(); const buf = await ctx.startRendering(); const ms = performance.now() - t0;

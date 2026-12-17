@@ -88,3 +88,40 @@ Reaction
 Harmony: 0 clashes (dry, wet tails, melody against ringing melody), 180 melodic notes.
 
 Bare grass in `site_real_input_mouse_open.png`: not a regression. `test/real_input.py` sets `window.__OPT={q:.05}` and `s.grass.thin(.05)` (5% grass) on purpose so SwiftShader can play it; the script is unchanged since the first commit. The dev harness and baseline captures use full grass.
+
+## Round 4 (builder)
+
+Fixes for the round 3 grader and tester notes. Files: `src/audio.js`, `src/music.js`, `test/render_audio.html/.py`, `test/analyze_audio.py` (main.js untouched). Numbers are seed 1, 10.5 min scenario (`out/r4i`, `python3 test/analyze_audio.py out/r4i`); seed 2 in `out/r4h2`.
+
+Level and calm
+- Music bus `LEV` 2.2 -> 1.38 (-4 dB). New: the reverb send of the music is high-passed at 220 Hz. The long dark reverb was piling the bass up into a low boom (in a transformation the mix at 82 Hz sat 10 dB over the dry music). Calmer and clearer.
+- Music as heard (alone, with its reverb, through the output chain; new `MUSIC_ALONE=1` render, analyzer `music_alone_with_reverb`): integrated -23.8 LUFS; walk 0-150 s -25.0 LUFS (3 s short-term median -26.2, max -20.1, 5 s above -22); rest -30.7; rim 330-360 -25.2; rimstand -23.3; lift -19.8 (max -17.4); walk after -24.1; stand -25.6.
+- Balance while walking: music -25.0 LUFS vs wind+leaves+grass -21.9: the music now sits 3 dB under the meadow (round 3: 1.6 dB over). Decision: under rather than level, the calmer choice.
+- Full mix: -20.2 LUFS integrated (round 3: -18.5), -22.1 dBFS RMS, true peak -4.8 dBTP, 0 clipped samples; music bus true peak -11.0 dBTP. 3 s short-term max -16.2 (364 s, rim wind with music; walking max -17.4). The -21/-22 target is not reached because the meadow itself is about -20 with the hooves: wind/leaves/grass are fixed at 0.7 of v2 by the brief and hooves/water/crickets/owl must stay as they are. I did not lower the master output, since that would change the hooves too.
+- Rim wind (decision, calmer option): at the rim the extra wind drive is .20 instead of v2's .30 for the gains (filters still follow v2's drive). Everywhere else the gains are exactly v2 x 0.7. At the rim this is another -0.83 dB of wind (output vs plain x0.7, `wind_leaves_grass.plain_0.7_with_v2_rim_drive.rim.page_vs_this_db`), -3.9 dB vs v2 in total. `start(ctx, {rimDrive: .3})` gives v2's drive. The rim arrival is no longer far above the rest (330-360 s short-term max -16.5 vs walking -17.4; round 3: -13).
+- Field fade in a transformation: now in dB, 60 dB in 7 s then silence (`snd.ambDb`), out and back. Round 3 faded linearly in gain over 5 s, which drops off with a visible edge at the quiet end. The grader's ambient note asked for v2's 1 s ramp; the calm note asked for a dB / equal-power fade over 6-8 s. I chose the dB fade (calmer, no edge). The target level is still exactly v2's (1 - .85 v) * field.
+- Star-gallop step notes back to v2's level: `.010 + .01 R` (round 3 had .012).
+- Attacks: shortest parameter 72 ms; fastest measured 10-90% rise 52.9 ms (median 66 ms).
+
+Composition
+- Repetition: the round 3 repeat (Aadd9 to Dsus2 under no melody, twice) came partly from a bug: after `cut()`/`close()` the chord-pair memory (`prevName`) still pointed at a chord that had been dropped, so the pair actually heard was never remembered. Fixed. Also: (1) a chord long enough to fill a 20 s window (over 12 s) is not given to the same root twice within 10 minutes; (2) in every chord over 9 s the bass moves once, slowly, to the fifth (or the third, not in sus chords) at a random point, so a held chord is never the same held moment twice. I tried a bass inversion for repeated chords first and dropped it: Em7 over G sounded like G6 and raised the measure (0.97). Raw 20 s chroma max: seed 1 0.762 (99 s vs 488 s), seed 2 0.893 (54 s vs 250 s). Seed 2 is close to 0.9 because the chroma is weighted to the bass. Chroma onsets 0.71, note events 0.33, longest exact melodic repeat 3 notes, transposed 4. The exact-shape memory now keys on the real start note (it used key + scale degree, so the same notes in D and in G counted as new; that gave a 5-note repeat at 22.7/306 s in an early render).
+- Rest: the statements take turns through four forms, never the same twice running: slowed whole, upside down and slowed, the head only (aug2), and an echo in the low register (D3-D#4). Seed 1: M0 aug1.5 whole (168 s), M2 low echo (223 s), M3 head aug2 (269 s).
+- Motifs return: a motif not heard for 150 s is taken next (outside a closing). Seed 1 counts M0 11, M1 6, M2 6, M3 5; M2 is at 36, 223, 371, 454, 480, 506 s. In a transformation the motifs take turns (never the same motif twice running).
+- Joins: the start note of a statement pays 3 per semitone over a fifth (7 st) away from the last melody note, so there is no 17-semitone seam into the transformation.
+- Phrases: walking statements have no inner gap longer than 2.2 s (3.2 s at rest), so the notes hold together as one phrase. Single-note phrases: 2 of 30 (one cut by the end of the transformation).
+- After a closing: the next statement is an afterword: the head of the main motif, slowed, low (A3-A4) and softer (tag `afterword head aug1.5`), not a new idea.
+
+Harmony
+- No C natural anywhere (`opts()`): in G the IV (C) and ii (Am) chords are left out, so the walk-to-rest no longer turns to C and A minor. The keys stay D, G, A in their bright colours.
+- Passing tones (scale tones not in the chord) end just before the next note begins (`rel`, about -25 dB at the next onset), so a G over Asus4 does not ring on against the F# after it.
+- Rim air tones follow the harmony: at each chord change each voice moves to the nearest tone of the new chord that it was not sounding (step where it can), range C5-C6 (was up to E6). No high pedal stands still.
+- The `chord()` roll lets go 0.5 s earlier than the melody, so its tail is gone when the next chord begins.
+- Clashes: 0 dry, 0 wet (167 melodic notes), 0 melody against ringing melody; seed 2: 0 of 185.
+
+Reaction
+- Bug fix: leaving the rim never reset the rim state (the reset sat inside a code comment), so the rim colour stayed on to the end. Now, when smoothed rim falls under 0.1, the air tones fade out (time constant 2.5 s), and the openness (reverb send, brightness, width, piano pan) falls with a 4 s time constant, close to nothing within about 10 s. Seed 1: last air tone 452-463 s; openness 0.32 at 520 s, 0.09 at 525 s, 0 at 540 s.
+- Rim: the music bus opens 1.6 dB louder (`1 + .2 * open`).
+- Transformation crescendo: the swell is smoothed with a 9 s time constant (10-90% in about 20 s). While it is under 0.7 the statements are the motif's head only, soft and 5-7 beats apart (tag `head rising`). Then they are whole and harmonised, 3-4.5 beats apart, and the arpeggio joins only above 0.7. The music bus rises +2.3 dB with the swell (piano -30%, strings +30%). Music alone: lift -19.8 LUFS vs rim arrival -25.2 and rimstand -23.3 (short-term max -17.4 vs -21.8 and -19.4). Full mix lift median -19.7 vs walking -20.6, so the mix rises in the lift even though the field fades out.
+- Rest still thinner: 7.2 piano notes/min vs 14.8 walking; music -36.7 vs -30.5 dBFS RMS.
+
+Wind, leaves, grass: everywhere but the rim exactly v2 x 0.7 (targets / v2 formula 0.69996-0.70001; output calm 0.700, gusty 0.714). Hooves/water/crickets/owl output ratio 1.004 (max 1.036).

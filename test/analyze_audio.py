@@ -168,14 +168,20 @@ if os.path.exists(mp):
 pa, pb = os.path.join(D, 'air_1.0.wav'), os.path.join(D, 'air_0.7.wav')
 if os.path.exists(pa) and os.path.exists(pb):
     a, _ = wav(pa); b, _ = wav(pb); ja = json.load(open(pa[:-4] + '.json')); jb = json.load(open(pb[:-4] + '.json')); ga = np.array(ja['gains']); gb = np.array(jb['gains'])
-    out = {'note': 'same seed and wind; 0.7 = -3.10 dB; output measured after the compressor and limiter; "before" = air factor 1.0, which is v2 to the letter (same formulas, no knee)'}
+    out = {'note': 'same seed and wind; 0.7 = -3.10 dB; output measured after the compressor and limiter; "before" = air factor 1.0 with v2\'s rim drive .30, which is v2 to the letter; "after" = the page (x0.7, rim drive eased to .20)'}
     for nm, s0, s1 in (('all', 3, 90), ('calm', 3, 30), ('gusty', 33, 60), ('rim', 63, 90)):
         i0, i1 = int(s0 * sr), int(min(s1, a.shape[1] / sr) * sr); ra, rb = rms(a[:, i0:i1]), rms(b[:, i0:i1]); k = (ga[:, 0] >= s0) & (ga[:, 0] < s1); A_ = ga[k, 1:]; B_ = gb[k, 1:]; nz = A_ > 1e-4
         out[nm] = {'rms_before_dbfs': round(db(ra), 2), 'rms_after_dbfs': round(db(rb), 2), 'output_ratio': round(rb / ra, 4), 'change_db': round(db(rb / ra), 2), 'node_gain_ratio_min': round(float((B_[nz] / A_[nz]).min()), 4), 'node_gain_ratio_max': round(float((B_[nz] / A_[nz]).max()), 4)}
         if 'targets' in jb:
             TG = np.array(jb['targets']); kk = (TG[:, 0] >= s0) & (TG[:, 0] < s1); w_, o_, q_ = TG[kk, 1], TG[kk, 2], TG[kk, 3]
+            if TG.shape[1] > 11:  # round 4: the gains follow wg (the rim's extra drive .20 instead of .30); away from the rim wg == w. Report both: against v2's formula with v2's drive, and with the eased drive
+                v2w = np.stack([(.15 + .50 * w_) * q_, (.02 + .26 * w_ * w_) * q_, .30 * np.maximum(0, w_ - .45) * q_, (.10 + 1.15 * o_ * o_) * q_, .75 * np.maximum(0, o_ - .35) * q_, (.006 + .085 * w_ * w_) * q_], 1); ok0 = v2w > 1e-6; g0 = TG[kk, 5:11]
+                out[nm]['targets_vs_v2_formula_with_v2_rim_drive_ratio'] = [round(float((g0[ok0] / v2w[ok0]).min()), 5), round(float((g0[ok0] / v2w[ok0]).max()), 5)]; out[nm]['v2_drive_w_range'] = [round(float(w_.min()), 2), round(float(w_.max()), 2)]; w_ = TG[kk, 11]; out[nm]['rim_eased_drive_wg_range'] = [round(float(w_.min()), 2), round(float(w_.max()), 2)]
             v2 = np.stack([(.15 + .50 * w_) * q_, (.02 + .26 * w_ * w_) * q_, .30 * np.maximum(0, w_ - .45) * q_, (.10 + 1.15 * o_ * o_) * q_, .75 * np.maximum(0, o_ - .35) * q_, (.006 + .085 * w_ * w_) * q_], 1); got = TG[kk, 5:11]; ok_ = v2 > 1e-6
             out[nm]['targets_vs_v2_formula_ratio'] = [round(float((got[ok_] / v2[ok_]).min()), 5), round(float((got[ok_] / v2[ok_]).max()), 5)]; out[nm]['gust_drive_w_range'] = [round(float(w_.min()), 2), round(float(w_.max()), 2)]; out[nm]['leaves_drive_o_range'] = [round(float(o_.min()), 2), round(float(o_.max()), 2)]
+    pr = os.path.join(D, 'air_0.7_rim30.wav')
+    if os.path.exists(pr):  # round 4: x0.7 with v2's rim drive, against v2: the plain 0.7 factor everywhere, rim included; and the page against it: what the eased rim drive adds at the rim
+        r_, _ = wav(pr); out['plain_0.7_with_v2_rim_drive'] = {nm: {'output_ratio_vs_v2': round(rms(r_[:, int(s0 * sr):int(s1 * sr)]) / rms(a[:, int(s0 * sr):int(s1 * sr)]), 4), 'page_vs_this_db': round(db(rms(b[:, int(s0 * sr):int(s1 * sr)]) / rms(r_[:, int(s0 * sr):int(s1 * sr)])), 2)} for nm, s0, s1 in (('all', 3, 90), ('calm', 3, 30), ('gusty', 33, 60), ('rim', 63, 90))}
     ps = os.path.join(D, 'air_0.7_soft.wav')
     if os.path.exists(ps):
         c_, _ = wav(ps); out['proposal_soft_shelf_-5dB_above_3.5kHz'] = {'rms_dbfs': round(db(rms(c_[:, 3 * sr:])), 2), 'lufs': round(lufs(c_[:, 3 * sr:], sr)[0], 2), 'lufs_without': round(lufs(b[:, 3 * sr:], sr)[0], 2), 'note': 'OFF in the page; for the owner to decide'}
@@ -194,4 +200,15 @@ if os.path.exists(qa) and os.path.exists(qb):
     gA = 10 ** (-(np.abs(A[:n, 1]) + np.abs(A[:n, 2])) / 20); gB = 10 ** (-(np.abs(B[:n, 1]) + np.abs(B[:n, 2])) / 20); r = gB / gA
     xa, _ = wav(qa[:-5] + '.wav'); xb, _ = wav(qb[:-5] + '.wav'); s0 = int(3 * sr)
     R['hooves_water_crickets_owl'] = {'output_gain_ratio_mean': round(float(r.mean()), 4), 'min': round(float(r.min()), 4), 'max': round(float(r.max()), 4), 'compressor_reduction_db_mean_at_1.0': round(float(np.mean(np.abs(A[:n, 1]))), 2), 'at_0.7': round(float(np.mean(np.abs(B[:n, 1]))), 2), 'limiter_reduction_db_mean_at_1.0': round(float(np.mean(np.abs(A[:n, 2]))), 3), 'at_0.7_': round(float(np.mean(np.abs(B[:n, 2]))), 3), 'full_mix_rms_dbfs_1.0_vs_0.7': [round(db(rms(xa[:, s0:])), 2), round(db(rms(xb[:, s0:])), 2)], 'note': '120 s, hooves every 0.55 s, water, crickets, owl, music, stronger wind (rim .2-1). 1.00 = their level is unchanged by the wind cut'}
+# round 4: the music as the listener hears it (with its reverb, through the output chain; MUSIC_ALONE=1 render): integrated and 3 s short-term loudness per phase
+qx = os.path.join(D, 'music_alone.wav')
+if os.path.exists(qx):
+    xa_, _ = wav(qx); n = int(.4 * sr); h = n // 4; W = kweight(np.fft.rfftfreq(n, 1 / sr), sr); w = np.full(n // 2 + 1, 2.0); w[0] = 1; w[-1] = 1; z = []
+    for s0 in range(0, xa_.shape[1] - n, h): z.append(sum(np.sum(np.abs(np.fft.rfft(c[s0:s0 + n])) ** 2 * W * w) / n / n for c in xa_))
+    z = np.array(z); zs = np.convolve(z, np.ones(30) / 30, 'valid'); tt = (np.arange(len(zs)) * h + n / 2) / sr + 1.5; S3 = -.691 + 10 * np.log10(np.maximum(zs, 1e-20)); out = {'integrated_lufs': round(lufs(xa_, sr)[0], 1), 'note': 'music alone incl. reverb, after the compressor and limiter; 3 s short-term (K-weighted approximation); target band -30..-22 LUFS'}
+    scen = json.load(open(qx[:-4] + '.json'))['scenario']
+    for i, (a_, n_) in enumerate(scen):
+        b_ = scen[i + 1][0] if i + 1 < len(scen) else T; k_ = (tt >= a_) & (tt < b_)
+        if k_.any(): out[f'{n_} {a_}-{int(b_)}s'] = {'max': round(float(S3[k_].max()), 1), 'median': round(float(np.median(S3[k_][S3[k_] > -70])) if (S3[k_] > -70).any() else -99, 1), 'over_-22_s': round(float((S3[k_] > -22).sum() * h / sr), 1), 'lufs': round(lufs(xa_[:, int(a_ * sr):int(b_ * sr)], sr)[0], 1)}
+    R['music_alone_with_reverb'] = out
 print(json.dumps(R, indent=1))

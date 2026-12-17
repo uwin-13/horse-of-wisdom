@@ -5835,7 +5835,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   var CH = [[0, [0, 2, 4, 8], "add9"], [0, [0, 1, 4], "sus2"], [1, [0, 2, 4, 6], "m7"], [1, [0, 2, 4], "m"], [2, [0, 2, 4, 6], "m7"], [3, [0, 2, 4, 8], "add9"], [3, [0, 1, 4], "sus2"], [4, [0, 3, 4], "sus4"], [4, [0, 2, 4, 8], "add9"], [5, [0, 2, 4, 6], "m7"], [5, [0, 2, 4], "m"]];
   var NEXT = { 0: { 3: 3, 5: 3, 1: 2, 4: 2, 2: 0.5 }, 1: { 4: 3, 3: 1.5, 0: 1, 5: 1 }, 2: { 5: 3, 3: 2 }, 3: { 0: 3, 1: 2, 4: 2, 5: 1.5 }, 4: { 0: 3, 5: 2.5, 3: 1.5 }, 5: { 3: 3, 1: 2.5, 4: 1.5, 2: 1 } };
   var MOT = [[[0, 1.5], [3, 0.5], [2, 2], [1, 1], [2, 3]], [[0, 1], [-1, 1], [-2, 2], [-4, 1], [-3, 3]], [[0, 1], [2, 1], [4, 2.5], [3, 0.5], [4, 3]], [[0, 1], [1, 1], [4, 2], [3, 1], [1, 1], [0, 3]]];
-  var LEV = 2.2;
+  var LEV = 1.38;
   var KEYS = [2, 7, 9];
   var TAIL = 3.7;
   var LOOK = 1.6;
@@ -5854,7 +5854,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.bus = g(LEV);
       this.bus.connect(out);
       this.send = g(0.5);
-      this.bus.connect(this.send).connect(rev);
+      this.shp = x.createBiquadFilter();
+      this.shp.type = "highpass";
+      this.shp.frequency.value = 220;
+      this.shp.Q.value = 0.5;
+      this.bus.connect(this.send).connect(this.shp).connect(rev);
       this.sb = g(0.756);
       this.slp = x.createBiquadFilter();
       this.slp.type = "lowpass";
@@ -5905,6 +5909,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.ro = 0;
       this.st.move = 1;
       this.cutAfter = 0;
+      this.lastHeard = [0, 0, 0, 0];
+      this.restForm = -1;
+      this.afterClose = 0;
+      this.bassSeen = /* @__PURE__ */ new Map();
+      this.airN = [];
+      this.prevAir = null;
+      this.longRoots = /* @__PURE__ */ new Map();
     }
     // when the statement under way has finished (its last pending note and a breath): a new one never starts on top of it
     busy() {
@@ -5954,8 +5965,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     // the next root: by the chord graph (w), but a step from the last root to that one that was heard in the last ten minutes is much less likely (pitch classes, so across keys too)
     pickRoot(r, t, w = NEXT[r]) {
       const pc = (d) => md(this.key + PCS[d], 12), o = {};
-      for (const k in w) o[k] = w[k] * (this.pairs.get("R" + this.lastPc + ">" + pc(+k)) > t - 600 ? 0.04 : 1);
+      for (const k in w) if (this.opts(+k).length) o[k] = w[k] * (this.pairs.get("R" + this.lastPc + ">" + pc(+k)) > t - 600 ? 0.04 : 1);
+      if (!Object.keys(o).length) o[0] = 1;
       return this.pick(o);
+    }
+    // round 4: the chords for a root, never with a C natural (in G that leaves out C and Am: the walk stays in the bright D/G/A colours, no unprepared turn to C and A minor)
+    opts(root) {
+      return CH.map((c, j) => c[0] === root && !this.mk(0, 0, root, j).pcs.includes(0) ? j : -1).filter((j) => j >= 0);
     }
     markRoot(r, t) {
       const pc = md(this.key + PCS[r], 12);
@@ -5979,7 +5995,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           root = this.pickRoot(r0, t, i === n - 1 && NEXT[r0][0] ? Object.assign({}, NEXT[r0], { 0: NEXT[r0][0] * 3 }) : NEXT[r0]);
           this.markRoot(root, t);
         }
-        const opts = CH.map((c2, j) => c2[0] === root ? j : -1).filter((j) => j >= 0), u = R2(), d = (u < 0.18 ? this.rn(5.5, 7) : u > 0.84 ? this.rn(17, 26) : this.rn(8, 13)) * (i === n - 1 ? 1.2 : 1) * (1 + 0.15 * rest);
+        const opts = this.opts(root), u = R2();
+        let d = (u < 0.18 ? this.rn(5.5, 7) : u > 0.84 ? this.rn(17, 26) : this.rn(8, 13)) * (i === n - 1 ? 1.2 : 1) * (1 + 0.15 * rest);
+        {
+          const rp = md(this.key + PCS[root], 12);
+          if (d > 12 && this.longRoots.get(rp) > t - 600) d = this.rn(7, 11);
+          if (d > 12) this.longRoots.set(rp, t);
+        }
         const pv = this.prevName + ">", fresh2 = opts.filter((j) => !(this.pairs.get(pv + this.mk(0, 0, root, j).name) > t - 600)), ci = (fresh2.length ? fresh2 : opts)[R2() * (fresh2.length || opts.length) | 0], c = this.mk(t, t + d, root, ci);
         this.pairs.set(pv + c.name, t);
         this.prevName = c.name;
@@ -6016,10 +6038,17 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (!gap && !this.gapNext) return;
         this.planT = last2.ce;
         this.root = last2.root;
+        this.prevName = last2.name;
+        this.lastPc = last2.pcs[0];
       } else {
         keep = this.chords.filter((c) => c.done || c.cs <= t + LOOK);
         this.planT = t + 0.6;
         this.fresh = 1;
+        const l = keep.slice().sort((a, b) => a.ce - b.ce).pop();
+        if (l) {
+          this.prevName = l.name;
+          this.lastPc = l.pcs[0];
+        }
       }
       this.chords = keep;
       this.ev = this.ev.filter((e) => !e.c || keep.includes(e.c));
@@ -6037,17 +6066,27 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const rimO = rim > 0.5 || this.rimUp && t0 - this.rimAt < 40, still = this.st.move < 0.5 && rest <= 0.5, sw = swell > 0.35 && this.sw > 0.3, after = Math.max(0, 1 - (t0 - this.liftEnd) / 60);
       const used = [0, 1, 2, 3].map((i) => this.used[i] + R2() * 2), least = used.indexOf(Math.min(...used));
       let mi = this.wantMain ? 0 : rest > 0.5 ? R2() < 0.7 ? 0 : this.theme : R2() < 0.35 ? this.theme : R2() < 0.3 ? 0 : least;
-      if (!this.wantMain && !sw) {
+      if (!this.wantMain && !this.afterClose) {
+        const old = [0, 1, 2, 3].filter((i) => this.heard.has(i) && t0 - this.lastHeard[i] > 150).sort((a, b2) => this.lastHeard[a] - this.lastHeard[b2]);
+        if (old.length) mi = old[0];
+      }
+      if (this.afterClose && !this.wantMain) mi = 0;
+      if (sw && mi === this.lastMi) mi = [0, 1, 2, 3].filter((i) => i !== mi).sort((a, b2) => this.used[a] - this.used[b2])[0];
+      if (!this.wantMain && !sw && !this.afterClose) {
         const un = [0, 1, 2, 3].filter((i) => !this.heard.has(i));
         if (un.length && (this.nStat === 1 || R2() < 0.75)) mi = un[0];
       }
       const intro = !this.heard.has(mi);
       this.heard.add(mi);
+      this.lastMi = mi;
       this.used[mi]++;
+      this.lastHeard[mi] = t0;
+      const cap = rest > 0.5 ? 3.2 : 2.2;
       let mo = MOT[mi].map((a) => a.slice()), f = intro ? ["first"] : [], reg, gap, vel = this.rn(0.38, 0.5), harm = 0, closing = 0;
       if (this.wantMain) {
         this.wantMain = 0;
         closing = 1;
+        this.afterClose = 1;
         reg = [62, 74];
         gap = this.rn(8, 12);
         f.push("closing");
@@ -6058,11 +6097,25 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           reg = [59, 71];
           f.push("inv", "aug1.25");
         }
+      } else if (this.afterClose) {
+        this.afterClose = 0;
+        reg = [57, 69];
+        gap = this.rn(6, 9) * (still ? 2 : 1);
+        vel *= 0.8;
+        mo = mo.slice(0, 3).map(([i, d], j) => [i, d * 1.5 * (j === 2 ? 1.5 : 1)]);
+        f.push("afterword", "head", "aug1.5");
+      } else if (this.sw > 0.3 && swell < 0.7) {
+        reg = [62, 76];
+        gap = this.rn(5, 7);
+        vel *= 0.7;
+        mo = mo.slice(0, 3);
+        mo[2][1] = Math.max(mo[2][1], 2);
+        f.push("head", "rising");
       } else if (sw) {
         reg = [64, 79];
         gap = this.rn(3, 4.5);
         harm = 1;
-        vel *= 0.75;
+        vel *= 0.8;
         if (!intro && R2() < 0.3) {
           mo = mo.map(([i, d]) => [-i, d]);
           f.push("inv");
@@ -6080,8 +6133,22 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         reg = [57, 71];
         gap = this.rn(20, 28);
         vel *= 0.95;
-        mo = mo.map(([i, d]) => [i, d * 1.5]);
-        f.push("aug1.5", "whole");
+        const rf = this.restForm = this.restForm < 0 ? 0 : (this.restForm + 1 + (R2() * 3 | 0)) % 4;
+        if (rf === 0) {
+          mo = mo.map(([i, d]) => [i, d * 1.5]);
+          f.push("aug1.5", "whole");
+        } else if (rf === 1) {
+          mo = mo.map(([i, d]) => [-i, d * 1.5]);
+          f.push("inv", "aug1.5");
+        } else if (rf === 2) {
+          mo = mo.slice(0, 3).map(([i, d], j) => [i, d * 2 * (j === 2 ? 1.25 : 1)]);
+          f.push("head", "aug2");
+        } else {
+          reg = [50, 63];
+          vel *= 0.85;
+          mo = mo.map(([i, d]) => [i, d * 1.5]);
+          f.push("low", "echo", "aug1.5");
+        }
       } else {
         reg = [62, 77];
         gap = this.rn(5, 9) * (still ? 3 : 1) * (1 + 0.6 * after);
@@ -6113,11 +6180,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       for (let d = -14; d < 30; d++) {
         const m = this.midi(d);
         if (!c0.pcs.includes(md(m, 12)) || this.midi(d + lo) < reg[0] - 2 || this.midi(d + hi) > reg[1] + 2) continue;
-        const sc = Math.abs(m - this.lastMel) + (m === this.lastMel ? 8 : 0) + R2() * 5 + (this.sigs.has(this.key + "|" + d + "|" + mk) ? 30 : 0);
+        const sc = Math.abs(m - this.lastMel) + 3 * Math.max(0, Math.abs(m - this.lastMel) - 7) + (m === this.lastMel ? 8 : 0) + R2() * 5 + (this.sigs.has(m + "|" + mk) ? 30 : 0);
         if (!best || sc < best[0]) best = [sc, d];
       }
       if (!best) return t0 + b * 2;
-      this.sigs.add(this.key + "|" + best[1] + "|" + mk);
+      this.sigs.add(this.midi(best[1]) + "|" + mk);
       const tag = "M" + mi + " " + f.join(" ") + " on " + c0.name, d0 = best[1];
       let tt = t0, prev = null, pg = null, n = 0;
       for (let j = 0; j < mo.length; j++) {
@@ -6143,7 +6210,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           if (dg !== null) break;
         }
         if (dg === null) {
-          tt += Math.min(du * b, 3.2);
+          tt += Math.min(du * b, cap);
           continue;
         }
         const m = this.midi(dg), soft = tt - this.lastNoteT > 7, v = vel * (1 - 0.1 * j / mo.length) * (last2 ? 0.9 : 1) * (soft ? 0.6 : 1) + this.rn(-0.03, 0.03);
@@ -6151,7 +6218,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (harm && du >= 2) for (const k of [2, 5]) {
           const h = this.midi(dg - k), pc = md(h, 12);
           if (h >= 52 && c.pcs.includes(pc) && this.ok(pc, tt + 0.03)) {
-            this.ev.push({ t: tt + 0.06, m: h, v: v * 0.5, voice: "pno", c, s: id, atk: soft ? 0.2 : 0.09 });
+            this.ev.push({ t: tt + 0.06, m: h, v: v * 0.5, voice: "pno", c, s: id, h: 1, atk: soft ? 0.2 : 0.09 });
             break;
           }
         }
@@ -6159,7 +6226,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         pg = dg;
         this.lastMel = m;
         this.lastNoteT = tt;
-        tt += last2 ? du * b : Math.min(du * b, 3.2);
+        tt += last2 ? du * b : Math.min(du * b, cap);
         n++;
       }
       if (rest < 0.5 && !sw && !still && !closing && R2() < 0.08 && n > 2) {
@@ -6173,6 +6240,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
       }
       this.ev.sort((a, b2) => a.t - b2.t);
+      {
+        const mine = this.ev.filter((e) => e.s === id && !e.h);
+        for (let j = 0; j + 1 < mine.length; j++) {
+          const e = mine[j];
+          if (!e.c.pcs.includes(md(e.m, 12))) e.rel = mine[j + 1].t - 0.06;
+        }
+      }
       if (closing) {
         const g = this.cut(tt + b, this.rn(12, 20) * (still ? 1.4 : 1));
         if (g) return g;
@@ -6192,7 +6266,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.chords = this.chords.filter((c) => c.cs < t0);
       this.ev = this.ev.filter((e) => e.t < t0 - 0.5 && (!e.c || this.chords.includes(e.c)));
       const last2 = this.chords.slice().sort((a, b) => a.ce - b.ce).pop();
-      if (last2) this.root = last2.root;
+      if (last2) {
+        this.root = last2.root;
+        this.prevName = last2.name;
+        this.lastPc = last2.pcs[0];
+      }
       this.planT = back;
       this.gapNext = 1;
       this.noGapUntil = 0;
@@ -6223,7 +6301,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       V7.sort((a, b) => a - b);
       if (rest <= 0.5) this.prevV = V7.slice();
       const spr = 0.3 + 0.6 * rim, k = (1 - 0.2 * rest) * (c.first ? 0.8 : 1);
-      this.str(c.bass, t0, t1, this.rn(3, 5), 0.06 * k * (rest > 0.5 ? 0.6 : 1), 0, "bass", c);
+      c.bpc = c.pcs[0];
+      const bg = 0.06 * k * (rest > 0.5 ? 0.6 : 1);
+      if (t1 - t0 > 9) {
+        const tm = t0 + (t1 - t0) * this.rn(0.4, 0.7), bp = /sus/.test(c.name) || R2() < 0.5 ? c.pcs[2] : c.pcs[1], b2 = 38 + md(bp - 38, 12);
+        this.str(c.bass, t0, tm, this.rn(3, 5), bg, 0, "bass", c);
+        this.str(b2, tm - 0.8, t1, this.rn(3, 4), bg, 0, "bass", c);
+      } else this.str(c.bass, t0, t1, this.rn(3, 5), bg, 0, "bass", c);
       const mvs = /* @__PURE__ */ new Map(), nmv = t1 - t0 > 10 ? 2 : t1 - t0 > 6 ? 1 : 0, sl = [this.rn(0.3, 0.5), this.rn(0.55, 0.75)];
       for (let q = 0; q < nmv && q < V7.length; q++) {
         let i = R2() * V7.length | 0;
@@ -6238,9 +6322,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (mv) this.str(mv[1], mv[0] - 0.8, t1, this.rn(2.5, 3.5), g, pan, "str", c);
       });
       if (swell > 0.35 || c.want) this.swl(c, t0);
-      if (rim > 0.25 && swell < 0.35) this.airv(c, t0 + 1);
+      if (this.rimUp && swell < 0.35) this.airv(c, t0 + 1);
       if (rest <= 0.5 && R2() < (swell > 0.35 ? 0.5 : 0.3)) {
-        const tb = c.cs + this.rn(0.4, 1.6) * this.beat, m = 45 + md(c.pcs[0] - 45, 12);
+        const tb = c.cs + this.rn(0.4, 1.6) * this.beat, m = 45 + md((c.bpc ?? c.pcs[0]) - 45, 12);
         if (this.ok(md(m, 12), tb)) {
           this.ev.push({ t: tb, m, v: 0.26, voice: "pnoB", c, atk: c.afterGap ? 0.22 : 0.1 });
           this.ev.sort((a, b) => a.t - b.t);
@@ -6248,12 +6332,27 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
     }
     // the rim's air: two high, soft sines on chord tones, wide apart
+    // round 4: they follow the harmony: at each chord change each voice moves to the nearest tone of the new chord that it was not sounding (by step where it can), so no high pitch stands still while the chords move; C5-C6 only
     airv(c, t0) {
       if (c.air || c.ce - t0 < 3) return;
       c.air = 1;
-      const ms = [];
-      for (let m = 74; m <= 88 && ms.length < 2; m++) if (c.pcs.includes(md(m, 12)) && md(m, 12) !== c.pcs[0] && !ms.some((q) => q % 12 === m % 12 || Math.abs(q - m) < 4)) ms.push(m);
-      ms.forEach((m, i) => this.str(m, t0 + i * 1.2, c.ce, 4.5, 8e-3, i ? 0.7 : -0.7, "air", c));
+      const cand = [];
+      for (let m = 72; m <= 84; m++) if (c.pcs.includes(md(m, 12))) cand.push(m);
+      const pa = this.prevAir, near = (L2, r) => L2.reduce((q, m) => Math.abs(m - r) < Math.abs(q - r) ? m : q);
+      let ms = [];
+      if (pa && cand.length > 1) for (const p of pa) {
+        const o = cand.filter((m) => m !== p && !pa.includes(m) && !ms.some((q) => Math.abs(q - m) < 3 || md(q - m, 12) === 0));
+        if (o.length) ms.push(near(o, p));
+      }
+      else for (const m of cand) if (ms.length < 2 && md(m, 12) !== c.pcs[0] && !ms.some((q) => md(q - m, 12) === 0 || Math.abs(q - m) < 4)) ms.push(m);
+      if (pa) {
+        for (const m of cand) if (ms.length < 2 && !pa.includes(m) && !ms.some((q) => Math.abs(q - m) < 4 || md(q - m, 12) === 0)) ms.push(m);
+      }
+      this.prevAir = ms.slice().sort((a, b) => a - b);
+      ms.forEach((m, i) => {
+        const n = this.str(m, t0 + i * 1.2, c.ce, 4.5, 8e-3, i ? 0.7 : -0.7, "air", c);
+        if (n) this.airN.push(n);
+      });
     }
     swl(c, t0) {
       if (c.sw || c.ce - t0 < 3) return;
@@ -6289,7 +6388,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         o.stop(t2 + 9);
       }
       lp.connect(e).connect(P).connect(this.sb);
-      this.log && this.log.push({ t: +t0.toFixed(3), midi: m, voice, chord: c.name, off: +(t2 + 2.3 * (0.9 + 0.9 * this.st.swell)).toFixed(3), atk: +atk.toFixed(3) });
+      const L2 = { t: +t0.toFixed(3), midi: m, voice, chord: c.name, off: +(t2 + 2.3 * (0.9 + 0.9 * this.st.swell)).toFixed(3), atk: +atk.toFixed(3) };
+      this.log && this.log.push(L2);
+      return { e, L: L2, t0, end: t2 + 9 };
     }
     // a felt piano: a few slightly stretched partials, a soft hammer (36-80 ms, or slower), a darkening felt filter, a long decay. o: { atk, tag }
     pno(m, t0, v, voice, c, dmp, o = {}) {
@@ -6320,6 +6421,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
       }
       if (dmp < t0 + atk + T13 * 3) e.gain.setTargetAtTime(0, Math.max(t0 + atk, dmp - 1.2), 0.15);
+      if (o.rel) e.gain.setTargetAtTime(0, Math.max(t0 + atk + 0.05, o.rel - 0.25), 0.07);
       for (const q of this.pn) if (q.t0 < t0 && q.end > t0 && BAD.includes(md(q.m - m, 12)) && q.log0 > t0) {
         q.e.gain.setTargetAtTime(0, Math.max(q.t0 + q.atk, t0 - 0.3), 0.07);
         q.log0 = t0;
@@ -6329,7 +6431,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const n = { e, t0, atk, end, m, mel: voice === "pno" };
       this.pn.push(n);
       this.pn = this.pn.filter((q) => q.end > x.currentTime);
-      const off = Math.min(t0 + atk + 2.3 * T13, Math.max(t0 + atk + 0.3, dmp - 0.7));
+      const off = Math.min(t0 + atk + 2.3 * T13, Math.max(t0 + atk + 0.3, dmp - 0.7), o.rel ? Math.max(t0 + atk + 0.2, o.rel) : 1e9);
       if (this.log) {
         const L2 = { t: +t0.toFixed(3), midi: m, voice, chord: c ? c.name : "-", off: +off.toFixed(3), atk: +atk.toFixed(3), vel: +v.toFixed(3) };
         if (o.tag) L2.motif = o.tag;
@@ -6379,7 +6481,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const dm = this.damp(st);
       ms.forEach((m, i) => {
         const ti = st + i * 0.26;
-        if (ti < dm - 1) this.pno(m, ti, 0.3 - i * 0.025, "chord", c, dm, { atk: 0.08 });
+        if (ti < dm - 1.5) this.pno(m, ti, (0.3 - i * 0.025) * (1 - 0.3 * this.st.swell), "chord", c, dm - 0.5, { atk: 0.08 });
       });
       this.hush(st);
       this.lastNoteT = st;
@@ -6432,7 +6534,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       S2.rest += ((f.rest ?? st.rest ?? 0) - S2.rest) * k;
       S2.move += ((f.move ?? st.move ?? 1) - S2.move) * Math.min(1, dt / 3);
       S2.rim += ((f.rim ?? st.rim ?? 0) - S2.rim) * Math.min(1, dt / 1.5);
-      S2.swell += ((f.swell ?? Math.max(this.sw, st.swell || 0)) - S2.swell) * Math.min(1, dt / 4);
+      S2.swell += ((f.swell ?? Math.max(this.sw, st.swell || 0)) - S2.swell) * Math.min(1, dt / 9);
       if (S2.rim > 0.2 && !this.rimUp) {
         this.rimUp = 1;
         this.rimAt = t;
@@ -6440,8 +6542,21 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         this.close(t);
         this.ev = this.ev.filter((e) => !(e.voice === "pno" && e.s && e.t > t + LOOK && this.st.swell < 0.35));
         this.melT = Math.min(this.melT, Math.max(t + 2, this.busy()));
+      } else if (S2.rim < 0.1 && this.rimUp) {
+        this.rimUp = 0;
+        this.prevAir = null;
+        for (const n of this.airN) if (n.end > t) {
+          const g = n.e.gain;
+          g.cancelAndHoldAtTime ? g.cancelAndHoldAtTime(t) : g.cancelScheduledValues(t);
+          g.setTargetAtTime(0, t, 2.5);
+          if (n.L.off > t + 6) n.L.off = +(t + 6).toFixed(3);
+        }
+        this.airN = [];
       }
-      this.ro += ((this.rimUp ? Math.max(0.85, S2.rim) : S2.rim) - this.ro) * Math.min(1, dt / 0.8);
+      {
+        const g = this.rimUp ? Math.max(0.85, S2.rim) : S2.rim;
+        this.ro += (g - this.ro) * Math.min(1, dt / (g > this.ro ? 0.8 : 4));
+      }
       if (S2.move < 0.5 && S2.rest < 0.5) {
         if (!this.stilled) {
           this.stilled = 1;
@@ -6459,7 +6574,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         this.strings(c, Math.max(c.cs, t + 0.05));
       }
       const cc = this.now(t + 0.1);
-      if (cc && cc.done && (S2.rim > 0.25 || this.rimUp) && S2.swell < 0.35) this.airv(cc, t + 0.1);
+      if (cc && cc.done && this.rimUp && S2.swell < 0.35) this.airv(cc, t + 0.1);
       let guard = 0;
       while (this.melT < t + LOOK && guard++ < 4) {
         const c = this.now(this.melT);
@@ -6478,7 +6593,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
         this.melT = this.statement(Math.max(this.melT, t + 0.1));
       }
-      while (S2.swell > 0.35 && this.sw > 0.3 && this.arpT < t + LOOK) {
+      while (S2.swell > 0.7 && this.sw > 0.3 && this.arpT < t + LOOK) {
         const ta = Math.max(this.arpT, t + 0.1), c = this.now(ta);
         this.arpT = ta + 0.5;
         if (!c || ta - c.cs < HOLD || ta - this.sparkT < 2) continue;
@@ -6493,14 +6608,15 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       while (this.ev.length && this.ev[0].t < t + LOOK) {
         const e = this.ev.shift();
         if (e.t < t) continue;
-        this.pno(e.m, e.t, Math.max(0.1, e.v * (1 - 0.12 * S2.rest) * (1 - 0.1 * S2.swell)), e.voice, e.c, this.damp(e.t), { atk: e.atk, tag: e.tag });
+        this.pno(e.m, e.t, Math.max(0.1, e.v * (1 - 0.12 * S2.rest) * (1 - 0.1 * S2.swell)), e.voice, e.c, this.damp(e.t), { atk: e.atk, tag: e.tag, rel: e.rel });
       }
       this.chords = this.chords.filter((c) => c.ce + 30 > t);
       const p = (a, v, k2 = 0.8) => a.setTargetAtTime(v, t, k2);
-      p(this.sb.gain, 0.756 * (1 - 0.3 * S2.rest) * (1 + 0.25 * S2.swell), 1.5);
+      p(this.bus.gain, LEV * (1 + 0.3 * S2.swell) * (1 + 0.2 * this.ro), 1);
+      p(this.sb.gain, 0.756 * (1 - 0.3 * S2.rest) * (1 + 0.3 * S2.swell), 1.5);
       p(this.slp.frequency, 820 + 500 * this.ro + 700 * S2.swell - 260 * S2.rest);
       p(this.send.gain, 0.45 + 0.2 * this.ro + 0.05 * S2.swell, 0.5);
-      p(this.pb.gain, 1.8 * (1 - 0.1 * S2.rest) * (1 - 0.5 * S2.swell));
+      p(this.pb.gain, 1.8 * (1 - 0.1 * S2.rest) * (1 - 0.3 * S2.swell));
     }
     info() {
       const t = this.x.currentTime, c = this.now(t);
@@ -6519,7 +6635,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.amb = 1;
       this.ambT = -1;
     }
-    // o: { seed, log: true (note-event log in this.log), dest (node to play into instead of the speakers), only: 'air' (wind, leaves and grass alone) or 'music' (no wind, leaves, grass, water or crickets), part: 'wind' | 'leaves' | 'grass' (with only 'air': that one alone), air (their gain factor, default .7), soft (dB, e.g. -5: a gentle high shelf above 3.5 kHz on wind, leaves and grass; OFF by default, a proposal for the owner, see docs/v3/log-D.md) }
+    // o: { seed, log: true (note-event log in this.log), dest (node to play into instead of the speakers), only: 'air' (wind, leaves and grass alone) or 'music' (no wind, leaves, grass, water or crickets), part: 'wind' | 'leaves' | 'grass' (with only 'air': that one alone), air (their gain factor, default .7), rimDrive (the rim's extra wind drive for their gains, default .20; v2 .30), soft (dB, e.g. -5: a gentle high shelf above 3.5 kHz on wind, leaves and grass; OFF by default, a proposal for the owner, see docs/v3/log-D.md) }
     start(Ctx, o = {}) {
       if (this.ready) {
         this.x.state === "suspended" && this.x.resume();
@@ -6527,6 +6643,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       if (o.seed != null) R = mulberry(o.seed * 7919 + 13);
       if (o.air != null) this.air = o.air;
+      this.rimDrive = o.rimDrive ?? 0.2;
       this.only = o.only;
       this.part = o.part;
       this.log = o.log ? [] : null;
@@ -6704,7 +6821,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
     // called each frame with the wind where you stand and where the oak stands
     // at: { tree, water, rim, field, rest, move } (rest: 1 while the horse rests or lies down; move: 1 while it walks, trots or runs, 0 standing)
-    // the field sounds (wind, leaves, grass, water, crickets) fade out and back over about 5 s when a transformation takes them away (v2 cut them in about 1 s); at rest the level is exactly v2's (1 - 0.85 v) * field
+    // the field sounds (wind, leaves, grass, water, crickets) fade out and back in dB over about 7 s when a transformation takes them away (v2 cut them in about 1 s); the target is exactly v2's (1 - 0.85 v) * field
     update(here, oak, breeze, at = { tree: 1, water: 0, rim: 0, field: 1 }) {
       if (!this.ready) return;
       const x = this.x, t = x.currentTime;
@@ -6713,12 +6830,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         this.vis = r.a + (r.b - r.a) * k;
         if (k >= 1) this.vr = null;
       }
-      const want = (1 - this.vis * 0.85) * (at.field ?? 1), st = this.ambT < 0 ? 1 : Math.max(0, Math.min(0.5, t - this.ambT)) / 5;
+      const want = (1 - this.vis * 0.85) * (at.field ?? 1), wdb = want > 1e-3 ? Math.max(-60, 20 * Math.log10(want)) : -60, st = this.ambT < 0 ? 99 : Math.max(0, Math.min(0.5, t - this.ambT)) * 60 / 7;
       this.ambT = t;
-      this.amb += Math.max(-st, Math.min(st, want - this.amb));
-      const w = breeze * 0.8 + here * 1.1 + at.rim * 0.3, o = (breeze * 0.55 + oak * 1.2) * (0.35 + 0.65 * at.tree), v = this.vis, q = this.amb, qa = q * this.air * (this.only === "music" ? 0 : 1), so = this.only === "air" ? 0 : this.only === "music" ? 0 : 1, P = this.part, pw = !P || P === "wind" ? 1 : 0, pl = !P || P === "leaves" ? 1 : 0, pg = !P || P === "grass" ? 1 : 0;
+      this.ambDb = (this.ambDb ?? 0) + Math.max(-st, Math.min(st, wdb - (this.ambDb ?? 0)));
+      this.amb = this.ambDb <= -59.9 ? 0 : Math.pow(10, this.ambDb / 20);
+      const w = breeze * 0.8 + here * 1.1 + at.rim * 0.3, wg = w - at.rim * (0.3 - this.rimDrive), o = (breeze * 0.55 + oak * 1.2) * (0.35 + 0.65 * at.tree), v = this.vis, q = this.amb, qa = q * this.air * (this.only === "music" ? 0 : 1), so = this.only === "air" ? 0 : this.only === "music" ? 0 : 1, P = this.part, pw = !P || P === "wind" ? 1 : 0, pl = !P || P === "leaves" ? 1 : 0, pg = !P || P === "grass" ? 1 : 0;
       this.set(this.wa.gain, at.water * 0.085 * q * so, 0.8);
-      const tg = this.tg = { w, o, q, A: this.air, w1: (0.15 + 0.5 * w) * qa * pw, w2: (0.02 + 0.26 * w * w) * qa * pw, w3: 0.3 * Math.max(0, w - 0.45) * qa * pw, lv: (0.1 + 1.15 * o * o) * qa * pl, lv2: 0.75 * Math.max(0, o - 0.35) * qa * pl, gr: (6e-3 + 0.085 * w * w) * qa * pg };
+      const tg = this.tg = { w, wg, o, q, A: this.air, w1: (0.15 + 0.5 * wg) * qa * pw, w2: (0.02 + 0.26 * wg * wg) * qa * pw, w3: 0.3 * Math.max(0, wg - 0.45) * qa * pw, lv: (0.1 + 1.15 * o * o) * qa * pl, lv2: 0.75 * Math.max(0, o - 0.35) * qa * pl, gr: (6e-3 + 0.085 * wg * wg) * qa * pg };
       this.set(this.w1.gain, tg.w1);
       this.set(this.w1f.frequency, 190 + 620 * w);
       this.set(this.w2.gain, tg.w2);
@@ -6797,7 +6915,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const t = this.x.currentTime;
       if (star) {
         const s = [74, 76, 78, 81, 83, 86];
-        this.music && this.music.spark(s[R() * s.length | 0], 0.012 + 0.01 * R());
+        this.music && this.music.spark(s[R() * s.length | 0], 0.01 + 0.01 * R());
         this.burst(90, 0.8, 0.25, 0.16, this.out, "lowpass");
         return;
       }

@@ -61,3 +61,16 @@ Voices: melodic `pno` (motif notes and echoes), `pnoB` (low piano chord root), `
 - A second and later `closing` (from the 2nd `chord()`) is tagged `closing inv aug1.25`: M0 upside down, slower, register 59-71.
 - The bare ground in `real_input.py` screenshots is the harness: it sets `window.__OPT={q:.05}` and `s.grass.thin(.05)` (5% grass) on purpose, unchanged since the first commit; it is not a regression of the page.
 
+
+## Round 4 changes (for the tester)
+- Reference renders: seed 1 `out/r4i` (mix, music_alone, air, others, bal), seed 2 `out/r4h2` (mix). `python3 test/analyze_audio.py out/r4i`.
+- New render: `MUSIC_ALONE=1 python3 test/render_audio.py OUTDIR` writes `music_alone.wav/.json` (music with its reverb through the output chain, no wind, field sounds or hooves). Render it into the same OUTDIR as the mix; the analyzer then reports `music_alone_with_reverb` (integrated LUFS; per phase 3 s short-term max/median, seconds above -22, LUFS). Expect walk about -25, rest about -31, lift about -20.
+- The default `render_audio.py` (no env) now also renders `air_0.7_rim30` (x0.7 with v2's rim drive). `air_1.0` is v2 to the letter (`rimDrive: .3`). `wind_leaves_grass` adds `targets_vs_v2_formula_with_v2_rim_drive_ratio` (0.7 away from the rim, lower at the rim), `v2_drive_w_range`, `rim_eased_drive_wg_range`, and `plain_0.7_with_v2_rim_drive` (output ratio of plain x0.7 vs v2, and the page vs plain x0.7: 0 dB calm/gusty, about -0.8 dB at the rim). `targets_vs_v2_formula_ratio` uses the eased drive and should be [0.7, 0.7].
+- `snd.tg` adds `wg`: the drive the gains use (`w - rim * (.30 - snd.rimDrive)`), so in the page `tg.w1 === (.15 + .5 * tg.wg) * tg.q * .7`. `snd.rimDrive` = .20 (`start(ctx, {rimDrive: .3})` for v2).
+- Field fade: `snd.ambDb` (dB, -60..0) moves 60 dB per 7 s toward 20 log10((1 - .85 vis) * field); `snd.amb` = 10^(ambDb/20) (0 at -60).
+- `snd.info().open` now falls back to 0 within about 10 s of leaving the rim (smoothed rim < 0.1). Air tones (voice `air`) stop: no new ones, and those sounding fade (log `off` is clipped to leaving + 6 s). Check: no `air` note starts after the rim is left, and `open` < 0.1 about 15 s after.
+- Swell: `snd.info().swell` rises with a 9 s time constant. While it is under 0.7 during a lift, statements are tagged `head rising`; above it, `whole harmonised`. `arp` notes appear only above 0.7.
+- New log tags: rest forms `aug1.5 whole`, `inv aug1.5`, `head aug2`, `low echo aug1.5` (never the same twice running); `afterword head aug1.5` (the statement after a `closing`); `head rising` (start of a transformation).
+- Piano notes that are passing tones (pc not in the chord) carry an early release; their log `off` is the next note's onset minus 0.06 s.
+- Chords never contain C natural (no C or Am chords in G). Melody pitch classes follow the chords, so there is no C natural there either.
+- The music bus gain is automated now: `LEV (1.38) * (1 + .3 swell) * (1 + .2 open)`. The music reverb send goes through a 220 Hz high-pass (`snd.music.shp`).
