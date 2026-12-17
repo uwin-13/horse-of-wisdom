@@ -15,10 +15,14 @@ Open `site/index.html` in a desktop browser with WebGL. That is all. To put it o
 | | Mouse | Touch | Keyboard |
 |---|---|---|---|
 | Lead the horse, or let it rest | Click it | Tap it | Any arrow or WASD key leads, Esc rests |
-| Show it where to go | Move the pointer. Near is a walk, the skyline a trot, the stars a gallop | Touch and hold, or drag | WASD or arrows, Shift to gallop |
-| Look around | Drag | Drag while it rests, or two fingers | |
+| Show it where to go | Move the pointer. Near is a walk, the skyline a trot, the stars a gallop | Touch and hold, or drag | W away from you, S toward you, A and D turn. A tap walks a few steps, holding on trots, Shift gallops. Arrows the same |
+| Look around | Drag | Drag while it rests, or two fingers | Drag with the mouse while you hold the keys |
 | Closer or further | Wheel | Pinch | + and - |
 | Wisdom | The button | The button | Space |
+
+The keys and the mouse take turns: whichever you used last on purpose is in charge. After the keys, the mouse takes over only with a click on the field or a clear sweep, never a nudge.
+
+Leave it alone for about half a minute and the horse lies down in the grass. Ask it to move, or press Wisdom, and it gets up.
 
 There is a pond whose brook runs out along a spit and falls off the edge into the cloud, a hill of standing stones, a fir wood, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it.
 
@@ -44,6 +48,7 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 |---|---|
 | `src/main.js` | The loop, input, and what happens when |
 | `src/lead.js` | Leading the horse, and the camera that follows |
+| `src/keys.js`, `src/rest.js` | Handing over between keys and mouse; the horse lying down and getting up |
 | `src/visions.js` | The transformations, one short script each |
 | `src/horse.js`, `src/hair.js` | The horse: coat, eyes, mane, tail, movement |
 | `src/world.js`, `src/props.js`, `src/water.js` | Land, grass, mountains, trees, gate, arch, stones, pond |
@@ -66,6 +71,6 @@ The page lowers its own detail in steps when frames take too long. It was built 
 
 ## Credits
 
-- Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0.
+- Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0. Lying down, resting and getting up are authored on the same bones in `src/rest.js`.
 - [three.js](https://threejs.org), MIT licence, included in `site/three.js`.
 - Fonts: Alegreya and Alegreya Sans, loaded from Google Fonts.

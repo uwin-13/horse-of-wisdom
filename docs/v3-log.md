@@ -49,4 +49,28 @@ Merged round 4. Still under 8: calm and softness (7), composition (7). Track not
 After merging into v3 (10.5 min offline render, seed 1): 0 clipped samples, true peak -4.8 dBTP, mix about -20.2 LUFS, music alone about -30 dB RMS; 0 melody/chord clashes (dry and with reverb tails); shortest attack parameter 72 ms; 7 silences over 8 s (longest 20 s); highest 20 s similarity 0.76 (pitch) / 0.71 (new notes); longest exact melodic repeat 3 notes. Notes per minute: walking 10-16, resting 7.2, rim 16-20, transformation 45 (music -24 dB vs -30 walking, -37 resting). sound_live: context running on a real click, output not silent, no errors. real_input mouse passes; resetTest all 13 clean from the start.
 Nobody has listened to it yet: the owner must.
 
+### B. Desktop controls: passed (8 in round 3, kept 8 in the merged round)
+### C. Lying down: out of rounds, best kept (round 10 of 10)
+
+B and C were built as one track. Areas: B controls / C lie-down motion / C resting pose and life / C getting up / C majesty and calm.
+
+| Round | Commit | Scores | Checks |
+|---|---|---|---|
+| 1 | 30bf275 | 7 5 3 6 6 | a leg through the ground |
+| 2 | 4ca2426 | 7 6 6 7 7 | all pass |
+| 3 | f475e2d | **8** 6 7 7 7 | 14/14 |
+| 4 | 8167c48 | 8 7 6 7 7 | 14/14 |
+| 5 | a658d0e | 8 6 6 6 7 | all pass |
+| 6 | cdcfe1f | 7 7 6 7 7 | 15/15 |
+| 7 | af17ff4 | 8 7 7 8 7 | 13/13 |
+| 8 | 3fe531c | 8 6 6 7 7 | 11/11 |
+| 9 | 9b788b6 | 7 7 7 7 7 | 12/12 |
+| 10 | f90a5d6 | **8 7 7 7 8** | 14/14 |
+
+Merged round 10. Rounds 7 and 10 tie (37 each, two 8s). Round 10 has majesty 8, and its grader found no regression. Round 7's grader reported bare ground at the start, but the fixed start view before and after this merge is pixel-identical and as lush as the baseline. B passed at 8. C is still under 8: lie-down motion 7 (the kneel is hidden by tall grass from the side; the forelegs splay during the paw), resting 7 (one close view has a folded hoof in the air; the tail curls up in a rear view), getting up 7 (a quick head dip just after standing). Track notes: docs/v3/log-BC.md.
+
+Decision at the merge: the stuck rule from round 6 (held fast, turn toward the meadow centre) could point into a wedge between two rim rocks. The first 20 min marathon after the merge got stuck there for about half its time. It now turns away from the nearby stones, leaning toward the centre. The music counts the horse as resting while it is lying down or getting up.
+
+After merging into v3: build clean; real_input mouse, touch and reduced pass (walked 13.5, 14.4, 13.3 m after the film; no errors); keys_input 35/35, with first hint "Click the horse, or use WASD"; W moves it 5.5 m away from the camera in 3 s; walk at 0.1 s, then trot at 1.25 s; Shift gallops; a 14 px nudge never takes over, a sweep or a click does, a key takes it back; dragging while holding W turns the camera and not the horse. It lies down 29.9 s after the player gets control; it has not moved in the last 3 s; a drag, the wheel or the mouse don't wake it; W has it standing in 2.7 s, then walking. The test now measures the 30 s from the end of the opening glide, where the counter starts. resetTest: 78/78 clean (13 transformations x start and moon lookout x standing, led, lying). Marathon 20 min (after the fix): 17 transformations, 2671 m, 0 samples inside obstacles, nothing stuck, farthest 160.0 m, lowest camera 0.52 m. Glide skip by key: interactive 0.15 s after. Quotes OK. Speed (SwiftShader, no GPU) start/firwood/rim 569/603/491 ms per frame vs 571/594/493 before this merge and 595/718/513 at the v3 baseline.
+
 ## Secrets (do not put these on the page)

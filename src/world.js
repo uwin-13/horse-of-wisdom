@@ -64,9 +64,10 @@ export function grass(scene, q) {
         float cd=distance(cameraPosition,vec3(p.x,height(p)+.3,p.y));H*=smoothstep(.5,1.8,cd);
         float wid=WIDE*(1.-t*.65)*(.7+.6*r.z);vec2 f=vec2(cos(r.y),sin(r.y));float g=gust(p);
         float br=vn(p*.32+vec2(-uT*.55,uT*.18));float fl=sin(uT*(3.2+r.z*2.5)+r.y+dot(p,WD)*1.9);
-        vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);
+        vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);float prs=0.;
         #ifndef FAR
-        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*uHorse.w;
+        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float lie=clamp(uHorse.w-1.,0.,1.),al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*min(uHorse.w,1.)*(1.-lie);
+        if(lie>0.){vec2 lf=vec2(hd.y,-hd.x);float u=dot(q,hd)+.05,v=dot(q,lf)+.12,e=length(vec2(u/2.15,v/1.38))+(vn(p*2.3+5.)-.5)*.32,pr=lie*smoothstep(1.42,.7,e);prs=pr;vec2 rd=normalize(vec2(u*.45,v)+1e-4),od=hd*rd.x+lf*rd.y;float sw=(vn(p*4.1+2.)-.5)*1.1+(r.w-.5)*.5;od=od*cos(sw)+vec2(-od.y,od.x)*sin(sw);b=mix(b,od*(1.05+.45*r.w)+b*.12,pr);H*=1.-pr*(.38+.3*r.z);vec2 ch=uHorse.xy-cameraPosition.xz;float L=length(ch);if(L<40.){vec2 d=ch/max(L,.01);vec2 rl=p-cameraPosition.xz;float al=dot(rl,d),cs=abs(dot(rl,vec2(-d.y,d.x)));float ls=lie*smoothstep(-.2,.7,al)*smoothstep(L-.4,L-1.8,al)*smoothstep(1.+.12*(L-al),.15,cs)*(.7+.4*vn(p*2.7));vec2 sx=vec2(-d.y,d.x)*(dot(rl,vec2(-d.y,d.x))>=0.?1.:-1.)+d*(r.w-.5)*.6;b=mix(b,sx*1.1+b*.1,min(ls,1.)*.9);H*=1.-.5*min(ls,1.);prs=max(prs,min(ls,1.)*.8);}} // and lower along your line of sight to it, all the way from the eye (round 8: the kneel and the folding legs are seen, not hidden by the nearest blades), as the boughs do, so the resting horse is seen // lying: an oval of grass round the body pressed flat, laid outward (round 8: trampled from the pawing on, feathered edge, blades laid over in swirls)
         #endif
         float rd=distance(p,uRing.xy)-uRing.z;float rg=exp(-rd*rd*1.6)*uRing.w;b+=normalize(p-uRing.xy+1e-4)*rg*1.1;
         float bl=min(dot(b,b),.86);float gy=height(p);vec3 wp=vec3(p.x,gy-.02,p.y);wp.xz+=b*t*t*H;wp.y+=H*t*sqrt(1.-bl*t*t);
@@ -77,11 +78,11 @@ export function grass(scene, q) {
         #else
         float sh=moonShade(vec3(p.x,gy+H*.5,p.y));
         #endif
-        float tc=t;
+        float tc=mix(t,.5+.5*t,prs*.85);
         #ifdef FAR
         tc=mix(t,.62+.22*t,smoothstep(12.,30.,cd)); // far away a blade is only a lighter or darker touch of the same field
         #endif
-        vec3 c=grassCol(tc,p,r.x,r.z,patchy,back,g,br,sh)+wisp(wp)*(.02+.16*t*t)*(.5+.8*r.x);c=air(c,wp,.0062);c+=ember(vK)*(.4+t);c+=vec3(.42,.62,.80)*rg*t*t*.55;vC=c;vTip=t;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+        vec3 c=grassCol(tc,p,r.x,r.z,patchy,back,g,br,sh)+wisp(wp)*(.02+.16*t*t)*(.5+.8*r.x);c=mix(c,c*1.38+vec3(.01,.015,.013),prs*(.45+.55*t));c=air(c,wp,.0062);c+=ember(vK)*(.4+t);c+=vec3(.42,.62,.80)*rg*t*t*.55;vC=c;vTip=t;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
       fragmentShader: `varying vec3 vC;varying float vK,vTip;void main(){if(vK>0.&&vTip<min(vK*1.6,1.))discard;gl_FragColor=vec4(vC,1.);}` });
     const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); out.push({ mesh, uC: uC.value, R: l.R, lead: l.lead, full: n });
   }
@@ -214,7 +215,7 @@ export function flowers(scene, q) {
         #endif
         den=max(den,uBloom*.9);vK=gone(p);if(o.w>den*edge||grow(p)<.6||vK>0.){gl_Position=vec4(2.,2.,2.,1.);return;}
         float H=(.25+.27*o.z)*(KIND==1?1.35:1.),g=gust(p),br=vn(p*.32+vec2(-uT*.55,uT*.18));vec2 b=WD*(.05+.30*br+.95*g)+vec2(sin(uT*3.+o.w*9.),cos(uT*2.6+o.w*7.))*(.03+.12*g);
-        vec2 q=p-uHorse.xy;b+=normalize(q+1e-3)*smoothstep(.9,.2,length(q))*.6*uHorse.w;vec3 wb=vec3(p.x,height(p),p.y);float dc=distance(cameraPosition,wb);
+        vec2 q=p-uHorse.xy;float lie=clamp(uHorse.w-1.,0.,1.);b+=normalize(q+1e-3)*smoothstep(.9,.2,length(q))*.6*min(uHorse.w,1.)*(1.-lie);if(lie>0.){vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),lf=vec2(hd.y,-hd.x);float pr=lie*smoothstep(1.32,.86,length(vec2((dot(q,hd)+.05)/2.15,(dot(q,lf)+.12)/1.38)));b=mix(b,normalize(q+1e-3)*.9,pr);H*=1.-pr*.8;} /* lying: flowers pressed aside with the grass, clear of body and tail */vec3 wb=vec3(p.x,height(p),p.y);float dc=distance(cameraPosition,wb);
         float s=(KIND==1?.022:.021+.018*o.w)*(1.+dc*.035)*(1.+.85*uBloom);vec3 l=position*s;l.y+=dot(l.xz,b)*-.8;vec3 wp=wb+vec3(b.x*H,H*sqrt(1.-min(dot(b,b),.8)),b.y*H)+l;float rr=length(position.xz);
         #if KIND==0
         vec3 pc=zone<.42?vec3(.60,.68,.80):zone<.56?vec3(.66,.56,.62):vec3(.36,.42,.80);vC=mix(vec3(.50,.42,.20),pc,smoothstep(.1,.45,rr))*(.34+.35*g)*(1.+.7*uBloom);

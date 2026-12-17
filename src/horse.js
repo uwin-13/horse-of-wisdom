@@ -22,7 +22,7 @@ export class Horse {
     this.skel = new T.Skeleton(this.bones, this.ibm); this.clips = {}; for (const k in rig.clips) { const c = rig.clips[k]; this.clips[k] = { ...c, Q: new Int16Array(bytes(c.q).buffer) }; }
     // --- look
     const fc = D.face, arr = a => new T.Vector3().fromArray(a);
-    this.u = { uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uLid: { value: .1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
+    this.u = { uLie: { value: 0 }, uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uLid: { value: .1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
     this.mesh = new T.SkinnedMesh(g, this.coat()); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.group = new T.Group(); this.group.scale.setScalar(SC); this.mesh.add(this.bones[0]); this.group.add(this.mesh); this.mesh.bind(this.skel, new T.Matrix4()); scene.add(this.group);
     this.hair(quality); this.eyes(); this.constellation();
@@ -96,7 +96,7 @@ export class Horse {
         vec3 lidT(vec3 q,float s){float a=reg2.x*uLid,c=cos(a),n=sin(a);vec3 O=uEo*vec3(s,1.,1.),Y=uEu*vec3(s,1.,1.);float o=dot(q,O),y=dot(q,Y);return q+O*(o*c+y*n-o)+Y*(y*c-o*n-y);}`)
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nfloat sd=position.x<0.?-1.:1.;vRn=objectNormal;if(reg2.x>0.)objectNormal=lidT(objectNormal,sd);`)
         .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>\n{mat3 sm=normalMatrix*mat3(skinMatrix);vAx=normalize(sm[0]);vAy=normalize(sm[1]);vAz=normalize(sm[2]);}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvReg=reg;vRg=reg2.xyz;vRest=position;if(reg2.x>0.){vec3 ec=uEc*vec3(sd,1.,1.);transformed=ec+lidT(position-ec,sd);}`).replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowIntensity', 'directionalLightShadow.shadowIntensity*.62')).replace('#include <common>', `#include <common>\nvarying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform float uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('directionalLightShadow.shadowIntensity', 'directionalLightShadow.shadowIntensity*.62')).replace('#include <common>', `#include <common>\nvarying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform float uLie,uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
         float fur(vec3 q){return vn3(q)+.5*vn3(q*vec3(2.1,2.1,1.7)+7.);}`)
         .replace('#include <color_fragment>', `vec3 p=vRest;float gk=-9.,dh=0.;if(uGone>0.){dh=h31(floor(p*760.)+3.);gk=uGone*1.25-(fbm3(p*5.5)*.58+vn3(p*64.)*.13+vn3(p*210.)*.15+dh*.17+(1.-clamp(p.z*.25+.5,0.,1.))*.12);if(gk>0.)discard;}
         float ax=abs(p.x),ao=vReg.z,cv=(vRg.y-.5)*2.;
@@ -113,7 +113,7 @@ export class Horse {
         float dm=max(max(smoothstep(.40,.12,length((p.zy-vec2(-.52,1.24))*vec2(1.,1.1))),.85*smoothstep(.46,.10,length((p.zy-vec2(.0,1.00))*vec2(.85,1.5)))),.80*smoothstep(.30,.06,length((p.zy-vec2(.56,1.20))*vec2(1.,.9))))*smoothstep(.62,.80,p.y)*(1.-hd)*(.62+.38*smoothstep(.25,.6,vn3(p*4.+3.)));
         float sp=smoothstep(.46,.25,wd)*smoothstep(.12,.55,wk);c=mix(c,vec3(.58,.595,.635),dm*.36*(1.-sp));c=mix(c,vec3(.97,.965,.95),dm*sp*(.22+.30*smoothstep(.30,.0,wd)));
         float rl=(vRg.z-.5)*2.*hd;c=mix(c,vec3(.30,.305,.325),clamp(-rl,0.,1.)*.46);c=mix(c,vec3(.93,.92,.90),clamp(rl,0.,1.)*.6);
-        float leg=smoothstep(.86,.36,p.y);c=mix(c,vec3(.42,.43,.46),smoothstep(.92,.66,p.y)*.35);c=mix(c,vec3(.085,.085,.098),leg*.88);
+        float leg=smoothstep(.86,.36,p.y);c=mix(c,vec3(.42,.43,.46),smoothstep(.92,.66,p.y)*.35);c=mix(c,vec3(.085,.085,.098),leg*.88*(1.-.5*uLie));
         float mz=length((p.yz-vec2(1.432,1.462))*vec2(.92,1.))+(vn3(p*38.)-.5)*.018;c=mix(c,vec3(.30,.29,.30),smoothstep(.185,.075,mz)*.62);c=mix(c,vec3(.105,.098,.105),smoothstep(.112,.030,mz)*.86);
         float ed=length(vec3(ax-.108,p.y-1.748,p.z-1.345)*vec3(.6,1.15,.85));c=mix(c,vec3(.34,.335,.35),smoothstep(.062,.022,ed)*.55);
         c=mix(c,vec3(.48,.47,.48),hd*smoothstep(.02,-.5,cv)*.5);
@@ -129,7 +129,7 @@ export class Horse {
         if(fv>.01){const float e=.22;float gu=(fur(fq+vec3(e,0.,0.))-f0)/e*420.,gv=(fur(fq+vec3(0.,e,0.))-f0)/e*420.,gw=(fur(fq+vec3(0.,0.,e))-f0)/e*62.;G+=(vec3(1.,0.,0.)*gu+bd*gv+ad*gw)*.00034*fv;}
         if(nk>.01){const float e=.24;float gu=(fur(nq+vec3(e,0.,0.))-f3)/e*1554.,gv=(fur(nq+vec3(0.,e,0.))-f3)/e*1554.,gw=(fur(nq+vec3(0.,0.,e))-f3)/e*143.;G+=(vec3(1.,0.,0.)*gu+bd*gv+ad*gw)*.000115*nk;}
         if(f2k>.01){const float e=.30;vec3 gq=fq*vec3(.23,.23,.26)+3.,g2=fq*vec3(.47,.47,.5)+11.;float fe=vn3(gq+vec3(0.,e,0.))+.5*vn3(g2+vec3(0.,e*2.,0.))-.75,fx=vn3(gq+vec3(e,0.,0.))+.5*vn3(g2+vec3(e*2.,0.,0.))-.75;G+=(bd*(fe-f1)+vec3(1.,0.,0.)*(fx-f1))/e*97.*.00052*f2k;} // the lie of the coat, for raking light
-        vec3 gv=normalize(vAx)*G.x+normalize(vAy)*G.y+normalize(vAz)*G.z;gv-=n0*dot(gv,n0);gv*=1./max(1.,length(gv)/.95);normal=normalize(n0-gv*(1.-.55*uStar));}`)
+        G*=1.-.8*uLie*leg;vec3 gv=normalize(vAx)*G.x+normalize(vAy)*G.y+normalize(vAz)*G.z;gv-=n0*dot(gv,n0);gv*=1./max(1.,length(gv)/.95);normal=normalize(n0-gv*(1.-.55*uStar));}`)
         .replace('#include <opaque_fragment>', `vec3 Vd=normalize(vViewPosition);float fr=pow(1.-max(dot(normal,Vd),0.),3.2);
         vec3 ml=(viewMatrix*vec4(uMoonDir,0.)).xyz;vec3 nr=normalize(mix(n0,normal,.35));float rim=pow(1.-max(dot(nr,Vd),0.),2.4)*smoothstep(-.35,.6,dot(nr,ml));
         {vec3 wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*uHS*vec3(.125,.148,.140)*smoothstep(.3,-.8,wn.y)*smoothstep(.1,.5,ao)*smoothstep(1.5,.75,vRest.y)*(1.-hd);} // light off the grass
@@ -224,7 +224,7 @@ export class Horse {
   update(dt, t, wind) {
     const B = this.B, bs = this.bones, n = bs.length, A = this._qa || (this._qa = new T.Quaternion()), C = this._qb || (this._qb = new T.Quaternion()), hp = this._hp || (this._hp = V()), hq = this._hq || (this._hq = V());
     // blend clips
-    let first = true; const Ls = this.layers; for (let li = 0; li < Ls.length; li++) { const L = Ls[li], c = this.clips[L.c]; if (li === Ls.length - 1 && L.w < 1) L.w = Math.min(1, L.w + dt / (L.fade || .5)); if (L.once) L.ph = Math.min(.9999, L.ph + dt / c.d * L.rate); else L.ph = (L.ph + dt / c.d * L.rate) % 1; const w = first ? 1 : ss(0, 1, L.w); const f = L.ph * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a;
+    let first = true; const Ls = this.layers; for (let li = 0; li < Ls.length; li++) { const L = Ls[li], c = this.clips[L.c]; if (li === Ls.length - 1 && L.w < 1) L.w = Math.min(1, L.w + dt / (L.fade || .5)); if (L.once) L.ph = Math.max(0, Math.min(.9999, L.ph + dt / c.d * L.rate)); else L.ph = (L.ph + dt / c.d * L.rate) % 1; const w = first ? 1 : ss(0, 1, L.w); const f = L.ph * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a;
       for (let i = 0; i < n; i++) { const o = (a * n + i) * 4; A.set(c.Q[o], c.Q[o + 1], c.Q[o + 2], c.Q[o + 3]); C.set(c.Q[o + n * 4], c.Q[o + n * 4 + 1], c.Q[o + n * 4 + 2], c.Q[o + n * 4 + 3]); A.normalize(); C.normalize(); A.slerp(C, k); if (first) bs[i].quaternion.copy(A); else bs[i].quaternion.slerp(A, w) }
       hq.set(lerp(c.pos[a * 3], c.pos[a * 3 + 3], k), lerp(c.pos[a * 3 + 1], c.pos[a * 3 + 4], k), lerp(c.pos[a * 3 + 2], c.pos[a * 3 + 5], k)); if (first) hp.copy(hq); else hp.lerp(hq, w); first = false }
     while (Ls.length > 1 && Ls[Ls.length - 1].w >= 1) Ls.shift(); bs[B.hips].position.copy(hp);
@@ -239,6 +239,7 @@ export class Horse {
     const e1 = Math.sin(t * .83) * .5 + Math.sin(t * 2.1 + 1) * .3, e2 = Math.sin(t * .71 + 2) * .5 + Math.sin(t * 1.9) * .3, fl = wind ? wind.at(this.p.x, this.p.z) : 0; this.rotM(B.ear_1_l, Y, (e1 * .28 - ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_r, Y, (e2 * .28 + ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_l, X, -O.ear + fl * -.25 + e2 * .06); this.rotM(B.ear_1_r, X, -O.ear + fl * -.25 + e1 * .06);
     const ck = this.ck = lerp(this.ck || 0, this.clip.c === 'eating' ? 1 : 0, 1 - Math.exp(-dt * 3)), chew = Math.max(0, Math.sin(t * 7.5)) * .10 * ck; bs[B.mouth].quaternion.copy(this.jawQ); this.rotM(B.mouth, X, jaw + chew);
     const sw = Math.sin(t * 1.25) * .10 + Math.sin(t * .47 + 1) * .12 + Math.sin(t * 3.4) * .22 * ss(.55, .95, Math.sin(t * .31 + 2)); this.rotM(B.tail_1, Z, sw * .6); this.rotM(B.tail_2, Z, sw); const mv = Math.hypot(this.p.x - (this._px ?? this.p.x), this.p.z - (this._pz ?? this.p.z)), sp2 = this._sv = mv > .8 ? 0 : lerp(this._sv || 0, clamp(mv / Math.max(dt, 1e-4), 0, 12), 1 - Math.exp(-dt * 4)); this._px = this.p.x; this._pz = this.p.z; const lf = ss(1.0, 7, Math.max(sp2, this.air.length())); this.rotM(B.tail_1, X, this.tail + lerp(-.50, .16, lf)); this.rotM(B.tail_2, X, lerp(.10, .12, lf));
+    this.post && this.post(dt, t); // lying down adds breath, ears and droop (rest.js)
     // place
     this.group.position.set(this.p.x, this.p.y + this.lift, this.p.z); this.group.rotation.set(0, this.yaw, 0, 'YXZ'); if (this.pitch) this.group.rotation.x = this.pitch; if (this.bank) this.group.rotation.z = this.bank; this.group.updateMatrixWorld(true); this.skel.update();
     if (!this.sm) this.sm = bs.map(() => new T.Matrix4()); for (let i = 0; i < n; i++) this.sm[i].multiplyMatrices(bs[i].matrixWorld, this.ibm[i]);
@@ -250,7 +251,7 @@ export class Horse {
     let ht = Math.min(dt, .05); if (ht > 0) { const st = Math.max(1, Math.round(ht * 90)), so = this.so, l = this._lp || (this._lp = this.p.clone()), dx = this.p.x - l.x, dy = this.p.y - l.y, dz = this.p.z - l.z, j = dx * dx + dz * dz < .6; for (let i = 0; i < st; i++) { const f = j ? (i + 1) / st - 1 : 0; so.set(dx * f, dy * f, dz * f); this.simHair(ht / st, t, wind) } l.copy(this.p); so.set(0, 0, 0); this.writeHair() }
     // footfalls, for sound
     for (const [k, f] of [[0, 'front_leg_leaf_l'], [1, 'front_leg_leaf_r'], [2, 'back_leg_leaf_l'], [3, 'back_leg_leaf_r']]) { const y = bs[B[f]].matrixWorld.elements[13] - this.p.y - this.lift; const was = this.steps[k]; if (was && was.up && y < .075) { was.up = false; this.onStep && this.onStep(k) } else if (!was) this.steps[k] = { up: false }; else if (y > .13) was.up = true }
-    U.uHorse.value.set(this.p.x, this.p.z, this.yaw, this.lift > .5 ? 0 : 1);
+    U.uHorse.value.set(this.p.x, this.p.z, this.yaw, (this.lift > .5 ? 0 : 1) * (1 + (this.glie ?? this.lie ?? 0))); // w above 1: lying, grass pressed flat
     if (this.pts.visible) { this.cu.uBT.value = this.skel.boneTexture; const M = this.cu.uCon.value, v = this._v || (this._v = V()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position; M.copy(this.conM).multiply(this._gi ? this._gi.copy(this.group.matrixWorld).invert() : (this._gi = this.group.matrixWorld.clone().invert())); this.cj.forEach((b, i) => { v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M); jp.setXYZ(i, v.x, v.y, v.z) }); this.ce.forEach(([a, b], i) => { lp2.setXYZ(i * 2, jp.getX(a), jp.getY(a), jp.getZ(a)); lp2.setXYZ(i * 2 + 1, jp.getX(b), jp.getY(b), jp.getZ(b)) }); jp.needsUpdate = lp2.needsUpdate = true }
   }
   headPos(v) { return v.setFromMatrixPosition(this.bones[this.B.head].matrixWorld) }
