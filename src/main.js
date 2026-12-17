@@ -2,7 +2,7 @@ import { Stage, V, U, height, pondE, GATE, ARCH, POND, clamp, lerp, ss, rnd, T a
 import * as SKY from './sky.js';
 import { Lead, wrap } from './lead.js';
 import { visions } from './visions.js';
-import { Q } from './quotes.js';
+import { Q, pickQuote } from './quotes.js';
 import { Sound } from './audio.js';
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches;
 const snd = new Sound(); let S, H, L, app;
@@ -29,7 +29,7 @@ class Director {
     const v = force || this.force || this.bag.pop(); this.last = v; this.film = v; this.vy = L.yaw; const p0 = H.p.clone(), y0 = H.yaw; this.began = { x: p0.x, z: p0.z, y: y0 }; snd.breath(.3); H.gesture('bow', 1, 1.9); await S.wait(1.2);
     await this[v](); this.film = null; S.skyV = .0065; L.drive = false; this.star = this.mute = false; H.lookW *= .5; L.gait = '?'; L.setGait('idle', .8); snd.chord(); this.state = 'on'; document.body.dataset.s = 'on'; this.quote(); if (was === 'lead') { this.mode = 'free'; this.lead(true) } else { const tok = this.tok = {}; S.wait(2.5).then(() => this.tok === tok && this.graze(tok)) }
   }
-  quote() { if (!this.qs || !this.qs.length) this.qs = Object.keys(Q).sort(() => rnd() - .5); const q = Q[this.qs.pop()], b = $('#quote'), t = $('#qt'); clearTimeout(this.qo); t.textContent = ''; let d = .2; const txt = q[3] ? q[0] : '“' + q[0] + '”'; for (const w of txt.split(' ')) { const s = document.createElement('span'); s.textContent = w; s.style.animationDelay = (calm ? 0 : d).toFixed(2) + 's'; d += .11; t.append(s, ' ') } $('#qa').textContent = (q[3] ? 'after ' : '') + q[1] + ', ' + q[2]; $('#qa').style.animationDelay = (d + .5) + 's'; $('#sr').textContent = txt + ' ' + $('#qa').textContent; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.qo = setTimeout(() => b.classList.remove('on'), (d + 8.5) * 1000) }
+  quote(film) { let st = { seen: [] }; try { const v = JSON.parse(localStorage.getItem('horse.quotes.seen')); if (v && Array.isArray(v.seen)) st = v } catch (e) { } const id = pickQuote(film || this.film || this.last, st); try { localStorage.setItem('horse.quotes.seen', JSON.stringify(st)) } catch (e) { } const q = Q[id], b = $('#quote'), t = $('#qt'); clearTimeout(this.qo); t.textContent = ''; let d = .2; const txt = q[3] ? q[0] : '“' + q[0] + '”'; for (const w of txt.split(' ')) { const s = document.createElement('span'); s.textContent = w; s.style.animationDelay = (calm ? 0 : d).toFixed(2) + 's'; d += .11; t.append(s, ' ') } $('#qa').textContent = (q[3] ? 'after ' : '') + q[1] + ', ' + q[2]; $('#qa').style.animationDelay = (d + .5) + 's'; $('#sr').textContent = txt + ' ' + $('#qa').textContent; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); this.qo = setTimeout(() => b.classList.remove('on'), (d + 8.5) * 1000) }
   hush() { clearTimeout(this.qo); $('#quote').classList.remove('on') }
   // ---- each frame
   update(dt) {
