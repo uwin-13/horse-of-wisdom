@@ -13,13 +13,13 @@ Everything here exists only in dev mode (`window.__DEV=1`, as `test/cap.py` and 
 | `BC.stand()` | Snap to standing at once (teleports, tests). |
 | `BC.idle(sec)` | Set the idle timer (seconds without input). `BC.idle(29)` then `run(1.5)` lies it down. |
 | `BC.after(sec)` | Change the 30 s threshold (returns it). `BC.after()` reads it. |
-| `BC.scrub('down', t)` | Pose of the lying-down at time `t` (0..`BC.times.down` = 5.4 s). Holds that pose until the next scrub or `BC.stand()`. |
-| `BC.scrub('up', t)` | Pose of the getting-up at time `t` (0..`BC.times.rise` ≈ 1.8 s), from lying. |
-| `BC.cam(view, dist=6, height=1.0)` | Fixed camera on the horse: `'side'` (its right), `'left'`, `'front'`, `'back'`. `BC.cam()` returns to the normal camera. Call after `at(...)`/scrub; it is fixed in place where the horse is then. |
-| `BC.ground()` | `{lowest, under}`: lowest point of the skinned body above the real ground in metres (negative = through it) and how many vertices are more than 1 cm under. A standing horse on gentle slopes already reads about -0.01 to -0.1 (hooves are not fitted to slopes); lying on flat ground reads about -0.03 (the belly pressing the turf). |
+| `BC.scrub('down', t)` | Pose of the lying-down at time `t` (0..`BC.times.down` = 5.4 s). The first call for a given `t` plays the 0.6 s before `t` and stops at `t` (so mane and tail arrive moving with the body, not flung); a second call with the same `t` snaps exactly to it. Holds that pose until the next scrub, `BC.lie`, `BC.wake` or `BC.stand()`. |
+| `BC.scrub('up', t)` | Same for the getting-up at time `t` (0..`BC.times.rise` = 2.4 s), from lying. |
+| `BC.cam(view, dist=6, height=1.0)` | Fixed camera on the horse: `'side'` (its right), `'left'`, `'front'`, `'back'`, or a number = degrees round from its nose (0 front, 90 its left, 180 behind, -90 its right, -45 front-right three-quarter...). Aims at 0.8 m up, or 0.45 m while it is down. `BC.cam()` returns to the normal camera. Call after `at(...)`/scrub; it is fixed in place where the horse is then. |
+| `BC.ground()` | `{lowest, under}`: lowest point of the skinned body above the real ground in metres (negative = through it) and how many vertices are more than 1 cm under. A standing horse on gentle slopes already reads about -0.01 to -0.1 (hooves are not fitted to slopes); lying on flat ground reads about -0.02 to -0.03 with under 10 vertices (the belly pressing the turf); the held lying pose, the end of the lying-down and the start of the getting-up are now the same pose. |
 | `BC.input()` | Who leads now: `'keys'` or `'mouse'`. |
 | `BC.keys()` | Key state: held keys, `kh` (heading the keys ask for), `kt` (seconds W/S held), `kgo` (tap walk left), `vt` (asked speed). |
-| `BC.times` | `{down: 5.4, rise: ~1.79}` seconds. |
+| `BC.times` | `{down: 5.4, rise: 2.4}` seconds. |
 
 `H.skinLow()` is also there (lowest skinned point in the horse's own model space, used when the motion is baked).
 
@@ -27,16 +27,20 @@ Everything here exists only in dev mode (`window.__DEV=1`, as `test/cap.py` and 
 
 ```
 python3 test/cap.py test/app.html 960 540 \
- "new Promise(r=>setTimeout(r,3000)).then(()=>{clean();at(-30,3,0,Math.PI*.5);window.fr=async(w,t,v)=>{BC.scrub(w,t);BC.cam(v,4.6,.8);await run(.25);BC.scrub(w,t);await go(.04)};return 1})" - \
+ "new Promise(r=>setTimeout(r,3000)).then(()=>{clean();at(-30,3,0,Math.PI*.5);window.fr=async(w,t,v)=>{BC.scrub(w,t);BC.cam(v,4.6,.7);await run(.7);BC.scrub(w,t);await go(.04);return JSON.stringify(BC.ground())};return 1})" - \
  "fr('down',0,'side')" out/d00.png "fr('down',.45,'side')" out/d01.png ...  "fr('up',0,'front')" out/u00.png ...
 ```
-`(-30,3)` is the flattest open spot near the start (grass, no trees in shot). Add `S.grass.parts.forEach(p=>p.mesh.visible=false)` to see legs without grass. The `run(.25)` settles mane and tail; the scrub is repeated so the pose is exact.
+`(-30,3)` is the flattest open spot near the start (grass, no trees in shot). Add `S.grass.parts.forEach(p=>p.mesh.visible=false)` to see legs without grass. Use `run(.7)` (not .25) between the two scrubs: the first scrub plays the 0.6 s leading up to `t`. Useful times: lying down 1.0 sniff, 2.2 left foreleg folding, 2.9 kneeling on both knees (head up), 3.5 hind legs under the belly, 4.3 quarters down, 5.4 settled. Getting up 0.5 forelegs reaching forward, 1.1-1.3 sitting on straight forelegs, 1.7 pushing up behind, 2.4 standing.
+
+Resting life (with the real clock): `BC.lie(1)` then `run()` in steps: the first look round starts 4-7 s after it is down (then every 9-18 s, 4.5-6 s long, head up and turned well to one side); an ear flick every 1.8-6 s (0.6 s, ear turns back); breathing every 5 s; the head droops over 70 s.
 
 ## States to try with real input
 - Lie down by the timer: open the page, do nothing for 30 s (graze may move it a little early on, but it stands still in the last ~12 s).
-- Wake it: any of W A S D / arrows, a click on the horse, moving the light away while leading, a tap on the field (touch), or Wisdom. Gets up in about 1.8 s (if caught early in lying down, it stands back up the way it went).
+- Wake it: any of W A S D / arrows, a click on the horse, moving the light away while leading, a tap on the field (touch), or Wisdom. Gets up in 2.4 s (if caught in the first 1.7 s it just lifts its head; if caught kneeling, before 3.8 s, it stands back up the way it went).
 - Does not wake: dragging to look around, the wheel/pinch, mouse moves in free mode, Esc.
-- Keys: W away from the camera, S toward it, A/D turn the heading. A tap walks ~1 s; holding W/S walks, then trots after 1.2 s; Shift+W gallops. Arrows the same. Pressing any of them starts leading (first hint changes to the keys).
+- Keys: W away from the camera, S toward it, A/D turn the heading (A/D alone: it walks round in a small circle, about 1 m/s). A tap walks ~1 s; holding W/S walks, then trots after 1.2 s; Shift+W gallops. Arrows the same. Pressing any of them starts leading (first hint changes to the keys). While the keys lead and it moves, the camera keeps closer (about 6.3 m at a trot instead of 8.5) and more nearly straight behind.
+- Hint: on a computer (`(hover:hover) and (pointer:fine)`) the hint sits in the sky at 26% from the top, on a soft dark oval; on touch it stays above the Wisdom button.
+- Grass: lying, an oval about 4 m x 2.3 m round the body (shifted to its left, where the hind legs fold) is laid flat outward and slightly lighter (`uHorse.w` = 1 + lie).
 - Handover: after the keys, the mouse takes over only with a click on the field or a sweep of about 60 px within half a second while no key is held. Dragging never takes over.
 
 ## Scripts

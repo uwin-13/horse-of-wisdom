@@ -50,6 +50,7 @@ claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude
 
 #fail{display:none;position:fixed;inset:0;place-items:center;padding:32px;text-align:center;font-size:22px}
 [data-s=fail] #fail{display:grid}[data-s=fail] h1,[data-s=fail] #bar,[data-s=fail] #foot{display:none}
+@media (hover:hover) and (pointer:fine){#hint{position:fixed;left:0;right:0;top:26vh;width:max-content;max-width:calc(100vw - 48px);margin:0 auto;padding:12px 34px;border-radius:40px;background:radial-gradient(closest-side,rgba(4,8,16,.40),rgba(4,8,16,.22) 60%,rgba(4,8,16,0))}} /* on a computer the hint sits in the sky, clear of the horse */
 @media (max-width:480px){#sound span{display:none}#quote{top:12vh}#hint{font-size:18.5px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>

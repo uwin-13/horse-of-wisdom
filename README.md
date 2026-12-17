@@ -69,6 +69,6 @@ The page lowers its own detail in steps when frames take too long. It was built 
 
 ## Credits
 
-- Horse skeleton, walking, galloping, lying and getting-up clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0. The lying down itself is authored on the same bones in `src/rest.js`.
+- Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0. Lying down, resting and getting up are authored on the same bones in `src/rest.js`.
 - [three.js](https://threejs.org), MIT licence, included in `site/three.js`.
 - Fonts: Alegreya and Alegreya Sans, loaded from Google Fonts.
