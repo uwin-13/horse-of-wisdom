@@ -1,5 +1,6 @@
 import { NOISE, WORLD, AIR, GRASS, height, pathX, rimR, pondE, lookK, brook, BROOK, WD, GATE, ARCH, KNOLL, PONDC, POND } from './glsl.js';
 import { U, C, rnd, pick } from './shared.js';
+import { range } from './clouds.js';
 const T = THREE;
 const AIRU = ['uT', 'uG0', 'uG1', 'uDis', 'uFog', 'uFogW', 'uMoonDir', 'uMoonI', 'uTint', 'uWisp', 'uSnow'], SHU = ['uSM', 'uSMat', 'uSMon'];
 export const SHADOW = `uniform sampler2D uSM;uniform mat4 uSMat;uniform float uSMon;
@@ -9,7 +10,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
  return mix(1.,s*.25,smoothstep(.5,.42,max(abs(q.x-.5),abs(q.y-.5))));}`;
 // 1 where grass grows full height, 0 on bare path, under water, at the foot of stones
 const GROW = `float grow(vec2 p){float d=abs(p.x-pathX(p.y));float w=.42+.30*vn(p*.55);float g=mix(smoothstep(w,w+.75,d),1.,smoothstep(3.,9.,p.y));g=max(g,.16*step(.35,vn(p*2.3)));
- float e=pondE(p.x,p.y);g*=smoothstep(.880,.945,e)*smoothstep(-.1,.45,brook(p.x,p.y));float r=length(p);g*=1.-smoothstep(-1.5,2.5,r-rimR(p.x,p.y)+vn(p*.8)*2.);return g;}`;
+ float e=pondE(p.x,p.y);g*=smoothstep(.880,.945,e)*smoothstep(-.1,.45,brook(p.x,p.y));float r=length(p),tR=r-rimR(p.x,p.y);g*=1.-smoothstep(-1.5,2.5,tR+vn(p*.8)*2.);if(tR>-14.)g*=1.-.55*lookK(p.x/r,p.y/r)*smoothstep(-13.,-5.,tR);return g;}`;
 
 // The land ends a few metres past the rim (rimR + EDGE), where the rock underneath (island.js) takes over ring for ring.
 export const EDGE = 3, AN = 300;
@@ -35,7 +36,7 @@ export function ground(scene) {
       vec3 n=normalize(vN);float ml=max(dot(n,normalize(vec3(uMoonDir.x,.45,uMoonDir.z))),0.);
       vec3 soil=mix(vec3(.013,.019,.025),vec3(.052,.064,.076),f*.5+f2*.5)*(.45+.9*ml)*mix(.4,1.,sh);soil*=.8+.4*vn(p*31.);
       float gr=grow(p);vec3 c=mix(soil,turf,smoothstep(.1,.75,gr));
-      float tR=length(p)-rimR(p.x,p.y);float steep=smoothstep(.80,.55,n.y)*(1.-smoothstep(-5.,-1.5,tR)*.85);float st=fbm(vec2(atan(wp.x,wp.z)*60.,wp.y*1.1));vec3 rock=mix(vec3(.010,.013,.020),vec3(.075,.082,.095),st*st)*(.35+1.2*max(dot(n,uMoonDir),0.));c=mix(c,rock,steep);c=mix(c,vec3(.009,.012,.016)*(.6+.8*f)*(.5+.8*max(dot(n,uMoonDir),0.)),smoothstep(-.5,2.5,tR)*.85); /* past the rim the turf rolls over, dark, into the rock below (island.js) */c=mix(c,vec3(.17,.215,.28)*(.8+.4*f),uSnow*.85*smoothstep(.55,.8,n.y));c+=wisp(wp)*.035;
+      float tR=length(p)-rimR(p.x,p.y);float steep=smoothstep(.80,.55,n.y)*(1.-smoothstep(-5.,-1.5,tR)*.85);float st=fbm(vec2(atan(wp.x,wp.z)*60.,wp.y*1.1));vec3 rock=mix(vec3(.010,.013,.020),vec3(.075,.082,.095),st*st)*(.35+1.2*max(dot(n,uMoonDir),0.));c=mix(c,rock,steep);c=mix(c,mix(vec3(.016,.017,.019),vec3(.012,.022,.018),f2)*(.6+.8*f)*(.55+1.3*max(dot(n,uMoonDir),0.)),smoothstep(-.5,2.5,tR)*.85); /* past the rim the turf rolls over, dark, into the rock below (island.js) */c=mix(c,vec3(.17,.215,.28)*(.8+.4*f),uSnow*.85*smoothstep(.55,.8,n.y));c+=wisp(wp)*.035;
       float wet=1.-smoothstep(POND_+.02,POND_+.16,wp.y);float e=pondE(p.x,p.y);if(e<1.2){c=mix(c,vec3(.006,.010,.013),wet*.85);}if(bz<1.){float bwet=1.-smoothstep(-.05,.7,bz);float peb=vn(p*5.3)*.6+vn(p*13.)*.4;c=mix(c,vec3(.010,.014,.018)*(.6+.9*peb),bwet*.85);}
       c=air(c,wp,.0062);c+=ember(k);gl_FragColor=vec4(c,1.);}`.replace(/POND_/g, '(' + POND.toFixed(3) + ')') });
   const o = new T.Mesh(g, mat(0)), b = new T.Mesh(bg, mat(1)); o.frustumCulled = false; o.add(b); scene.add(o); return o;
@@ -85,37 +86,7 @@ export function grass(scene, q) {
 }
 
 // Two ranges of real mountains around the island, standing in a sea of mist: ridges, gullies and old snow, lit from one side.
-const hash2 = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 };
-const noise2 = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * f * (f * (f * 6 - 15) + 10); g = g * g * g * (g * (g * 6 - 15) + 10); const a = hash2(i, j, s), b = hash2(i + 1, j, s), c = hash2(i, j + 1, s), d = hash2(i + 1, j + 1, s); return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g };
-export function hills(scene) {
-  const L = [{ R0: 560, R1: 920, H: 150, f: .0080, seed: 23, haze: .76, NA: 640, NR: 40, pk: .62, dy: -95 }]; // one far range, mostly haze (the near ring gave way to floating islands)
-  return L.flatMap((l, li) => {
-    const { R0, R1, H, f, seed, haze, NA, NR } = l, v = new Float32Array((NA + 1) * (NR + 1) * 3), ix = [];
-    const ridge = (x, z) => { let a = .5, w = 1, t = 0, X = x * f, Z = z * f; X += (noise2(X * .9 + 7, Z * .9, seed + 40) - .5) * .9; Z += (noise2(X * .9 - 5, Z * .9 + 3, seed + 41) - .5) * .9; for (let o = 0; o < 7; o++) { let n = 1 - Math.abs(2 * noise2(X, Z, seed + o) - 1); n *= n; n *= w; w = Math.min(1, Math.max(0, n * 1.9)); t += n * a; a *= .56; const q = X * 2.07 + Z * .31; Z = Z * 2.07 - X * .31; X = q } return t };
-    for (let i = 0; i <= NA; i++) { const a = (i % NA) / NA * 6.283185, sx = Math.sin(a), cz = -Math.cos(a), mass = noise2(sx * 1.9 + 9, cz * 1.9 + 9, seed + 60) * .65 + noise2(sx * 4.3 + 9, cz * 4.3 + 9, seed + 61) * .35;
-      for (let j = 0; j <= NR; j++) { const jj = j / NR, u = jj < .84 ? jj / .84 * l.pk * 1.06 : l.pk * 1.06 + (jj - .84) / .16 * (1 - l.pk * 1.06), r = R0 + (R1 - R0) * u, x = sx * r, z = cz * r; const env = u < l.pk ? Math.pow(u / l.pk, 1.15) : Math.pow(1 - (u - l.pk) / (1 - l.pk), .8); const md = U.uMoonDir.value, mh = Math.hypot(md.x, md.z) || 1, nm = Math.max(0, (sx * md.x + cz * md.z) / mh), e = env * env * (3 - 2 * env) * (1 - .46 * Math.pow(nm, 9)); /* lower under the moon */ const y = -22 + H * e * (.18 + .95 * smooth(.18, .86, mass)) * (.34 + .92 * ridge(x, z)) + (ridge(x * 2.3 + 90, z * 2.3) - .35) * (li ? 13 : 5.5) * Math.min(1, u * 4); v.set([x, j === 0 ? -140 : y, z], (i * (NR + 1) + j) * 3); if (i < NA && j < NR) { const k = i * (NR + 1) + j; ix.push(k, k + 1, k + NR + 1, k + 1, k + NR + 2, k + NR + 1) } } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const nn = g.attributes.normal; for (let j = 0; j <= NR; j++) { const b = NA * (NR + 1) + j; const m = V3(nn.getX(j) + nn.getX(b), nn.getY(j) + nn.getY(b), nn.getZ(j) + nn.getZ(b)).normalize(); nn.setXYZ(j, m.x, m.y, m.z); nn.setXYZ(b, m.x, m.y, m.z) } if (nn.getY(NR * 4 + 9) < 0) for (let q = 0; q < nn.count; q++) nn.setXYZ(q, -nn.getX(q), -nn.getY(q), -nn.getZ(q));
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: true, side: T.DoubleSide, uniforms: { ...pick(...AIRU, 'uSink'), uHz: { value: haze } },
-      vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q+vec3(0.,${(l.dy || 0).toFixed(1)},0.),1.);}`,
-      fragmentShader: `varying vec3 wp,vN;uniform float uHz,uSnow;${NOISE}${WORLD}${AIR}void main(){float an=atan(wp.x,wp.z),R=length(wp.xz);float k=uDis.z*2.6-length(wp.xz-uDis.xy)+(fbm(vec2(an*40.,wp.y*.06))-.5)*170.;if(uDis.z>.01&&k>0.)discard;
-        float a=1.;if(uDis.z>.01)a=smoothstep(-19.,-9.,wp.y+(vn(vec2(an*60.,4.))-.5)*5.);if(a<.02)discard;
-        vec3 n=normalize(vN);float S=1./(1.+uHz*2.2);vec2 st=wp.xz*.16*S;
-        // crags: folded noise in space, a little stretched down the slope
-        vec3 q1=vec3(wp.x,wp.y*.55,wp.z)*.066*mix(1.,S,.45);q1+=(vec3(vn3(q1*.8+5.),vn3(q1*.8+15.),vn3(q1*.8+25.))-.5)*1.3;vec3 tg=vec3(cos(an),0.,-sin(an));vec3 e1=tg*.16,e2=vec3(0.,.16,0.);
-        #define FOLD(p) (abs(vn3(p)-.5)*2.)
-        float a0=FOLD(q1),b0=FOLD(q1*2.7+9.),c0=FOLD(q1*7.1+31.);float dx=(FOLD(q1+e1)-a0)*1.5+(FOLD(q1*2.7+9.+e1)-b0)*1.2+(FOLD(q1*7.1+31.+e1)-c0)*.7,dy=(FOLD(q1+e2)-a0)*.9+(FOLD(q1*2.7+9.+e2)-b0)*.7;
-        float rib=1.-(a0*.5+b0*.3+c0*.2),led=b0;n=normalize(n+tg*dx*1.12+vec3(0.,1.,0.)*dy*.62);
-        vec3 L=normalize(vec3(-.86,.40,-.10)+uMoonDir*.45);float d=dot(n,L),lit=smoothstep(-.05,.85,d);lit*=lit*.4+.6;
-        float snow=smoothstep(.34,.60,normalize(vN).y*.62+n.y*.38+(vn(st*2.+20.)-.5)*.30-(rib-.5)*.55)*smoothstep(4.,34.,wp.y*S*1.3+(rib-.5)*22.);
-        vec3 c=mix(vec3(.008,.013,.026),vec3(.034,.044,.066),rib);c=c*(.30+2.3*lit)+vec3(.006,.011,.023)*(.5+.5*n.y);
-        c=mix(c,vec3(.120,.155,.220)*(.14+1.65*lit),snow*.80);
-        vec2 dr=normalize(wp.xz);float ws=warmSide(wp.xz),ms=pow(max(dot(dr,normalize(uMoonDir.xz)),0.),4.);c+=vec3(.10,.035,.045)*ws*lit*.35;
-        vec3 hz=mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms;float mist=exp(-max(wp.y+9.,0.)*mix(.085,.045,step(.3,uHz)))*(.82+.36*fbm(vec2(an*14.-uT*.004,wp.y*.05)));
-        c=mix(c,vec3(.20,.25,.33)*(.25+1.2*lit),uSnow*.7*smoothstep(.2,.7,n.y));c=mix(c,hz*1.02,clamp(uHz+.17*ws+mist*.92,0.,1.));gl_FragColor=vec4(c,a);}` });
-    // ten sectors sharing one set of points, so only the part you look at is drawn
-    const SN = 10, per = NR * 6, out = []; for (let k = 0; k < SN; k++) { const i0 = Math.floor(k * NA / SN), i1 = Math.floor((k + 1) * NA / SN), sg = new T.BufferGeometry(); sg.setAttribute('position', g.attributes.position); sg.setAttribute('normal', g.attributes.normal); sg.setIndex(ix.slice(i0 * per, i1 * per)); const a = (i0 + i1) / 2 / NA * 6.283185, rm = (R0 + R1) / 2; sg.boundingSphere = new T.Sphere(V3(Math.sin(a) * rm, H * .3, -Math.cos(a) * rm), Math.hypot((R1 - R0) / 2 + 12, R1 * 6.283185 / SN / 2 + 12, H)); const o = new T.Mesh(sg, m); o.renderOrder = -5 - li; scene.add(o); out.push(o) } return out;
-  });
-}
+export function hills(scene) { return range(scene) } // one far range, mostly haze (src/clouds.js); the near ring gave way to floating islands
 const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }, V3 = (x, y, z) => new T.Vector3(x, y, z);
 // a low sheet of moonlit cloud over the land, seen only from the air (uLow 0..1)
 export function lowCloud(scene) {
@@ -125,16 +96,7 @@ export function lowCloud(scene) {
       float ws=warmSide(wp.xz-cameraPosition.xz),lit=clamp((n-n2)*3.6+.42,0.,1.);vec3 c=mix(uFog*.55,uFog*1.35,n)+uFogW*ws*.22+vec3(.34,.42,.56)*lit*.42*uMoonI;c=air(c,wp,.0040);gl_FragColor=vec4(c,a*.93*uLow);}` });
   const o = new T.Mesh(g, m); o.renderOrder = 3; o.frustumCulled = false; o.visible = false; o.onBeforeRender = () => { }; scene.add(o); return o;
 }
-export const SEA = -165; // the sea of cloud the island floats over
-export function mistSea(scene) {
-  const g = new T.CircleGeometry(1500, 96); g.rotateX(-Math.PI / 2);
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,${SEA.toFixed(1)},0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
-      vec2 q=wp.xz*.0075;float w=fbm(q+vec2(-uT*.007,uT*.003));float n=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)),n2=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)+normalize(uMoonDir.xz)*.16);float bil=smoothstep(.25,.72,n);vec2 d=normalize(wp.xz-cameraPosition.xz);float ms=pow(max(dot(d,normalize(uMoonDir.xz)),0.),6.),ws=warmSide(d);
-      vec3 c=mix(uFog*.85,uFog*1.55,bil)+uFogW*ws*(.10+.30*bil)+vec3(.30,.36,.46)*(clamp((n-n2)*2.4+.30,0.,1.)*(.30+.5*ms)+ms*.22*bil+.16*bil)*uMoonI;float D=distance(wp,cameraPosition);
-      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,1.-exp(-D*.0015));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*(.80+.3*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(500.,900.,D),1.));}` });
-  const o = new T.Mesh(g, m); o.renderOrder = -4; o.frustumCulled = false; scene.add(o); return o;
-}
+export { SEA, mistSea } from './clouds.js';
 
 // ---- trees. One recursion grows an oak; every tree is a turned, scaled copy, far ones with fewer, larger sprays.
 export function growTree(seed) {
@@ -196,10 +158,13 @@ export function forest(scene, q) {
   // The old wood took its places from the shared random numbers; draw the same count so everything placed after it stays where it was.
   { const oldRim = (x, z) => 150 + 7 * (4 * x * x * x - 3 * x) + 12 * x * z + 4 * (4 * z * z * z - 3 * z), O = []; let gd = 0; while (O.length < 240 && gd++ < 9000) { const a = rnd() * 6.283, x = Math.sin(a), z = Math.cos(a), open = Math.max(0, Math.cos(a - Math.PI - .12)); if (rnd() < Math.pow(open, .35) * 1.15) continue; const r = oldRim(x, z) - 4 - Math.pow(rnd(), 1.4) * 30, X = x * r, Z = z * r; if (O.some(p => Math.hypot(p[0] - X, p[1] - Z) < 3.9)) continue; O.push([X, Z]); rnd() } for (let i = 0; i < O.length * 3; i++) rnd() }
   // Firs all along the rim now, in clumps, thick toward the edge; open only at the three lookouts, the cove and the brook.
-  let sd2 = 90210; const rl = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647); const P = [], free = (X, Z) => { const r = Math.hypot(X, Z) || 1, R = rimR(X, Z); return r < R - 3.2 && lookK(X / r, Z / r) < .1 && brook(X, Z) > 3.5 && Math.hypot(X - ARCH.x, Z - ARCH.z) > 9 && Math.abs(X - pathX(Z)) > 4 && !P.some(p => Math.hypot(p[0] - X, p[1] - Z) < 3.6) };
-  for (let c = 0; c < 40; c++) { const a = (c + rl() * .8) / 40 * 6.283185, sx = Math.sin(a), cz = Math.cos(a), R = rimR(sx, cz), d = 5 + Math.pow(rl(), 1.5) * 18, n = 3 + (rl() * 11 | 0), sp = 4 + rl() * 6; for (let k = 0, tr = 0; k < n && tr < n * 6; tr++) { const ra = R - d + (rl() + rl() - 1) * sp * 1.4, aa = a + (rl() + rl() - 1) * sp * 1.6 / R, X = Math.sin(aa) * ra, Z = Math.cos(aa) * ra; if (!free(X, Z)) continue; P.push([X, Z, 5.5 + rl() * 7.5 + Math.max(0, 6 - d * .2) * rl()]); k++ } }
-  for (let k = 0, tr = 0; k < 44 && tr < 900; tr++) { const a = rl() * 6.283185, sx = Math.sin(a), cz = Math.cos(a), r = rimR(sx, cz) - 3.6 - Math.pow(rl(), 1.2) * 9, X = sx * r, Z = cz * r; if (!free(X, Z)) continue; P.push([X, Z, 6 + rl() * 7]); k++ } // the line along the edge itself
-  const SN = 12, sec = Array.from({ length: SN }, () => []); P.forEach(p => sec[Math.floor((Math.atan2(p[0], p[1]) / 6.283185 + .5) * SN) % SN].push(p)); const grp = new T.Group(), M = new T.Matrix4(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler(); for (const G of sec) { if (!G.length) continue; const im = new T.InstancedMesh(g, m, G.length); let cx = 0, cz = 0; G.forEach(([x, z, h], i) => { cx += x / G.length; cz += z / G.length; im.setMatrixAt(i, M.compose(new T.Vector3(x, height(x, z) - .3, z), Q.setFromEuler(E.set((rl() - .5) * .06, rl() * 6, (rl() - .5) * .06)), S.set(h * .74, h, h * .74))) }); let r = 0; G.forEach(([x, z, h]) => r = Math.max(r, Math.hypot(x - cx, z - cz) + h)); im.boundingSphere = new T.Sphere(new T.Vector3(cx, 4, cz), r + 3); grp.add(im) } scene.add(grp); return { mesh: grp, geo: g, mat: m, spots: P.map(p => ({ x: p[0], z: p[1], r: Math.max(.7, p[2] * .13) })) };
+  let sd2 = 90210; const rl = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647);
+  // walk round the rim: a clump every 8 to 24 m, now and then a gap of open turf; each clump a few tall firs, younger ones round them, saplings at its skirts
+  const P = [], near = (X, Z, m) => P.some(p => Math.hypot(p[0] - X, p[1] - Z) < m), free = (X, Z, m) => { const r = Math.hypot(X, Z) || 1, R = rimR(X, Z); return r < R - 3.2 && lookK(X / r, Z / r) < .1 && brook(X, Z) > 3.5 && Math.hypot(X - ARCH.x, Z - ARCH.z) > 9 && Math.abs(X - pathX(Z)) > 4 && !near(X, Z, m) };
+  for (let a = 0; a < 6.283185;) { const sx = Math.sin(a), cz = Math.cos(a), R = rimR(sx, cz), dens = .5 + .5 * Math.sin(a * 3 + 1.3) * Math.sin(a * 7 + .4); a += (8 + rl() * 16) / R; if (rl() > .25 + .75 * dens + .15) continue; // the gaps
+    const d = 4.5 + Math.pow(rl(), 1.3) * 20, n = 3 + (rl() * 8 | 0), sp = 2.5 + n * .6, top = 9 + rl() * 6; for (let k = 0, tr = 0; k < n && tr < n * 8; tr++) { const g1 = rl() + rl() - 1, g2 = rl() + rl() - 1, ra = R - d + g1 * sp, aa = a + g2 * sp * 1.3 / R, X = Math.sin(aa) * ra, Z = Math.cos(aa) * ra, e = Math.hypot(g1, g2), h = k < 2 ? top * (.85 + .2 * rl()) : e > .7 && rl() < .5 ? 1.6 + rl() * 2.6 : 4 + rl() * (top - 4); if (!free(X, Z, h < 4.5 ? 1.7 : 3.1)) continue; P.push([X, Z, h]); k++ }
+    for (let k = 0, tr = 0; k < 1 + (rl() * 3 | 0) && tr < 30; tr++) { const ra = R - d + (rl() - .5) * sp * 2.4, aa = a + (rl() - .5) * sp * 2.8 / R, X = Math.sin(aa) * ra, Z = Math.cos(aa) * ra; if (!free(X, Z, 1.3)) continue; P.push([X, Z, .8 + rl() * 1.1]); k++ } } // undergrowth
+  const SN = 12, sec = Array.from({ length: SN }, () => []); P.forEach(p => sec[Math.floor((Math.atan2(p[0], p[1]) / 6.283185 + .5) * SN) % SN].push(p)); const grp = new T.Group(), M = new T.Matrix4(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler(); for (const G of sec) { if (!G.length) continue; const im = new T.InstancedMesh(g, m, G.length); let cx = 0, cz = 0; G.forEach(([x, z, h], i) => { cx += x / G.length; cz += z / G.length; im.setMatrixAt(i, M.compose(new T.Vector3(x, height(x, z) - .3, z), Q.setFromEuler(E.set((rl() - .5) * .06, rl() * 6, (rl() - .5) * .06)), S.set(h * .74, h, h * .74))) }); let r = 0; G.forEach(([x, z, h]) => r = Math.max(r, Math.hypot(x - cx, z - cz) + h)); im.boundingSphere = new T.Sphere(new T.Vector3(cx, 4, cz), r + 3); grp.add(im) } scene.add(grp); return { mesh: grp, geo: g, mat: m, spots: P.filter(p => p[2] > 1.5).map(p => ({ x: p[0], z: p[1], r: Math.max(.5, p[2] * .13) })) };
 }
 
 // loose leaves in a gust, seeds in the air, fireflies in the grass: all of it keeps you company as you walk

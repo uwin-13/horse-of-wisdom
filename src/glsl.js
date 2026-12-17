@@ -28,7 +28,7 @@ const LAND = {
     float k=(x-52.)*(x-52.)+(z+78.)*(z+78.);h+=6.2*exp(-k/430.);
     float e=pondE(x,z);h=mix(h,POND+.20,1.-smoothstep(1.05,1.95,e));h-=1.05*(1.-smoothstep(.45,1.06,e));
     float d=x-pathX(z);h-=.055*exp(-d*d/.5)*(1.-smoothstep(4.,12.,z));
-    float u=t+13.,q=max(t,0.),lk=0.;if(t>-40.)lk=lookK(x/(r+1e-4),z/(r+1e-4));h+=1.1*exp(-u*u/80.)*(1.-lk);h-=lk*.9*smoothstep(-26.,-2.,t);
+    float u=t+13.,q=max(t,0.),lk=0.;if(t>-40.)lk=lookK(x/(r+1e-4),z/(r+1e-4));h+=1.1*exp(-u*u/80.)*(1.-lk);h-=lk*.9*smoothstep(-26.,-2.,t);if(t>-12.){float l3=max(max(exp(-(1.-(x*LK0X+z*LK0Z)/(r+1e-4))*LKK),exp(-(1.-(x*LK1X+z*LK1Z)/(r+1e-4))*LKK)),exp(-(1.-(x*LK2X+z*LK2Z)/(r+1e-4))*LKK));h-=l3*(1.5*smoothstep(-11.,-3.5,t)+5.5*smoothstep(-4.,2.5,t));}
     float bw=brook(x,z);if(bw<14.){float bu=brookU(x,z),wl=brookL(min(bu,1.)),w=.65+.5*bu,cut=max(h-wl,0.);float c=bw<0.?wl-.38*(1.-(bw+w)*(bw+w)/(w*w)):mix(wl,h,smoothstep(0.,1.,bw/(1.3+1.4*cut)));h=min(h,c);}
     h-=q*1.1+q*q*.2;return h;`],
 };

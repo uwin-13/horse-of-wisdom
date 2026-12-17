@@ -16,7 +16,7 @@ const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export class Stage {
   constructor(canvas, opt = {}) {
     this.opt = opt; const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping;
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(44, 1, .05, 1600); this.post = new Post(r);
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(44, 1, .05, 2600); this.post = new Post(r);
     const small = Math.min(screen.width, screen.height) < 600 || navigator.maxTouchPoints > 1 && innerWidth < 900; this.q = opt.q || (small ? .5 : 1);
     const s = this.scene, q = this.q; this.sky = sky(s, r); this.stars = stars(s); this.shoot = shooting(s); this.hills = hills(s); this.mist = mistSea(s); this.low = lowCloud(s); this.ground = ground(s); this.grass = grass(s, q); this.flowers = flowers(s, q); this.trees = trees(s, q); this.oak = this.trees; this.forest = forest(s, q); this.props = props(s, q); this.drift = drift(s); this.water = new Water(s); this.season = new Season(s, q); this.rise = new Rise(s, q); this.wisp = new Wisp(s); this.wind = new Wind(); this.isle = island(this);
     this.hits = [...this.trees.all.map(t => ({ x: t.x, z: t.z, r: t.r + .35 })), ...this.forest.spots, ...this.props.hits];
