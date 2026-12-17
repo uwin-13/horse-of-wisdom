@@ -91,7 +91,7 @@ if os.path.exists(mp):
     for i, (a, n) in enumerate(ph):
         b = ph[i + 1][0] if i + 1 < len(ph) else T; b = min(b, T)
         if b <= a: continue
-        R['music_rms_by_phase_dbfs'][f'{n} {a}-{int(b)}s'] = round(db(rms(m[int(a * sr):int(b * sr)])), 1); R['notes_per_min_by_phase'][f'{n} {a}-{int(b)}s'] = round(sum(1 for e in log if e['voice'] in MEL and a <= e['t'] < b) / (b - a) * 60, 1)
+        R['music_rms_by_phase_dbfs'][f'{n} {a}-{int(b)}s'] = round(db(rms(m[int(a * sr):int(b * sr)])), 1); R['notes_per_min_by_phase'][f'{n} {a}-{int(b)}s'] = round(sum(1 for e in log if e['voice'] in MEL and a <= e['t'] < b) / (b - a) * 60, 1); R.setdefault('piano_melody_per_min_by_phase', {})[f'{n} {a}-{int(b)}s'] = round(sum(1 for e in log if e['voice'] == 'pno' and a <= e['t'] < b) / (b - a) * 60, 1)
     mel = [e for e in log if e['voice'] in MEL]; at, sk = attacks(m, sr, mel); ra = sorted(a[0] for a in at)
     R['attack_param_min_ms'] = round(1000 * min(e['atk'] for e in log), 1) if log else None
     R['attack_measured'] = {'onsets_measured': len(at), 'of': len(mel), 'skipped_unmeasurable': sk, 'method': 'fundamental demodulated with a 20 ms window: a click reads about 16 ms, a 25 ms linear attack about 25 ms, a 50 ms attack about 42 ms', 'rise10_90_min_ms': round(1000 * ra[0], 1) if ra else None, 'rise10_90_p5_ms': round(1000 * ra[len(ra) // 20], 1) if ra else None, 'rise10_90_median_ms': round(1000 * ra[len(ra) // 2], 1) if ra else None, 'fastest': [dict(ms=round(a[0] * 1000, 1), t=round(a[1], 2), voice=a[2], midi=a[3]) for a in sorted(at)[:3]]}
@@ -128,10 +128,30 @@ for i, e in enumerate(ms):
         if f['t'] < e['off'] and (f['midi'] - e['midi']) % 12 in BAD: mm += 1
 R['notes'] = {'melodic': len(mel), 'chord_and_bass': len(chd), 'by_voice': {v: sum(1 for e in log if e['voice'] == v) for v in sorted(set(e['voice'] for e in log))}, 'chords': len(set((e['t'], e['chord']) for e in chd if e['voice'] == 'bass'))}
 R['clashes_melody_vs_chord'] = {'count': len(bad), 'examples': bad[:5]}; R['clashes_melody_vs_melody_ringing'] = mm
+# the same with every chord/bass note held on for its reverb (+1.5 s after its logged -20 dB point) and every melodic note for 1 s after its own end: the wet check
+# (a chord note counts from when its slow attack has reached about -20 dB of its level: 15% of its attack time)
+WET = 1.5; badw = [(e['t'], e['midi'], e['voice'], e['chord'], [(c['midi'], c['voice'], c['chord']) for c in chd if c['t'] + .15 * c['atk'] < e['off'] + 1.0 and e['t'] < c['off'] + WET and (e['midi'] - c['midi']) % 12 in BAD][:3]) for e in mel]
+badw = [b for b in badw if b[4]]; R['clashes_melody_vs_chord_wet'] = {'count': len(badw), 'of': len(mel), 'chord_tail_extra_s': WET, 'melody_tail_extra_s': 1.0, 'chord_counts_from': '15% of its attack', 'examples': badw[:6]}
+# motifs and phrases: statements as tagged by the composer, and piano phrases as heard (piano notes separated by under 3.5 s)
+tags = [e for e in log if e.get('motif')]; pn = sorted([e for e in log if e['voice'] == 'pno'], key=lambda e: e['t']); ph = []; cur = []
+for e in pn:
+    if cur and e['t'] - cur[-1]['t'] > 3.5: ph.append(cur); cur = []
+    cur.append(e)
+if cur: ph.append(cur)
+from collections import Counter
+R['motifs'] = {'statements': len(tags), 'by_motif': dict(Counter(e['motif'].split()[0] for e in tags)), 'forms': dict(Counter(' '.join(w for w in e['motif'].split(' on ')[0].split()[1:] if not w.startswith('sequence')) for e in tags).most_common(12)), 'piano_phrases': len(ph), 'notes_per_phrase_mean': round(float(np.mean([len(p) for p in ph])), 2) if ph else 0, 'share_phrases_3plus_notes': round(float(np.mean([len(p) >= 3 for p in ph])), 2) if ph else 0, 'first_statements': [(round(e['t'], 1), e['motif']) for e in tags[:40]]}
 # wind + leaves + grass before (x1.0) and after (x0.7)
 pa, pb = os.path.join(D, 'air_1.0.wav'), os.path.join(D, 'air_0.7.wav')
 if os.path.exists(pa) and os.path.exists(pb):
     a, _ = wav(pa); b, _ = wav(pb); s = int(5 * sr); ra, rb = rms(a[:, s:]), rms(b[:, s:])
     ga = np.array(json.load(open(pa[:-4] + '.json'))['gains'])[50:, 1:].sum(1); gb = np.array(json.load(open(pb[:-4] + '.json'))['gains'])[50:, 1:].sum(1)
     R['wind_leaves_grass'] = {'rms_before_dbfs': round(db(ra), 2), 'rms_after_dbfs': round(db(rb), 2), 'output_ratio': round(rb / ra, 4), 'change_db': round(db(rb / ra), 2), 'node_gain_ratio_mean': round(float(np.mean(gb / ga)), 4), 'note': 'same seed and wind; 0.7 = -3.10 dB; measured on the output after compressor and limiter'}
+# hooves, water, crickets and owl through the whole output chain, wind at x1.0 and x0.7: the compressor and limiter apply one gain to everything,
+# so their output ratio is that gain ratio (from the logged gain reduction every 0.1 s)
+qa, qb = os.path.join(D, 'others_1.0.json'), os.path.join(D, 'others_0.7.json')
+if os.path.exists(qa) and os.path.exists(qb):
+    A = np.array(json.load(open(qa))['red'])[30:]; B = np.array(json.load(open(qb))['red'])[30:]; n = min(len(A), len(B))
+    gA = 10 ** (-(np.abs(A[:n, 1]) + np.abs(A[:n, 2])) / 20); gB = 10 ** (-(np.abs(B[:n, 1]) + np.abs(B[:n, 2])) / 20); r = gB / gA
+    xa, _ = wav(qa[:-5] + '.wav'); xb, _ = wav(qb[:-5] + '.wav'); s0 = int(3 * sr)
+    R['hooves_water_crickets_owl'] = {'output_gain_ratio_mean': round(float(r.mean()), 4), 'min': round(float(r.min()), 4), 'max': round(float(r.max()), 4), 'compressor_reduction_db_mean_at_1.0': round(float(np.mean(np.abs(A[:n, 1]))), 2), 'at_0.7': round(float(np.mean(np.abs(B[:n, 1]))), 2), 'limiter_reduction_db_mean_at_1.0': round(float(np.mean(np.abs(A[:n, 2]))), 3), 'at_0.7_': round(float(np.mean(np.abs(B[:n, 2]))), 3), 'full_mix_rms_dbfs_1.0_vs_0.7': [round(db(rms(xa[:, s0:])), 2), round(db(rms(xb[:, s0:])), 2)], 'note': '120 s, hooves every 0.55 s, water, crickets, owl, music, stronger wind (rim .2-1). 1.00 = their level is unchanged by the wind cut'}
 print(json.dumps(R, indent=1))

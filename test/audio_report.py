@@ -99,7 +99,7 @@ for e in pn:
     if ph and e['t'] - ph[-1][-1]['t'] < 1.6: ph[-1].append(e)
     else: ph.append([e])
 P(f'\npiano phrases (pno notes, gap > 1.6 s splits): {len(ph)}')
-NM = 'C C# D Eb E F F# G Ab A Bb B'.split()
+NM = 'C C# D D# E F F# G G# A A# B'.split()  # the keys are D, G and A
 for p in ph:
     iv = [b['midi'] - a['midi'] for a, b in zip(p, p[1:])]; sec = next((n for a, b, n in SEC if a <= p[0]['t'] < b), 'after end')
     P(f'  {p[0]["t"]:6.1f}s {sec:<9} {" ".join(NM[e["midi"] % 12] + str(e["midi"] // 12 - 1) for e in p):<40} steps {iv}  over {p[0]["chord"]}')
