@@ -22,6 +22,7 @@
     uAur: { value: 0 },
     uSpace: { value: 0 },
     uHorse: { value: new T.Vector4(0, 0, 0, 1) },
+    uLie: { value: 0 },
     uRing: { value: new T.Vector4(0, 0, 0, 0) },
     uSink: { value: 0 },
     uPlQ: { value: 1 },
@@ -817,9 +818,9 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
       const uC = { value: new T3.Vector2() }, far = l.S === 2;
       const m = new T3.ShaderMaterial({
         side: T3.DoubleSide,
-        uniforms: { ...pick(...AIRU, ...SHU, "uHorse", "uRing"), uC },
+        uniforms: { ...pick(...AIRU, ...SHU, "uHorse", "uRing", "uLie"), uC },
         defines: { RR: l.R.toFixed(2), WIDE: (l.w / Math.sqrt(Math.max(q, 0.4))).toFixed(5), TALL: l.h.toFixed(3), ...far ? { FAR: 1 } : {} },
-        vertexShader: `attribute vec2 o;attribute vec4 r;uniform vec2 uC;uniform vec4 uHorse,uRing;varying vec3 vC;varying float vK,vTip;${NOISE}${WORLD}${AIR}${SHADOW}${GRASS}${GROW}
+        vertexShader: `attribute vec2 o;attribute vec4 r;uniform vec2 uC;uniform vec4 uHorse,uRing;uniform float uLie;varying vec3 vC;varying float vK,vTip;${NOISE}${WORLD}${AIR}${SHADOW}${GRASS}${GROW}
       void main(){float t=position.y;vec2 p=uC+mod(o-uC,2.*RR)-RR;vec2 dc=abs(p-uC)/RR;float edge=1.-smoothstep(.78,.98,max(dc.x,dc.y));
         float gr=grow(p);vK=gone(p);if(gr*edge<.03||vK>.6){gl_Position=vec4(2.,2.,2.,1.);vC=vec3(0.);vTip=0.;return;}
         float clump=vn(p*.9+3.),patchy=vn(p*.22+9.),tallp=smoothstep(.52,.80,vn(p*.06+21.));
@@ -829,7 +830,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         float br=vn(p*.32+vec2(-uT*.55,uT*.18));float fl=sin(uT*(3.2+r.z*2.5)+r.y+dot(p,WD)*1.9);
         vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);
         #ifndef FAR
-        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*uHorse.w;
+        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75-.55*uLie,.85+.75*uLie);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62+.55*uLie,.1,wl)*(.8+1.6*uLie)*uHorse.w;
         #endif
         float rd=distance(p,uRing.xy)-uRing.z;float rg=exp(-rd*rd*1.6)*uRing.w;b+=normalize(p-uRing.xy+1e-4)*rg*1.1;
         float bl=min(dot(b,b),.86);float gy=height(p);vec3 wp=vec3(p.x,gy-.02,p.y);wp.xz+=b*t*t*H;wp.y+=H*t*sqrt(1.-bl*t*t);
@@ -930,7 +931,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         depthWrite: true,
         side: T3.DoubleSide,
         uniforms: { ...pick(...AIRU, "uSink"), uHz: { value: haze } },
-        vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q-vec3(0.,40.,0.),1.);}`,
+        vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q-vec3(0.,110.,0.),1.);}`,
         fragmentShader: `varying vec3 wp,vN;uniform float uHz,uSnow;${NOISE}${WORLD}${AIR}void main(){float an=atan(wp.x,wp.z),R=length(wp.xz);float k=uDis.z*2.6-length(wp.xz-uDis.xy)+(fbm(vec2(an*40.,wp.y*.06))-.5)*170.;if(uDis.z>.01&&k>0.)discard;
         float a=1.;if(uDis.z>.01)a=smoothstep(-19.,-9.,wp.y+(vn(vec2(an*60.,4.))-.5)*5.);if(a<.02)discard;
         vec3 n=normalize(vN);float S=1./(1.+uHz*2.2);vec2 st=wp.xz*.16*S;
@@ -997,11 +998,11 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
       transparent: true,
       depthWrite: false,
       uniforms: pick(...AIRU),
-      vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-62.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-      fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);if(r<120.)discard;float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
+      vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-138.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+      fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
       vec2 q=wp.xz*.011;float w=fbm(q+vec2(-uT*.010,uT*.004));float n=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)),n2=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)+normalize(uMoonDir.xz)*.16);float bil=smoothstep(.25,.72,n);vec2 d=normalize(wp.xz-cameraPosition.xz);float ms=pow(max(dot(d,normalize(uMoonDir.xz)),0.),6.),ws=warmSide(d);
       vec3 c=mix(uFog*.30,uFog*1.25,bil)+uFogW*ws*(.06+.34*bil)+vec3(.30,.38,.50)*(clamp((n-n2)*3.2+.22,0.,1.)*(.18+.5*ms)+ms*.22*bil)*uMoonI;float D=distance(wp,cameraPosition);
-      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0012),smoothstep(700.,2600.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*smoothstep(120.,158.,r)*(.55+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}`
+      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0012),smoothstep(700.,2600.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*(.62+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}`
     });
     const o = new T3.Mesh(g, m);
     o.renderOrder = -4;
@@ -2315,7 +2316,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
     return l(l(l(h3(X, Y, Z), h3(X + 1, Y, Z), fx), l(h3(X, Y + 1, Z), h3(X + 1, Y + 1, Z), fx), fy), l(l(h3(X, Y, Z + 1), h3(X + 1, Y, Z + 1), fx), l(h3(X, Y + 1, Z + 1), h3(X + 1, Y + 1, Z + 1), fx), fy), fz);
   };
   var fb = (x, y, z) => vn(x, y, z) * 0.5 + vn(x * 2.03, y * 2.03, z * 2.03) * 0.3 + vn(x * 4.1, y * 4.1, z * 4.1) * 0.2;
-  var DEPTH = 165;
+  var DEPTH = 128;
   var STREAM = { z0: -44, z1: null };
   function underside(scene) {
     const AN = 300, NT = 64, pos = [], idx = [], sh = [];
@@ -2330,8 +2331,8 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
           r = r0 + Math.sin(u * Math.PI) * 0.5 - u * 2.2;
           y = y0 - u * 4.2;
         } else {
-          const u = (t - 0.035) / 0.965, s = u * 13 + n1 * 0.35 + (fb(sx * 0.8, 3, cz * 0.8) - 0.5) * 0.9, st = s - Math.floor(s), step = sm(Math.min(1, st / 0.22)), shelf = 0.5 + 0.5 * Math.sin(a * 5 + Math.floor(s) * 2.1);
-          r = (r0 - 2.2) * (1 - Math.pow(u, 1.45)) * (1 - (0.05 + 0.05 * shelf) * step * (1 - u * 0.5)) * (1 + 0.26 * (n1 - 0.5) * (0.3 + u)) * (1 + 0.07 * (n2 - 0.5)) * (u > 0.2 ? lob : 1 + (lob - 1) * u / 0.2);
+          const u = (t - 0.035) / 0.965, s = u * 13 + n1 * 0.35 + (fb(sx * 0.8, 3, cz * 0.8) - 0.5) * 0.9, st = s - Math.floor(s), step = sm(Math.min(1, st / 0.4)), shelf = 0.5 + 0.5 * Math.sin(a * 5 + Math.floor(s) * 2.1);
+          r = (r0 - 2.2) * (1 - Math.pow(u, 1.2)) * (1 - (0.025 + 0.03 * shelf) * step * (1 - u * 0.5)) * (1 + 0.26 * (n1 - 0.5) * (0.3 + u)) * (1 + 0.07 * (n2 - 0.5)) * (u > 0.2 ? lob : 1 + (lob - 1) * u / 0.2);
           y = y0 - 4.2 - u * (DEPTH - 4) * (1 + 0.2 * (fb(sx * 2, 9, cz * 2) - 0.5)) + (n2 - 0.5) * 3 * u;
         }
         pos.push(sx * r, y, cz * r);
@@ -2398,7 +2399,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
     const stoneM = new T8.ShaderMaterial({ uniforms: pick(...AIRU4), vertexShader: m.vertexShader.replace("attribute float t;", "float t=.5;"), fragmentShader: m.fragmentShader });
     const drift2 = [];
     for (let k = 0; k < 7; k++) {
-      const a = k / 7 * 6.283 + rnd(), R6 = 60 + rnd() * 70, s = new T8.Mesh(isleGeo(3 + rnd() * 6, 6 + rnd() * 14, k * 7 + 3), stoneM);
+      const a = k / 7 * 6.283 + rnd(), R6 = 60 + rnd() * 70, s = new T8.Mesh(isleGeo(3 + rnd() * 6, 4 + rnd() * 7, k * 7 + 3), stoneM);
       s.position.set(Math.sin(a) * R6, -55 - rnd() * 70, Math.cos(a) * R6);
       s.rotation.y = rnd() * 6;
       s.userData = { y: s.position.y, ph: rnd() * 6 };
@@ -3255,6 +3256,8 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
       this.hair(quality);
       this.eyes();
       this.constellation();
+      this.FOOT = 0.013;
+      this.lie = 0;
       this.p = V7();
       this.yaw = 0;
       this.layers = [{ c: "idle", ph: 0, w: 1, rate: 1 }];
@@ -3789,6 +3792,100 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
     gesture(kind, n = 2, dur = 1.1) {
       return new Promise((r) => this.gest.push({ kind, n, dur, t: 0, r }));
     }
+    // a pose from a clip at a phase, for one bone
+    samp(c, ph, i, Q2) {
+      const n = this.bones.length, f = Math.min(0.9999, Math.max(0, ph)) * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a, o = (a * n + i) * 4, D = this._qd || (this._qd = new T10.Quaternion());
+      Q2.set(c.Q[o], c.Q[o + 1], c.Q[o + 2], c.Q[o + 3]).normalize();
+      D.set(c.Q[o + n * 4], c.Q[o + n * 4 + 1], c.Q[o + n * 4 + 2], c.Q[o + n * 4 + 3]).normalize();
+      return Q2.slerp(D, k);
+    }
+    // lying down and getting up. this.lie: 0 standing, 1 lying. Getting up plays Mesh2Motion's lay-to-idle as it is (front legs first).
+    // Lying down runs the same clip backwards, but each part keeps its own time: a sniff at the grass, the front legs fold,
+    // then the hindquarters come down and it settles on its chest. The body is tipped so the knees and hooves stay on the ground.
+    liePose(t) {
+      const B = this.B, bs = this.bones, n = bs.length, c = this.clips["lay-to-idle"], u = this.lie, A = this._la || (this._la = new T10.Quaternion()), C2 = this._lb || (this._lb = new T10.Quaternion());
+      const G = this._lg || (this._lg = bs.map((b) => {
+        const m = b.name;
+        return /^front_/.test(m) ? 0 : /^(back_leg|tail)/.test(m) ? 1 : /^(spine_5|spine_6|head|ear|nose|mouth)/.test(m) ? 3 : 2;
+      }));
+      const X = this._X || (this._X = new T10.Vector3(1, 0, 0)), w = ss2(0, 0.07, u), sl = this.clips.sleep, dr = this.droop || 0, sp = t / sl.d % 1;
+      const rest2 = (i, Q2) => this.samp(sl, sp, i, Q2), lift = (k) => {
+        const a = (1 - dr) * k;
+        this.rotM(B.spine_5, X, -0.72 * a);
+        this.rotM(B.spine_6, X, -0.48 * a);
+        this.rotM(B.head, X, 0.22 * a);
+      };
+      if (this.lieUp) {
+        const r = ss2(0.84, 1, u), ph = 0.3 + 0.7 * ss2(0, 0.86, 1 - u);
+        for (let i = 0; i < n; i++) {
+          this.samp(c, ph, i, A);
+          if (r > 0) A.slerp(rest2(i, this._lr || (this._lr = new T10.Quaternion())), r);
+          bs[i].quaternion.slerp(A, w);
+        }
+        this.lieHip(c, ph, w);
+        if (r > 0) {
+          this.lieHip(sl, sp, r * w);
+          lift(r);
+        }
+      } else {
+        const sn = ss2(0, 0.14, u), ak = ss2(0.16, 0.46, u), hd = sn * (1 - 0.7 * ak) * (1 - ss2(0.6, 0.9, u)), ph = 1 - 0.38 * ss2(0.46, 0.74, u), wb = ss2(0.44, 0.56, u), wr = ss2(0.7, 0.97, u);
+        this.rotM(B.spine_5, X, hd * 0.55);
+        this.rotM(B.spine_6, X, hd * 0.42);
+        this.rotM(B.head, X, hd * 0.3 + Math.sin(t * 2.3) * 0.05 * sn * (1 - ak));
+        for (const sd of ["_l", "_r"]) {
+          const k = ak * (sd === "_l" ? 1 : ss2(0, 0.7, ak));
+          this.rotM(B["front_leg_upper" + sd], X, -0.22 * k);
+          this.rotM(B["front_leg_lower" + sd], X, 2.55 * k);
+          this.rotM(B["front_leg_ankle" + sd], X, 0.55 * k);
+          this.rotM(B["front_leg_foot" + sd], X, 0.35 * k);
+        }
+        for (let i = 0; i < n; i++) {
+          if (G[i] !== 0 && G[i] !== 3 && wb > 0) bs[i].quaternion.slerp(this.samp(c, ph, i, A), wb);
+        }
+        this.lieHip(c, ph, wb);
+        const pc = -(this.lieP || 0) * (1 - ss2(0.5, 0.7, u));
+        for (const sd of ["_l", "_r"]) this.rotM(B["back_leg_pelvis" + sd], X, pc);
+        if (wr > 0) {
+          for (let i = 0; i < n; i++) bs[i].quaternion.slerp(rest2(i, A), wr);
+          this.lieHip(sl, sp, wr);
+          lift(wr);
+        }
+      }
+      const g = this.group;
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, 0, 0);
+      g.updateMatrixWorld(true);
+      const L2 = this._lc || (this._lc = [["front_leg_lower", "front_leg_ankle", "front_leg_foot", "front_leg_leaf"], ["back_leg_lower", "back_leg_ankle", "back_leg_foot", "back_leg_toe", "back_leg_leaf"]].map((a) => a.flatMap((m) => [B[m + "_l"], B[m + "_r"]]).filter((i) => i !== void 0)));
+      let fy = 1e9, fz = 0, hy = 1e9, hz = 0;
+      for (const i of L2[0]) {
+        const e = bs[i].matrixWorld.elements;
+        if (e[13] < fy) {
+          fy = e[13];
+          fz = e[14];
+        }
+      }
+      for (const i of L2[1]) {
+        const e = bs[i].matrixWorld.elements;
+        if (e[13] < hy) {
+          hy = e[13];
+          hz = e[14];
+        }
+      }
+      const th = fz - hz > 0.3 ? clamp2(Math.atan2(fy - hy, fz - hz), -0.45, 0.45) : 0, cs = Math.cos(th), si = Math.sin(th);
+      let lo = 1e9;
+      for (const i of [...L2[0], ...L2[1]]) {
+        const e = bs[i].matrixWorld.elements;
+        lo = Math.min(lo, e[13] * cs - e[14] * si);
+      }
+      this.lieLo = lo;
+      this.lieP = th * w;
+      this.lieY = (-lo + this.FOOT) * w;
+    }
+    lieHip(c, ph, k) {
+      const f = Math.min(0.9999, Math.max(0, ph)) * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), j = f - a, P = c.pos, hp = this._lh || (this._lh = V7());
+      hp.set(lerp2(P[a * 3], P[a * 3 + 3], j), lerp2(P[a * 3 + 1], P[a * 3 + 4], j), lerp2(P[a * 3 + 2], P[a * 3 + 5], j));
+      this.bones[this.B.hips].position.lerp(hp, k);
+    }
     rotM(i, ax, an) {
       if (Math.abs(an) < 1e-5) return;
       const q = this._q1 || (this._q1 = new T10.Quaternion()), p = this._q2 || (this._q2 = new T10.Quaternion()), d = this._q3 || (this._q3 = new T10.Quaternion());
@@ -3826,6 +3923,8 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       }
       while (Ls.length > 1 && Ls[Ls.length - 1].w >= 1) Ls.shift();
       bs[B.hips].position.copy(hp);
+      if (this.lie > 0) this.liePose(t);
+      else this.lieP = this.lieY = 0;
       const O = this.off;
       let ly = 0, lp = 0;
       if (this.look) {
@@ -3882,6 +3981,11 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       this.rotM(B.ear_1_r, Y, (e2 * 0.28 + ps * 0.25) * (1 - this.lookW * 0.5));
       this.rotM(B.ear_1_l, X, -O.ear + fl * -0.25 + e2 * 0.06);
       this.rotM(B.ear_1_r, X, -O.ear + fl * -0.25 + e1 * 0.06);
+      if (this.flick > 0.01) {
+        this.flick = Math.max(0, this.flick - dt * 2.2);
+        const f = Math.sin(this.flick * 19) * this.flick * 0.55;
+        this.rotM(this.flickL ? B.ear_1_l : B.ear_1_r, Y, f);
+      }
       const ck = this.ck = lerp2(this.ck || 0, this.clip.c === "eating" ? 1 : 0, 1 - Math.exp(-dt * 3)), chew = Math.max(0, Math.sin(t * 7.5)) * 0.1 * ck;
       bs[B.mouth].quaternion.copy(this.jawQ);
       this.rotM(B.mouth, X, jaw + chew);
@@ -3894,9 +3998,9 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
       const lf = ss2(1, 7, Math.max(sp2, this.air.length()));
       this.rotM(B.tail_1, X, this.tail + lerp2(-0.5, 0.16, lf));
       this.rotM(B.tail_2, X, lerp2(0.1, 0.12, lf));
-      this.group.position.set(this.p.x, this.p.y + this.lift, this.p.z);
+      this.group.position.set(this.p.x, this.p.y + this.lift + (this.lieY || 0), this.p.z);
       this.group.rotation.set(0, this.yaw, 0, "YXZ");
-      if (this.pitch) this.group.rotation.x = this.pitch;
+      if (this.pitch || this.lieP) this.group.rotation.x = (this.pitch || 0) + (this.lieP || 0);
       if (this.bank) this.group.rotation.z = this.bank;
       this.group.updateMatrixWorld(true);
       this.skel.update();
@@ -3928,7 +4032,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         so.set(0, 0, 0);
         this.writeHair();
       }
-      for (const [k, f] of [[0, "front_leg_leaf_l"], [1, "front_leg_leaf_r"], [2, "back_leg_leaf_l"], [3, "back_leg_leaf_r"]]) {
+      if (!(this.lie > 0)) for (const [k, f] of [[0, "front_leg_leaf_l"], [1, "front_leg_leaf_r"], [2, "back_leg_leaf_l"], [3, "back_leg_leaf_r"]]) {
         const y = bs[B[f]].matrixWorld.elements[13] - this.p.y - this.lift;
         const was = this.steps[k];
         if (was && was.up && y < 0.075) {
@@ -3938,6 +4042,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         else if (y > 0.13) was.up = true;
       }
       U.uHorse.value.set(this.p.x, this.p.z, this.yaw, this.lift > 0.5 ? 0 : 1);
+      U.uLie.value = ss2(0.35, 0.9, this.lie || 0);
       if (this.pts.visible) {
         this.cu.uBT.value = this.skel.boneTexture;
         const M = this.cu.uCon.value, v = this._v || (this._v = V7()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position;
@@ -5410,6 +5515,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           this.close = d;
         }
       }
+      this.wantV = v;
       if (this.resting > 0) v = 0;
       this.hx = hx;
       this.hz = hz;
@@ -7691,6 +7797,119 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
 
+  // src/rest.js
+  var rest = {
+    restInit() {
+      this.quiet = 0;
+      this.lying = null;
+      this.lt = {};
+    },
+    // movement input or Wisdom: the quiet starts again, and a lying horse gets up
+    poke() {
+      this.quiet = 0;
+      if (this.lying && this.lying !== "up") this.rise();
+    },
+    restTick(dt) {
+      const { H: H2, L: L2 } = this;
+      if (this.state !== "on" || this.film || this.bfly) {
+        this.quiet = 0;
+        return;
+      }
+      this.quiet += dt;
+      const still = H2.sp < 0.08 && !L2.mv && !L2.wet && !(L2.rim > 0.1) && !(L2.on && L2.wantV > 0.05) && !H2.lift;
+      if (!this.lying && still && this.quiet > 30) this.lieDown();
+      if (!this.lying) return;
+      L2.resting = Math.max(L2.resting || 0, 0.15);
+      H2.yaw = this.lieYaw;
+      if (this.lying !== "up" && L2.on && L2.wantV > 0.3) this.rise();
+      if (this.lying === "down" && H2.lie >= 1) this.lying = "lying";
+      if (this.lying === "lying") H2.droop = Math.max(0, Math.min(1, (H2.droop || 0) + (H2.lookW > 0.1 ? -dt * 0.9 : dt / 28)));
+    },
+    lieDown() {
+      const { H: H2, L: L2, S: S2 } = this, tok = this.lt = {};
+      this.lying = "down";
+      this.tok = {};
+      if (L2.mv) {
+        L2.mv.r(false);
+        L2.mv = null;
+      }
+      L2.setGait("idle", 0.8);
+      H2.look = null;
+      H2.lookW = 0;
+      this.lieYaw = H2.yaw;
+      H2.lieUp = false;
+      H2.droop = 0;
+      this.snd.breath(0.25);
+      const u0 = H2.lie;
+      S2.tween(5.2 * (1 - u0), (k) => {
+        if (this.lt === tok) H2.lie = u0 + (1 - u0) * k;
+      }).then(() => {
+        if (this.lt === tok) {
+          H2.lie = 1;
+          this.drowse(tok);
+        }
+      });
+    },
+    // dozing: a slow breath, an ear now and then, sometimes a look round, and the head goes down a little further
+    async drowse(tok) {
+      const { H: H2, S: S2 } = this, ok = () => this.lt === tok;
+      while (ok()) {
+        await S2.wait(4 + rnd() * 7);
+        if (!ok()) return;
+        if (rnd() < 0.4) {
+          const c = S2.cam.position;
+          H2.look = rnd() < 0.35 ? V8(c.x, c.y, c.z) : V8(H2.p.x + rnd() * 24 - 12, H2.p.y + 0.6 + rnd() * 2, H2.p.z + rnd() * 24 - 12);
+          await S2.tween(1.5, (k) => {
+            if (ok()) H2.lookW = k * 0.6;
+          });
+          await S2.wait(1.6 + rnd() * 2.4);
+          if (!ok()) return;
+          await S2.tween(1.8, (k) => {
+            if (ok()) H2.lookW = 0.6 * (1 - k);
+          });
+          if (ok()) H2.look = null;
+        } else {
+          H2.flick = 1;
+          H2.flickL = rnd() < 0.5;
+          if (rnd() < 0.3) {
+            await S2.wait(0.5);
+            if (ok()) {
+              H2.flick = 1;
+              H2.flickL = !H2.flickL;
+            }
+          }
+        }
+      }
+    },
+    // up again, front legs first, in under three seconds. Resolves when it stands.
+    rise() {
+      const { H: H2, L: L2, S: S2 } = this;
+      if (!this.lying) return Promise.resolve();
+      if (this.lying === "up") return this.up;
+      const tok = this.lt = {}, was = this.lying, u0 = H2.lie;
+      this.lying = "up";
+      H2.droop = 0;
+      H2.lookW *= 0.5;
+      H2.look = null;
+      if (was === "lying" || u0 > 0.97) H2.lieUp = true;
+      const d = H2.lieUp ? 2.2 * u0 : Math.max(0.5, 2 * u0);
+      return this.up = S2.tween(d, (k) => {
+        if (this.lt === tok) H2.lie = u0 * (1 - k);
+      }).then(() => {
+        if (this.lt !== tok) return;
+        H2.lie = 0;
+        H2.lieUp = false;
+        this.lying = null;
+        this.quiet = 0;
+        L2.resting = 0.1;
+        if (this.mode === "free" && this.state === "on") {
+          const t2 = this.tok = {};
+          S2.wait(1.2).then(() => this.tok === t2 && this.mode === "free" && this.graze(t2));
+        }
+      });
+    }
+  };
+
   // src/quotefx.js
   var R5 = Math.random;
   function quoteStars(calm2) {
@@ -7883,6 +8102,14 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     // ---- wisdom
     async wisdom(force) {
       if (this.state !== "on") return;
+      this.quiet = 0;
+      if (this.lying) {
+        if (this.rising) return;
+        this.rising = 1;
+        await this.rise();
+        this.rising = 0;
+        if (this.state !== "on") return;
+      }
       this.state = "vision";
       document.body.dataset.s = "vision";
       this.say("");
@@ -7987,6 +8214,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       L.camera(dt);
       this.tick && this.tick(dt);
       if (L.resting > 0) L.resting -= dt;
+      this.restTick(dt);
       const w = S.wisp, lead = this.mode === "lead" && this.state === "on";
       let show = false;
       if (lead && !(L.kd && !L.moved)) {
@@ -8061,7 +8289,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (this.moodAt === void 0) this.moodAt = this.moodTo;
     }
   };
-  Object.assign(Director.prototype, visions, play);
+  Object.assign(Director.prototype, visions, play, rest);
   var FILMS = { gallop: 0, constellation: 1, moon: 0, aurora: 1, eye: 0, mirror: 1, eclipse: 1, giant: 1, year: 0, bloom: 1, shower: 1 };
   var ray = new T14.Raycaster();
   var box2 = new T14.Box3(new T14.Vector3(-0.55, -0.1, -1.45), new T14.Vector3(0.55, 2.25, 1.7));
@@ -8100,6 +8328,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     app.clouds = new FallClouds(S.scene);
     window.__bfly = new Butterfly(S.scene);
     app.bfInit();
+    app.restInit();
     app.dark = new DarkHorse(S.scene, H, S.isles.dark, LK[2], { force: window.__DEV ? window.__dark : void 0 });
     if (window.__DEV) app.secret = { butterfly: () => app.bfSpawn(true), fly: () => app.fly(), leap: () => app.leap(), dark: (v = true) => {
       app.dark.here = v;
@@ -8249,6 +8478,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       c.style.cursor = app.mode === "lead" && on() ? "none" : "";
       if (!d || !on()) return;
       const tap = d.far < 9 && performance.now() - d.t < 450;
+      if (tap) app.poke();
       if (tap && !d.horse && e.pointerType === "mouse" && !keysHeld()) {
         L.kd = false;
         L.moved = true;
@@ -8322,6 +8552,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
         if (k !== "run") {
           e.preventDefault();
+          app.poke();
           if (app.qup && performance.now() - app.qup > 1200) app.hush();
           L.km = 0;
           if (app.mode !== "lead") {

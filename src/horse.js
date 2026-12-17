@@ -27,7 +27,7 @@ export class Horse {
     this.group = new T.Group(); this.group.scale.setScalar(SC); this.mesh.add(this.bones[0]); this.group.add(this.mesh); this.mesh.bind(this.skel, new T.Matrix4()); scene.add(this.group);
     this.hair(quality); this.eyes(); this.constellation();
     // --- state
-    this.p = V(); this.yaw = 0; this.layers = [{ c: 'idle', ph: 0, w: 1, rate: 1 }]; this.look = null; this.lookW = 0; this.off = { neck: 0, neckYaw: 0, head: 0, headYaw: 0, roll: 0, jaw: 0, ear: 0, lids: 0 }; this.lk = { y: 0, p: 0 }; this.poise = 0; this.gest = []; this.blink = 2; this.lift = 0; this.air = V(); this.speed = 0; this.steps = []; this.tail = 0; this.so = V();
+    this.FOOT = .013; this.lie = 0; this.p = V(); this.yaw = 0; this.layers = [{ c: 'idle', ph: 0, w: 1, rate: 1 }]; this.look = null; this.lookW = 0; this.off = { neck: 0, neckYaw: 0, head: 0, headYaw: 0, roll: 0, jaw: 0, ear: 0, lids: 0 }; this.lk = { y: 0, p: 0 }; this.poise = 0; this.gest = []; this.blink = 2; this.lift = 0; this.air = V(); this.speed = 0; this.steps = []; this.tail = 0; this.so = V();
     this.update(1 / 60, 0, null); for (let i = 0; i < 150; i++) this.simHair(1 / 60, 0, null); this.writeHair();
   }
   // ---- veins and small folds, drawn once as a slope map over the side of the horse. Left half: head, right half: body
@@ -219,6 +219,33 @@ export class Horse {
   play(c, fade = .6, rate = 1, ph = null) { const L = this.layers[this.layers.length - 1]; if (L.c === c && ph === null) { L.rate = rate; return } this.layers.push({ c, ph: ph ?? 0, w: 0, rate, fade }); if (this.layers.length > 4) this.layers.shift() }
   get clip() { return this.layers[this.layers.length - 1] }
   gesture(kind, n = 2, dur = 1.1) { return new Promise(r => this.gest.push({ kind, n, dur, t: 0, r })) }
+  // a pose from a clip at a phase, for one bone
+  samp(c, ph, i, Q) { const n = this.bones.length, f = Math.min(.9999, Math.max(0, ph)) * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a, o = (a * n + i) * 4, D = this._qd || (this._qd = new T.Quaternion()); Q.set(c.Q[o], c.Q[o + 1], c.Q[o + 2], c.Q[o + 3]).normalize(); D.set(c.Q[o + n * 4], c.Q[o + n * 4 + 1], c.Q[o + n * 4 + 2], c.Q[o + n * 4 + 3]).normalize(); return Q.slerp(D, k) }
+  // lying down and getting up. this.lie: 0 standing, 1 lying. Getting up plays Mesh2Motion's lay-to-idle as it is (front legs first).
+  // Lying down runs the same clip backwards, but each part keeps its own time: a sniff at the grass, the front legs fold,
+  // then the hindquarters come down and it settles on its chest. The body is tipped so the knees and hooves stay on the ground.
+  liePose(t) {
+    const B = this.B, bs = this.bones, n = bs.length, c = this.clips['lay-to-idle'], u = this.lie, A = this._la || (this._la = new T.Quaternion()), C = this._lb || (this._lb = new T.Quaternion());
+    const G = this._lg || (this._lg = bs.map(b => { const m = b.name; return /^front_/.test(m) ? 0 : /^(back_leg|tail)/.test(m) ? 1 : /^(spine_5|spine_6|head|ear|nose|mouth)/.test(m) ? 3 : 2 }));
+    const X = this._X || (this._X = new T.Vector3(1, 0, 0)), w = ss(0, .07, u), sl = this.clips.sleep, dr = this.droop || 0, sp = (t / sl.d) % 1;
+    // the resting pose: Mesh2Motion's sleep (on the chest, legs folded), the head held up at first and drooping as it dozes
+    const rest = (i, Q) => this.samp(sl, sp, i, Q), lift = k => { const a = (1 - dr) * k; this.rotM(B.spine_5, X, -.72 * a); this.rotM(B.spine_6, X, -.48 * a); this.rotM(B.head, X, .22 * a) };
+    if (this.lieUp) { // getting up: from rest into the clip's own rise, front legs first
+      const r = ss(.84, 1, u), ph = .3 + .7 * ss(0, .86, 1 - u); for (let i = 0; i < n; i++) { this.samp(c, ph, i, A); if (r > 0) A.slerp(rest(i, this._lr || (this._lr = new T.Quaternion())), r); bs[i].quaternion.slerp(A, w) } this.lieHip(c, ph, w); if (r > 0) { this.lieHip(sl, sp, r * w); lift(r) } }
+    else { // lying down: a sniff at the grass, the front legs fold to kneel, the hindquarters come down (the clip's own, run back), and it settles on its chest
+      const sn = ss(0, .14, u), ak = ss(.16, .46, u), hd = sn * (1 - .7 * ak) * (1 - ss(.6, .9, u)), ph = 1 - .38 * ss(.46, .74, u), wb = ss(.44, .56, u), wr = ss(.7, .97, u);
+      this.rotM(B.spine_5, X, hd * .55); this.rotM(B.spine_6, X, hd * .42); this.rotM(B.head, X, hd * .30 + Math.sin(t * 2.3) * .05 * sn * (1 - ak));
+      for (const sd of ['_l', '_r']) { const k = ak * (sd === '_l' ? 1 : ss(0, .7, ak)); this.rotM(B['front_leg_upper' + sd], X, -.22 * k); this.rotM(B['front_leg_lower' + sd], X, 2.55 * k); this.rotM(B['front_leg_ankle' + sd], X, .55 * k); this.rotM(B['front_leg_foot' + sd], X, .35 * k) }
+      for (let i = 0; i < n; i++) { if (G[i] !== 0 && G[i] !== 3 && wb > 0) bs[i].quaternion.slerp(this.samp(c, ph, i, A), wb) } this.lieHip(c, ph, wb);
+      const pc = -(this.lieP || 0) * (1 - ss(.5, .7, u)); for (const sd of ['_l', '_r']) this.rotM(B['back_leg_pelvis' + sd], X, pc);
+      if (wr > 0) { for (let i = 0; i < n; i++) bs[i].quaternion.slerp(rest(i, A), wr); this.lieHip(sl, sp, wr); lift(wr) } }
+    // keep it on the ground: tip the body until the lowest front and hind points touch, then set it down
+    const g = this.group; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+    const L = this._lc || (this._lc = [['front_leg_lower', 'front_leg_ankle', 'front_leg_foot', 'front_leg_leaf'], ['back_leg_lower', 'back_leg_ankle', 'back_leg_foot', 'back_leg_toe', 'back_leg_leaf']].map(a => a.flatMap(m => [B[m + '_l'], B[m + '_r']]).filter(i => i !== undefined)));
+    let fy = 1e9, fz = 0, hy = 1e9, hz = 0; for (const i of L[0]) { const e = bs[i].matrixWorld.elements; if (e[13] < fy) { fy = e[13]; fz = e[14] } } for (const i of L[1]) { const e = bs[i].matrixWorld.elements; if (e[13] < hy) { hy = e[13]; hz = e[14] } }
+    const th = fz - hz > .3 ? clamp(Math.atan2(fy - hy, fz - hz), -.45, .45) : 0, cs = Math.cos(th), si = Math.sin(th); let lo = 1e9; for (const i of [...L[0], ...L[1]]) { const e = bs[i].matrixWorld.elements; lo = Math.min(lo, e[13] * cs - e[14] * si) }
+    this.lieLo = lo; this.lieP = th * w; this.lieY = (-lo + this.FOOT) * w }
+  lieHip(c, ph, k) { const f = Math.min(.9999, Math.max(0, ph)) * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), j = f - a, P = c.pos, hp = this._lh || (this._lh = V()); hp.set(lerp(P[a * 3], P[a * 3 + 3], j), lerp(P[a * 3 + 1], P[a * 3 + 4], j), lerp(P[a * 3 + 2], P[a * 3 + 5], j)); this.bones[this.B.hips].position.lerp(hp, k) }
   rotM(i, ax, an) { // rotate bone i about a model-space axis
     if (Math.abs(an) < 1e-5) return; const q = this._q1 || (this._q1 = new T.Quaternion()), p = this._q2 || (this._q2 = new T.Quaternion()), d = this._q3 || (this._q3 = new T.Quaternion()); p.identity(); for (let j = this.par[i]; j >= 0; j = this.par[j]) p.premultiply(this.bones[j].quaternion); d.setFromAxisAngle(ax, an); q.copy(p).invert().multiply(d).multiply(p); this.bones[i].quaternion.premultiply(q) }
   update(dt, t, wind) {
@@ -227,7 +254,7 @@ export class Horse {
     let first = true; const Ls = this.layers; for (let li = 0; li < Ls.length; li++) { const L = Ls[li], c = this.clips[L.c]; if (li === Ls.length - 1 && L.w < 1) L.w = Math.min(1, L.w + dt / (L.fade || .5)); if (L.once) L.ph = Math.min(.9999, L.ph + dt / c.d * L.rate); else L.ph = (L.ph + dt / c.d * L.rate) % 1; const w = first ? 1 : ss(0, 1, L.w); const f = L.ph * (c.n - 1), a = Math.min(c.n - 2, Math.floor(f)), k = f - a;
       for (let i = 0; i < n; i++) { const o = (a * n + i) * 4; A.set(c.Q[o], c.Q[o + 1], c.Q[o + 2], c.Q[o + 3]); C.set(c.Q[o + n * 4], c.Q[o + n * 4 + 1], c.Q[o + n * 4 + 2], c.Q[o + n * 4 + 3]); A.normalize(); C.normalize(); A.slerp(C, k); if (first) bs[i].quaternion.copy(A); else bs[i].quaternion.slerp(A, w) }
       hq.set(lerp(c.pos[a * 3], c.pos[a * 3 + 3], k), lerp(c.pos[a * 3 + 1], c.pos[a * 3 + 4], k), lerp(c.pos[a * 3 + 2], c.pos[a * 3 + 5], k)); if (first) hp.copy(hq); else hp.lerp(hq, w); first = false }
-    while (Ls.length > 1 && Ls[Ls.length - 1].w >= 1) Ls.shift(); bs[B.hips].position.copy(hp);
+    while (Ls.length > 1 && Ls[Ls.length - 1].w >= 1) Ls.shift(); bs[B.hips].position.copy(hp); if (this.lie > 0) this.liePose(t); else this.lieP = this.lieY = 0;
     // look at
     const O = this.off; let ly = 0, lp = 0; if (this.look) { const dx = this.look.x - this.p.x, dz = this.look.z - this.p.z, dy = this.look.y - (this.p.y + 1.85 * SC); let a = Math.atan2(dx, dz) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); ly = clamp(a, -1.25, 1.25); lp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -.5, .5) } const kL = 1 - Math.exp(-dt * 2.6); this.lk.y += (ly * this.lookW - this.lk.y) * kL; this.lk.p += (lp * this.lookW - this.lk.p) * kL;
     // gestures: nod, shake, bow, toss
@@ -236,11 +263,11 @@ export class Horse {
     const nk = O.neck + gn - ps * .20 + br * .006 - this.lk.p * .35, hd = O.head + gh + ps * .30 - this.lk.p * .5 + Math.sin(t * .7) * .012, yw = this.lk.y + O.neckYaw;
     this.rotM(B.spine_5, X, nk * .6); this.rotM(B.spine_6, X, nk * .4); this.rotM(B.head, X, hd); this.rotM(B.spine_5, Y, yw * .36 + gy * .2); this.rotM(B.spine_6, Y, yw * .30 + gy * .35); this.rotM(B.head, Y, yw * .28 + gy + O.headYaw); this.rotM(B.head, Z, gr + O.roll + yw * -.06);
     // ears listen on their own
-    const e1 = Math.sin(t * .83) * .5 + Math.sin(t * 2.1 + 1) * .3, e2 = Math.sin(t * .71 + 2) * .5 + Math.sin(t * 1.9) * .3, fl = wind ? wind.at(this.p.x, this.p.z) : 0; this.rotM(B.ear_1_l, Y, (e1 * .28 - ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_r, Y, (e2 * .28 + ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_l, X, -O.ear + fl * -.25 + e2 * .06); this.rotM(B.ear_1_r, X, -O.ear + fl * -.25 + e1 * .06);
+    const e1 = Math.sin(t * .83) * .5 + Math.sin(t * 2.1 + 1) * .3, e2 = Math.sin(t * .71 + 2) * .5 + Math.sin(t * 1.9) * .3, fl = wind ? wind.at(this.p.x, this.p.z) : 0; this.rotM(B.ear_1_l, Y, (e1 * .28 - ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_r, Y, (e2 * .28 + ps * .25) * (1 - this.lookW * .5)); this.rotM(B.ear_1_l, X, -O.ear + fl * -.25 + e2 * .06); this.rotM(B.ear_1_r, X, -O.ear + fl * -.25 + e1 * .06); if (this.flick > .01) { this.flick = Math.max(0, this.flick - dt * 2.2); const f = Math.sin(this.flick * 19) * this.flick * .55; this.rotM(this.flickL ? B.ear_1_l : B.ear_1_r, Y, f) }
     const ck = this.ck = lerp(this.ck || 0, this.clip.c === 'eating' ? 1 : 0, 1 - Math.exp(-dt * 3)), chew = Math.max(0, Math.sin(t * 7.5)) * .10 * ck; bs[B.mouth].quaternion.copy(this.jawQ); this.rotM(B.mouth, X, jaw + chew);
     const sw = Math.sin(t * 1.25) * .10 + Math.sin(t * .47 + 1) * .12 + Math.sin(t * 3.4) * .22 * ss(.55, .95, Math.sin(t * .31 + 2)); this.rotM(B.tail_1, Z, sw * .6); this.rotM(B.tail_2, Z, sw); const mv = Math.hypot(this.p.x - (this._px ?? this.p.x), this.p.z - (this._pz ?? this.p.z)), sp2 = this._sv = mv > .8 ? 0 : lerp(this._sv || 0, clamp(mv / Math.max(dt, 1e-4), 0, 12), 1 - Math.exp(-dt * 4)); this._px = this.p.x; this._pz = this.p.z; const lf = ss(1.0, 7, Math.max(sp2, this.air.length())); this.rotM(B.tail_1, X, this.tail + lerp(-.50, .16, lf)); this.rotM(B.tail_2, X, lerp(.10, .12, lf));
     // place
-    this.group.position.set(this.p.x, this.p.y + this.lift, this.p.z); this.group.rotation.set(0, this.yaw, 0, 'YXZ'); if (this.pitch) this.group.rotation.x = this.pitch; if (this.bank) this.group.rotation.z = this.bank; this.group.updateMatrixWorld(true); this.skel.update();
+    this.group.position.set(this.p.x, this.p.y + this.lift + (this.lieY || 0), this.p.z); this.group.rotation.set(0, this.yaw, 0, 'YXZ'); if (this.pitch || this.lieP) this.group.rotation.x = (this.pitch || 0) + (this.lieP || 0); if (this.bank) this.group.rotation.z = this.bank; this.group.updateMatrixWorld(true); this.skel.update();
     if (!this.sm) this.sm = bs.map(() => new T.Matrix4()); for (let i = 0; i < n; i++) this.sm[i].multiplyMatrices(bs[i].matrixWorld, this.ibm[i]);
     // blink
     this.blink -= dt; let bl = 0; if (this.blink < .22) bl = Math.sin(clamp(this.blink / .22, 0, 1) * Math.PI); if (this.blink < 0) this.blink = 2.4 + rnd() * 4.5; lids = Math.max(lids, bl);
@@ -249,8 +276,8 @@ export class Horse {
     // hair
     let ht = Math.min(dt, .05); if (ht > 0) { const st = Math.max(1, Math.round(ht * 90)), so = this.so, l = this._lp || (this._lp = this.p.clone()), dx = this.p.x - l.x, dy = this.p.y - l.y, dz = this.p.z - l.z, j = dx * dx + dz * dz < .6; for (let i = 0; i < st; i++) { const f = j ? (i + 1) / st - 1 : 0; so.set(dx * f, dy * f, dz * f); this.simHair(ht / st, t, wind) } l.copy(this.p); so.set(0, 0, 0); this.writeHair() }
     // footfalls, for sound
-    for (const [k, f] of [[0, 'front_leg_leaf_l'], [1, 'front_leg_leaf_r'], [2, 'back_leg_leaf_l'], [3, 'back_leg_leaf_r']]) { const y = bs[B[f]].matrixWorld.elements[13] - this.p.y - this.lift; const was = this.steps[k]; if (was && was.up && y < .075) { was.up = false; this.onStep && this.onStep(k) } else if (!was) this.steps[k] = { up: false }; else if (y > .13) was.up = true }
-    U.uHorse.value.set(this.p.x, this.p.z, this.yaw, this.lift > .5 ? 0 : 1);
+    if (!(this.lie > 0)) for (const [k, f] of [[0, 'front_leg_leaf_l'], [1, 'front_leg_leaf_r'], [2, 'back_leg_leaf_l'], [3, 'back_leg_leaf_r']]) { const y = bs[B[f]].matrixWorld.elements[13] - this.p.y - this.lift; const was = this.steps[k]; if (was && was.up && y < .075) { was.up = false; this.onStep && this.onStep(k) } else if (!was) this.steps[k] = { up: false }; else if (y > .13) was.up = true }
+    U.uHorse.value.set(this.p.x, this.p.z, this.yaw, this.lift > .5 ? 0 : 1); U.uLie.value = ss(.35, .9, this.lie || 0);
     if (this.pts.visible) { this.cu.uBT.value = this.skel.boneTexture; const M = this.cu.uCon.value, v = this._v || (this._v = V()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position; M.copy(this.conM).multiply(this._gi ? this._gi.copy(this.group.matrixWorld).invert() : (this._gi = this.group.matrixWorld.clone().invert())); this.cj.forEach((b, i) => { v.setFromMatrixPosition(b.matrixWorld).applyMatrix4(M); jp.setXYZ(i, v.x, v.y, v.z) }); this.ce.forEach(([a, b], i) => { lp2.setXYZ(i * 2, jp.getX(a), jp.getY(a), jp.getZ(a)); lp2.setXYZ(i * 2 + 1, jp.getX(b), jp.getY(b), jp.getZ(b)) }); jp.needsUpdate = lp2.needsUpdate = true }
   }
   headPos(v) { return v.setFromMatrixPosition(this.bones[this.B.head].matrixWorld) }

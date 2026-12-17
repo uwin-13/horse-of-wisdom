@@ -9,7 +9,7 @@ export const U = { // uniforms shared by everything outdoors
   uFog: { value: C('#1c3350') }, uFogW: { value: C('#6d5670') },
   uMoonDir: { value: new T.Vector3(-0.355, 0.262, -0.90).normalize() }, uMoonI: { value: 1 },
   uMoonR: { value: 0.034 }, uSky: { value: new T.Matrix3() }, uNeb: { value: 0 }, uAur: { value: 0 }, uSpace: { value: 0 },
-  uHorse: { value: new T.Vector4(0, 0, 0, 1) }, uRing: { value: new T.Vector4(0, 0, 0, 0) },
+  uHorse: { value: new T.Vector4(0, 0, 0, 1) }, uLie: { value: 0 }, uRing: { value: new T.Vector4(0, 0, 0, 0) },
   uSink: { value: 0 }, uPlQ: { value: 1 }, uLow: { value: 0 }, uBloom: { value: 0 }, uTint: { value: new T.Vector4(1, 1, 1, 0) }, uSnow: { value: 0 }, uWisp: { value: new T.Vector4(0, -99, 0, 0) },
   uEclipse: { value: 0 }, uGiant: { value: 0 }, uGiantDir: { value: new T.Vector3(0, .2, -1).normalize() }, uTrail: { value: 0 }, uMood: { value: 0 }, uSM: { value: null }, uSMat: { value: new T.Matrix4() }, uSMon: { value: 0 }, uPx: { value: 1 }, uMW: { value: null }, uNB: { value: null },
 };

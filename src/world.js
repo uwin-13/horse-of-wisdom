@@ -40,8 +40,8 @@ export function grass(scene, q) {
     const o = new Float32Array(n * 2), r = new Float32Array(n * 4); for (let i = 0; i < n; i++) { o[i * 2] = rnd() * 2 * l.R; o[i * 2 + 1] = rnd() * 2 * l.R; r.set([rnd(), rnd() * 6.283, rnd(), rnd()], i * 4); }
     g.setAttribute('o', new T.InstancedBufferAttribute(o, 2)); g.setAttribute('r', new T.InstancedBufferAttribute(r, 4)); g.instanceCount = n;
     const uC = { value: new T.Vector2() }, far = l.S === 2;
-    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...pick(...AIRU, ...SHU, 'uHorse', 'uRing'), uC }, defines: { RR: l.R.toFixed(2), WIDE: (l.w / Math.sqrt(Math.max(q, .4))).toFixed(5), TALL: l.h.toFixed(3), ...(far ? { FAR: 1 } : {}) },
-      vertexShader: `attribute vec2 o;attribute vec4 r;uniform vec2 uC;uniform vec4 uHorse,uRing;varying vec3 vC;varying float vK,vTip;${NOISE}${WORLD}${AIR}${SHADOW}${GRASS}${GROW}
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...pick(...AIRU, ...SHU, 'uHorse', 'uRing', 'uLie'), uC }, defines: { RR: l.R.toFixed(2), WIDE: (l.w / Math.sqrt(Math.max(q, .4))).toFixed(5), TALL: l.h.toFixed(3), ...(far ? { FAR: 1 } : {}) },
+      vertexShader: `attribute vec2 o;attribute vec4 r;uniform vec2 uC;uniform vec4 uHorse,uRing;uniform float uLie;varying vec3 vC;varying float vK,vTip;${NOISE}${WORLD}${AIR}${SHADOW}${GRASS}${GROW}
       void main(){float t=position.y;vec2 p=uC+mod(o-uC,2.*RR)-RR;vec2 dc=abs(p-uC)/RR;float edge=1.-smoothstep(.78,.98,max(dc.x,dc.y));
         float gr=grow(p);vK=gone(p);if(gr*edge<.03||vK>.6){gl_Position=vec4(2.,2.,2.,1.);vC=vec3(0.);vTip=0.;return;}
         float clump=vn(p*.9+3.),patchy=vn(p*.22+9.),tallp=smoothstep(.52,.80,vn(p*.06+21.));
@@ -51,7 +51,7 @@ export function grass(scene, q) {
         float br=vn(p*.32+vec2(-uT*.55,uT*.18));float fl=sin(uT*(3.2+r.z*2.5)+r.y+dot(p,WD)*1.9);
         vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);
         #ifndef FAR
-        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*uHorse.w;
+        vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float al=clamp(dot(q,hd),-.75-.55*uLie,.85+.75*uLie);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62+.55*uLie,.1,wl)*(.8+1.6*uLie)*uHorse.w;
         #endif
         float rd=distance(p,uRing.xy)-uRing.z;float rg=exp(-rd*rd*1.6)*uRing.w;b+=normalize(p-uRing.xy+1e-4)*rg*1.1;
         float bl=min(dot(b,b),.86);float gy=height(p);vec3 wp=vec3(p.x,gy-.02,p.y);wp.xz+=b*t*t*H;wp.y+=H*t*sqrt(1.-bl*t*t);
@@ -86,7 +86,7 @@ export function hills(scene) {
       for (let j = 0; j <= NR; j++) { const jj = j / NR, u = jj < .84 ? jj / .84 * l.pk * 1.06 : l.pk * 1.06 + (jj - .84) / .16 * (1 - l.pk * 1.06), r = R0 + (R1 - R0) * u, x = sx * r, z = cz * r; const env = u < l.pk ? Math.pow(u / l.pk, 1.15) : Math.pow(1 - (u - l.pk) / (1 - l.pk), .8); const md = U.uMoonDir.value, mh = Math.hypot(md.x, md.z) || 1, nm = Math.max(0, (sx * md.x + cz * md.z) / mh), e = env * env * (3 - 2 * env) * (1 - .46 * Math.pow(nm, 9)); /* lower under the moon */ const y = -22 + H * e * (.18 + .95 * smooth(.18, .86, mass)) * (.34 + .92 * ridge(x, z)) + (ridge(x * 2.3 + 90, z * 2.3) - .35) * (li ? 13 : 5.5) * Math.min(1, u * 4); v.set([x, j === 0 ? -60 : y, z], (i * (NR + 1) + j) * 3); if (i < NA && j < NR) { const k = i * (NR + 1) + j; ix.push(k, k + 1, k + NR + 1, k + 1, k + NR + 2, k + NR + 1) } } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const nn = g.attributes.normal; for (let j = 0; j <= NR; j++) { const b = NA * (NR + 1) + j; const m = V3(nn.getX(j) + nn.getX(b), nn.getY(j) + nn.getY(b), nn.getZ(j) + nn.getZ(b)).normalize(); nn.setXYZ(j, m.x, m.y, m.z); nn.setXYZ(b, m.x, m.y, m.z) } if (nn.getY(NR * 4 + 9) < 0) for (let q = 0; q < nn.count; q++) nn.setXYZ(q, -nn.getX(q), -nn.getY(q), -nn.getZ(q));
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: true, side: T.DoubleSide, uniforms: { ...pick(...AIRU, 'uSink'), uHz: { value: haze } },
-      vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q-vec3(0.,40.,0.),1.);}`,
+      vertexShader: `uniform float uSink;varying vec3 wp,vN;void main(){vec3 q=position;q.y=mix(q.y,-60.+(q.y+60.)*.45,uSink);wp=q;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(q-vec3(0.,110.,0.),1.);}`,
       fragmentShader: `varying vec3 wp,vN;uniform float uHz,uSnow;${NOISE}${WORLD}${AIR}void main(){float an=atan(wp.x,wp.z),R=length(wp.xz);float k=uDis.z*2.6-length(wp.xz-uDis.xy)+(fbm(vec2(an*40.,wp.y*.06))-.5)*170.;if(uDis.z>.01&&k>0.)discard;
         float a=1.;if(uDis.z>.01)a=smoothstep(-19.,-9.,wp.y+(vn(vec2(an*60.,4.))-.5)*5.);if(a<.02)discard;
         vec3 n=normalize(vN);float S=1./(1.+uHz*2.2);vec2 st=wp.xz*.16*S;
@@ -117,12 +117,12 @@ export function lowCloud(scene) {
 }
 export function mistSea(scene) {
   const g = new T.CircleGeometry(4000, 96, 0); g.rotateX(-Math.PI / 2);
-  // the cloud sea lies well below the island; the distant range is sunk 40 m to stand in it
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-62.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);if(r<120.)discard;float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
+  // the cloud sea lies well below the island; the distant range is sunk 110 m to stand in it
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,-138.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+    fragmentShader: `varying vec3 wp;${NOISE}${WORLD}${AIR}void main(){float r=length(wp.xz);float k=uDis.z*5.2-length(wp.xz-uDis.xy)+(vn(wp.xz*.03)-.5)*90.;if(uDis.z>.01&&k>0.)discard;
       vec2 q=wp.xz*.011;float w=fbm(q+vec2(-uT*.010,uT*.004));float n=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)),n2=fbm(q*1.6+w*1.9+vec2(-uT*.016,0.)+normalize(uMoonDir.xz)*.16);float bil=smoothstep(.25,.72,n);vec2 d=normalize(wp.xz-cameraPosition.xz);float ms=pow(max(dot(d,normalize(uMoonDir.xz)),0.),6.),ws=warmSide(d);
       vec3 c=mix(uFog*.30,uFog*1.25,bil)+uFogW*ws*(.06+.34*bil)+vec3(.30,.38,.50)*(clamp((n-n2)*3.2+.22,0.,1.)*(.18+.5*ms)+ms*.22*bil)*uMoonI;float D=distance(wp,cameraPosition);
-      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0012),smoothstep(700.,2600.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*smoothstep(120.,158.,r)*(.55+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}` });
+      c=mix(c,(mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms)*1.02,max(1.-exp(-D*.0012),smoothstep(700.,2600.,r)));float a=(uDis.z>.01?smoothstep(0.,-70.,k):1.)*(.62+.6*smoothstep(.2,.7,n));gl_FragColor=vec4(c,min(a+smoothstep(170.,320.,r),1.));}` });
   const o = new T.Mesh(g, m); o.renderOrder = -4; o.frustumCulled = false; scene.add(o); return o;
 }
 

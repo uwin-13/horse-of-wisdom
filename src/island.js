@@ -10,7 +10,7 @@ const AIRU = ['uT', 'uG0', 'uG1', 'uDis', 'uFog', 'uFogW', 'uMoonDir', 'uMoonI',
 const h3 = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v) }, sm = t => t * t * (3 - 2 * t);
 const vn = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), fx = sm(x - X), fy = sm(y - Y), fz = sm(z - Z), l = (a, b, t) => a + (b - a) * t; return l(l(l(h3(X, Y, Z), h3(X + 1, Y, Z), fx), l(h3(X, Y + 1, Z), h3(X + 1, Y + 1, Z), fx), fy), l(l(h3(X, Y, Z + 1), h3(X + 1, Y, Z + 1), fx), l(h3(X, Y + 1, Z + 1), h3(X + 1, Y + 1, Z + 1), fx), fy), fz) };
 const fb = (x, y, z) => vn(x, y, z) * .5 + vn(x * 2.03, y * 2.03, z * 2.03) * .3 + vn(x * 4.1, y * 4.1, z * 4.1) * .2;
-export const DEPTH = 165; // from the grass to the lowest point of the rock
+export const DEPTH = 128; // from the grass to the lowest point of the rock
 export const STREAM = { z0: -44, z1: null }; // z1: where the stream reaches the edge
 
 export function underside(scene) {
@@ -18,7 +18,7 @@ export function underside(scene) {
   for (let j = 0; j <= NT; j++) { const t = j / NT; for (let i = 0; i < AN; i++) { const a = i / AN * 6.283185, sx = Math.sin(a), cz = Math.cos(a), r0 = rimR(sx, cz) + EDGE, y0 = height(sx * r0, cz * r0);
       // turf and roots overhang a little, then the rock steps in, ledge after ledge, narrowing to a point
       const n1 = fb(sx * 3 + 11, t * 6, cz * 3), n2 = fb(sx * 9, t * 22 + 5, cz * 9), lob = 1 + .18 * (fb(sx * 1.4 + 3, 0, cz * 1.4) - .5) * 2;
-      let r, y; if (t < .035) { const u = t / .035; r = r0 + Math.sin(u * Math.PI) * .5 - u * 2.2; y = y0 - u * 4.2 } else { const u = (t - .035) / .965, s = u * 13 + n1 * .35 + (fb(sx * .8, 3, cz * .8) - .5) * .9, st = s - Math.floor(s), step = sm(Math.min(1, st / .22)), shelf = .5 + .5 * Math.sin(a * 5 + Math.floor(s) * 2.1); r = (r0 - 2.2) * (1 - Math.pow(u, 1.45)) * (1 - (.05 + .05 * shelf) * step * (1 - u * .5)) * (1 + .26 * (n1 - .5) * (.3 + u)) * (1 + .07 * (n2 - .5)) * (u > .2 ? lob : 1 + (lob - 1) * u / .2); y = y0 - 4.2 - u * (DEPTH - 4) * (1 + .2 * (fb(sx * 2, 9, cz * 2) - .5)) + (n2 - .5) * 3 * u }
+      let r, y; if (t < .035) { const u = t / .035; r = r0 + Math.sin(u * Math.PI) * .5 - u * 2.2; y = y0 - u * 4.2 } else { const u = (t - .035) / .965, s = u * 13 + n1 * .35 + (fb(sx * .8, 3, cz * .8) - .5) * .9, st = s - Math.floor(s), step = sm(Math.min(1, st / .4)), shelf = .5 + .5 * Math.sin(a * 5 + Math.floor(s) * 2.1); r = (r0 - 2.2) * (1 - Math.pow(u, 1.2)) * (1 - (.025 + .03 * shelf) * step * (1 - u * .5)) * (1 + .26 * (n1 - .5) * (.3 + u)) * (1 + .07 * (n2 - .5)) * (u > .2 ? lob : 1 + (lob - 1) * u / .2); y = y0 - 4.2 - u * (DEPTH - 4) * (1 + .2 * (fb(sx * 2, 9, cz * 2) - .5)) + (n2 - .5) * 3 * u }
       pos.push(sx * r, y, cz * r); sh.push(t) } }
   pos.push(0, -DEPTH - 6, 0); sh.push(1);
   for (let j = 0; j < NT; j++) for (let i = 0; i < AN; i++) { const a = j * AN + i, b = j * AN + (i + 1) % AN, c = a + AN, d = b + AN; idx.push(a, b, c, b, d, c) } const C = (NT + 1) * AN; for (let i = 0; i < AN; i++) idx.push(NT * AN + i, NT * AN + (i + 1) % AN, C);
@@ -40,7 +40,7 @@ export function underside(scene) {
   roots.frustumCulled = false; scene.add(roots);
   // loose stones drifting under the island
   const stoneM = new T.ShaderMaterial({ uniforms: pick(...AIRU), vertexShader: m.vertexShader.replace('attribute float t;', 'float t=.5;'), fragmentShader: m.fragmentShader }); const drift = [];
-  for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + rnd(), R = 60 + rnd() * 70, s = new T.Mesh(isleGeo(3 + rnd() * 6, 6 + rnd() * 14, k * 7 + 3), stoneM); s.position.set(Math.sin(a) * R, -55 - rnd() * 70, Math.cos(a) * R); s.rotation.y = rnd() * 6; s.userData = { y: s.position.y, ph: rnd() * 6 }; scene.add(s); drift.push(s) }
+  for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + rnd(), R = 60 + rnd() * 70, s = new T.Mesh(isleGeo(3 + rnd() * 6, 4 + rnd() * 7, k * 7 + 3), stoneM); s.position.set(Math.sin(a) * R, -55 - rnd() * 70, Math.cos(a) * R); s.rotation.y = rnd() * 6; s.userData = { y: s.position.y, ph: rnd() * 6 }; scene.add(s); drift.push(s) }
   return { mesh: o, roots, drift, all: [o, roots, ...drift], update(t) { for (const s of drift) { s.position.y = s.userData.y + Math.sin(t * .09 + s.userData.ph) * 1.2; s.rotation.y += .0004 } } };
 }
 

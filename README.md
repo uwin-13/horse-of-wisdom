@@ -20,7 +20,9 @@ Open `site/index.html` in a desktop browser with WebGL. That is all. To put it o
 | Closer or further | Wheel | Pinch | + and - |
 | Wisdom | The button | The button | Space |
 
-There is a pond, a hill of standing stones, a fir wood, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it.
+The meadow is an island floating over a sea of cloud. There is a pond, a stream that runs from it and falls over the edge, a hill of standing stones, firs along the rim, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it. Left alone for half a minute the horse lies down and dozes; any movement or Wisdom gets it up again.
+
+The page opens with a short glide in from over the clouds (shorter on later visits, none with reduced motion); any click or key skips it. P hides everything for a photo, and P again saves it.
 
 ## The thirteen transformations
 
@@ -42,23 +44,25 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 
 | File | What is in it |
 |---|---|
-| `src/main.js` | The loop, input, and what happens when |
+| `src/main.js` | The loop, input, the opening glide, and what happens when |
 | `src/lead.js` | Leading the horse, and the camera that follows |
 | `src/visions.js` | The transformations, one short script each |
-| `src/horse.js`, `src/hair.js` | The horse: coat, eyes, mane, tail, movement |
-| `src/world.js`, `src/props.js`, `src/water.js` | Land, grass, mountains, trees, gate, arch, stones, pond |
+| `src/horse.js`, `src/hair.js` | The horse: coat, eyes, mane, tail, movement, lying down |
+| `src/rest.js` | When it lies down and gets up |
+| `src/world.js`, `src/props.js`, `src/water.js` | Land, grass, cloud sea, distant range, trees, gate, arch, stones, pond |
+| `src/island.js` | The rock under the island, its roots and drifting stones, the stream and the waterfall |
 | `src/glsl.js` | The shape of the land, written once for both the graphics card and the horse's feet |
 | `src/sky.js`, `src/stage.js` | Stars, nebula, planets, moon; lights, camera and rendering |
 | `src/herd.js`, `src/wings.js` | The ghost herd and the flight |
 | `src/audio.js`, `src/music.js` | Wind, leaves, water, the cloud sea and hooves; the music, composed as it plays |
-| `src/button.js` | The Wisdom button, written in starlight |
+| `src/button.js`, `src/quotefx.js` | The Wisdom button, written in starlight, and the starlight the quote gathers from |
 | `src/secrets.js`, `src/play.js` | The far islands, and a few things left to be found |
 | `src/quotes.js` | The lines of wisdom and their sources |
 | `mesh.py`, `tools/`, `pack.py` | The sculpting that turns the base model into `site/horse-data.js` |
 
-To rebuild the horse itself: `python3 mesh.py 1 && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
+To rebuild the horse itself: `python3 mesh.py 1 && node clips.mjs && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
 
-`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, and `places.sh` and `film.sh` take pictures. They need Chrome and Playwright for Python.
+`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, `keys.js` checks the keyboard and mouse handover, `lie.js` the lying down, `sound.js` renders ten minutes of sound offline and checks it, and `places.sh` and `film.sh` take pictures. The Python ones need Playwright for Python; `cap.mjs` runs the JavaScript ones with Node Playwright: `node test/cap.mjs test/app.html 960 540 "<script>" -`.
 
 ## If it runs slowly
 
@@ -66,6 +70,6 @@ The page lowers its own detail in steps when frames take too long. It was built 
 
 ## Credits
 
-- Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0.
+- Horse skeleton, the walking, galloping, lying-down (`lay-to-idle`) and sleeping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0.
 - [three.js](https://threejs.org), MIT licence, included in `site/three.js`.
-- Fonts: Alegreya and Alegreya Sans, loaded from Google Fonts.
+- Fonts: Alegreya and Alegreya Sans by The Alegreya Project Authors (Huerta Tipográfica), SIL Open Font License 1.1, served from `site/fonts/` with their licence files.

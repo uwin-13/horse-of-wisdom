@@ -21,7 +21,7 @@ export class Lead {
       if (!this.kd || f !== this.kf) { this.kyaw = f > 0 ? this.yaw : f < 0 ? this.yaw + Math.PI : H.yaw; this.kf = f; this.kt = 0 } this.kd = true; this.moved = false; this.kt += dt; this.kyaw -= s * (f ? 1.25 : 1.6) * dt * (f < 0 ? -1 : 1);
       hx = Math.sin(this.kyaw); hz = Math.cos(this.kyaw); v = k.run && f ? 8 : f && this.kt > 1.1 ? 3.3 : 1.35 } else if (this.kd) { v = 0; this.kf = 0 } else {
       const t = this.target(); if (t) { const dx = t.x - H.p.x, dz = t.z - H.p.z, d = Math.hypot(dx, dz); hx = dx / d; hz = dz / d; const was = this.gait; const far = this.sky > 0; if (far && this.sky > (was === 'run' ? .20 : .26)) v = 8; else if (d > (was === 'trot' || was === 'run' ? 11 : 14)) v = 3.4; else if (d > (was === 'idle' ? 2.5 : 1.5)) v = 1.35; else v = 0; this.close = d } }
-    if (this.resting > 0) v = 0; this.hx = hx; this.hz = hz; this.vt = v
+    this.wantV = v; if (this.resting > 0) v = 0; this.hx = hx; this.hz = hz; this.vt = v
   }
   // keep clear of trunks, stones and the rim
   dodge(yaw, look) { const H = this.H, sx = Math.sin(yaw), cz = Math.cos(yaw); let b = 0, bd = look; for (const h of this.S.hits) { if (h.off) continue; const dx = h.x - H.p.x, dz = h.z - H.p.z; if (Math.abs(dx) > look + 2 || Math.abs(dz) > look + 2) continue; const al = dx * sx + dz * cz, si = dx * cz - dz * sx, w = h.r + .75; if (al > 0 && al < bd && Math.abs(si) < w) { bd = al; b = (si > 0 ? -1 : 1) * (1 - Math.abs(si) / w * .5) * (1 - al / look * .6) } } return b }
