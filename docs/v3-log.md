@@ -31,4 +31,22 @@ Merged round 4 (best total, breaks nothing). Still under 8: underside rock (6), 
 
 After merging into v3: build clean; real_input mouse / touch / reduced pass (walked 13.5 / 14.1 / 13.3 m after a film, no errors); glide_skip: interactive 0.1 s after a click; resetTest all 13 films clean from the start and from the moon lookout (camera at least 0.53 m above ground); marathon 20 min: 16 films, 2045 m walked, 0 inside-obstacle samples, farthest 168.1 m (on the moon spur, edge 171.2), lowest camera 0.49 m; check_quotes OK.
 
+### D. Sound and music: out of rounds, best kept (round 4 of 6)
+
+Areas: calm and softness / composition / harmony / reactivity / ambient balance.
+
+| Round | Commit | Scores | Failing checks |
+|---|---|---|---|
+| 1 | 9500b02 | 7 6 8 6 8 | 20 s windows > 0.9 similar; rest not thinner |
+| 2 | 6b19fc8 | 7 6 8 7 6 | 0.7 factor not exact in code |
+| 3 | cca837d | 7 7 8 7 9 | 20 s windows > 0.9 similar |
+| 4 | a22e8ae | **7 7 8 8 8** | none |
+| 5 | 45a352a | 6.5 7 7 7 5 | none |
+| 6 | b10bd55 | 7 6 7 7 5 | 20 s windows > 0.9 similar |
+
+Merged round 4. Still under 8: calm and softness (7), composition (7). Track notes: docs/v3/log-D.md (rounds 5-6 there are not merged).
+
+After merging into v3 (10.5 min offline render, seed 1): 0 clipped samples, true peak -4.8 dBTP, mix about -20.2 LUFS, music alone about -30 dB RMS; 0 melody/chord clashes (dry and with reverb tails); shortest attack parameter 72 ms; 7 silences over 8 s (longest 20 s); highest 20 s similarity 0.76 (pitch) / 0.71 (new notes); longest exact melodic repeat 3 notes. Notes per minute: walking 10-16, resting 7.2, rim 16-20, transformation 45 (music -24 dB vs -30 walking, -37 resting). sound_live: context running on a real click, output not silent, no errors. real_input mouse passes; resetTest all 13 clean from the start.
+Nobody has listened to it yet: the owner must.
+
 ## Secrets (do not put these on the page)
