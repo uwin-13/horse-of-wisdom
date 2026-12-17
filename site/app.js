@@ -7360,7 +7360,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       V7.sort((a, b) => a - b);
       if (rest <= 0.5) this.prevV = V7.slice();
-      const spr = 0.3 + 0.6 * rim, k = (1 - 0.2 * rest) * (c.first ? 0.8 : 1);
+      const spr2 = 0.3 + 0.6 * rim, k = (1 - 0.2 * rest) * (c.first ? 0.8 : 1);
       c.bpc = c.pcs[0];
       const bg = 0.06 * k * (rest > 0.5 ? 0.6 : 1);
       if (t1 - t0 > 9) {
@@ -7377,7 +7377,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (o.length) mvs.set(i, [t0 + (t1 - t0) * sl[q], o[R2() * o.length | 0]]);
       }
       V7.forEach((m, i) => {
-        const g = 0.028 * k * (m > 64 ? 0.8 : 1) * (rest > 0.5 ? 1.2 : 1), pan = (V7.length > 1 ? i / (V7.length - 1) * 2 - 1 : 0) * spr, mv = mvs.get(i);
+        const g = 0.028 * k * (m > 64 ? 0.8 : 1) * (rest > 0.5 ? 1.2 : 1), pan = (V7.length > 1 ? i / (V7.length - 1) * 2 - 1 : 0) * spr2, mv = mvs.get(i);
         this.str(m, t0 + R2() * 0.8, mv ? mv[0] : t1, this.rn(3, 6) * (1 + 0.5 * swell), g, pan, "str", c);
         if (mv) this.str(mv[1], mv[0] - 0.8, t1, this.rn(2.5, 3.5), g, pan, "str", c);
       });
@@ -8293,8 +8293,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       upd();
     };
     const ik2 = (a, b, e, t, pole) => {
-      const A = mp(a), Bp = mp(b), E2 = mp(e), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(E2), d = clamp2(A.distanceTo(t), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
-      const u = A.clone().sub(Bp).normalize(), v = E2.clone().sub(Bp).normalize(), cur = Math.acos(clamp2(u.dot(v), -1, 1)), want = Math.acos(clamp2((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+      const A = mp(a), Bp = mp(b), E3 = mp(e), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(E3), d = clamp2(A.distanceTo(t), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+      const u = A.clone().sub(Bp).normalize(), v = E3.clone().sub(Bp).normalize(), cur = Math.acos(clamp2(u.dot(v), -1, 1)), want = Math.acos(clamp2((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
       const ax = V5().crossVectors(u, v);
       if (ax.lengthSq() < 1e-10) ax.set(1, 0, 0);
       H2.rotM(b, ax.normalize(), want - cur);
@@ -8314,20 +8314,20 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
     };
     const aim = (a, e, t) => {
-      const A = mp(a), E2 = mp(e).sub(A), D = t.clone().sub(A);
-      if (E2.lengthSq() < 1e-10 || D.lengthSq() < 1e-10) return;
-      E2.normalize();
+      const A = mp(a), E3 = mp(e).sub(A), D = t.clone().sub(A);
+      if (E3.lengthSq() < 1e-10 || D.lengthSq() < 1e-10) return;
+      E3.normalize();
       D.normalize();
-      const ax = V5().crossVectors(E2, D), s = ax.length();
+      const ax = V5().crossVectors(E3, D), s = ax.length();
       if (s < 1e-7) return;
-      H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E2.dot(D)));
+      H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E3.dot(D)));
       upd();
     };
     const raise = (a, e, y, p) => {
-      const A = mp(a), E2 = mp(e);
-      if (E2.y >= y) return;
-      const l = A.distanceTo(E2), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy));
-      let hx = E2.x - A.x, hz = E2.z - A.z;
+      const A = mp(a), E3 = mp(e);
+      if (E3.y >= y) return;
+      const l = A.distanceTo(E3), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy));
+      let hx = E3.x - A.x, hz = E3.z - A.z;
       if (p != null) {
         const P0 = mp(p), w = Math.max(0, 0.5 - Math.hypot(hx, hz) / l) * 2;
         hx += (A.x - P0.x) * w;
@@ -9088,8 +9088,241 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     return false;
   }
 
-  // src/main.js
+  // src/wisdom.js
   var $ = (s) => document.querySelector(s);
+  var ss5 = (a, b, x) => {
+    x = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  };
+  var seeded = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
+  var hash = (t) => {
+    let h = 7;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 2147483e3;
+    return h + 1;
+  };
+  var spr;
+  var sprite = () => {
+    if (spr) return spr;
+    spr = document.createElement("canvas");
+    spr.width = spr.height = 32;
+    const x = spr.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255,255,252,1)");
+    g.addColorStop(0.16, "rgba(240,246,255,.85)");
+    g.addColorStop(0.42, "rgba(170,196,245,.22)");
+    g.addColorStop(1, "rgba(140,170,235,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
+    return spr;
+  };
+  var Gather = class {
+    constructor(calm2) {
+      this.calm = calm2;
+      this.on = false;
+      this.done = true;
+      this.t = 0;
+      this.P = [];
+      this.W = [];
+      this.end = 0;
+    }
+    show(txt, by, skip) {
+      const b = $("#quote"), q = $("#qt"), a = $("#qa"), cv = $("#qs");
+      this.on = true;
+      this.txt = txt;
+      q.textContent = "";
+      this.W = [];
+      for (const w of txt.split(" ")) {
+        const s = document.createElement("span");
+        s.className = "w";
+        s.textContent = w;
+        q.append(s, " ");
+        this.W.push({ el: s });
+      }
+      a.textContent = by;
+      b.style.transition = "";
+      b.classList.remove("on", "calm");
+      void b.offsetWidth;
+      b.classList.add("on");
+      this.t = 0;
+      this.P = [];
+      this.done = false;
+      if (this.calm) {
+        b.classList.add("calm");
+        this.W.forEach((w) => w.el.style.cssText = "");
+        a.style.cssText = "";
+        $("#qdim").style.opacity = "";
+        this.done = true;
+        this.clear();
+        return;
+      }
+      const n = this.W.length, g = Math.min(0.17, 3.4 / n), R2 = seeded(hash(txt)), br = b.getBoundingClientRect(), M2 = 90, dpr = Math.min(2, devicePixelRatio || 1);
+      cv.style.left = cv.style.top = -M2 + "px";
+      cv.style.width = br.width + 2 * M2 + "px";
+      cv.style.height = br.height + 2 * M2 + "px";
+      cv.width = Math.ceil((br.width + 2 * M2) * dpr);
+      cv.height = Math.ceil((br.height + 2 * M2) * dpr);
+      this.dpr = dpr;
+      this.ox = br.left - M2;
+      this.oy = br.top - M2;
+      const cs = getComputedStyle(q), fs = parseFloat(cs.fontSize), font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, st = Math.max(3, fs / 9), oc = document.createElement("canvas"), x = oc.getContext("2d", { willReadFrequently: true });
+      this.W.forEach((w, i) => {
+        const r = w.el.getBoundingClientRect();
+        w.s = 0.35 + i * g + R2() * 0.08;
+        w.el.style.opacity = 0;
+        w.el.style.filter = "blur(3px)";
+        const W2 = Math.ceil(r.width) + 6, Hh = Math.ceil(r.height) + 6;
+        oc.width = W2;
+        oc.height = Hh;
+        x.font = font;
+        x.textBaseline = "alphabetic";
+        x.fillStyle = "#fff";
+        const m = x.measureText(w.el.textContent);
+        x.fillText(w.el.textContent, 3, 3 + (m.fontBoundingBoxAscent || fs * 0.9));
+        const d = x.getImageData(0, 0, W2, Hh).data;
+        const pts = [];
+        for (let yy = st / 2; yy < Hh; yy += st) for (let xx = st / 2; xx < W2; xx += st) {
+          const jx = xx + (R2() - 0.5) * st * 0.7, jy = yy + (R2() - 0.5) * st * 0.7, k = ((jy | 0) * W2 + (jx | 0)) * 4 + 3;
+          if (d[k] > 110) pts.push([jx, jy]);
+        }
+        while (pts.length > Math.max(6, w.el.textContent.length * 5)) pts.splice(R2() * pts.length | 0, 1);
+        const dx = (R2() - 0.5) * 60, dy = (R2() - 0.5) * 30 - 10;
+        for (const [px, py] of pts) {
+          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 16 + R2() * 40;
+          this.P.push({ tx, ty, x0: tx + dx + Math.cos(an) * rr, y0: ty + dy + Math.sin(an) * rr * 0.7, bx: (R2() - 0.5) * 26, by: (R2() - 0.5) * 18, s: w.s + R2() * 0.35, z: 0.7 + R2() * 0.7, tw: R2() * 6.283 });
+        }
+      });
+      this.end = this.W[n - 1].s + 2.3;
+      a.style.opacity = 0;
+      a.style.filter = "blur(3px)";
+      if (skip) this.at(99);
+      else this.draw();
+    }
+    step(dt) {
+      if (this.on && !this.done) {
+        this.t += dt;
+        this.draw();
+      }
+    }
+    at(t) {
+      if (!this.on) return;
+      this.t = t;
+      this.done = false;
+      this.draw();
+    }
+    draw() {
+      const t = this.t, a = $("#qa"), cv = $("#qs"), x = cv.getContext("2d");
+      for (const w of this.W) {
+        const u = t - w.s, o = ss5(1.45, 2.5, u);
+        w.el.style.opacity = o.toFixed(3);
+        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 3).toFixed(2) + "px)";
+      }
+      $("#qdim").style.opacity = ss5(0, 2.4, t).toFixed(3);
+      const ao = ss5(this.end, this.end + 1.8, t);
+      a.style.opacity = ao.toFixed(3);
+      a.style.filter = ao > 0.995 ? "" : "blur(" + ((1 - ao) * 3).toFixed(2) + "px)";
+      x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      x.clearRect(0, 0, cv.width, cv.height);
+      if (t > this.end + 2) {
+        this.done = true;
+        return;
+      }
+      x.globalCompositeOperation = "lighter";
+      const im2 = sprite();
+      for (const p of this.P) {
+        const u = t - p.s;
+        if (u <= 0 || u > 2.7) continue;
+        const k = ss5(0, 1.95, u), al = ss5(0, 0.55, u) * (1 - ss5(1.55, 2.6, u)) * (0.72 + 0.28 * Math.sin(p.tw + t * 2.6));
+        if (al < 0.01) continue;
+        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (1.5 - 0.55 * k) * p.z * 2.6;
+        x.globalAlpha = al * 0.8;
+        x.drawImage(im2, px - r, py - r, 2 * r, 2 * r);
+      }
+      x.globalAlpha = 1;
+    }
+    clear() {
+      const cv = $("#qs");
+      cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+    }
+    hide() {
+      if (!this.on) return;
+      this.on = false;
+      this.done = true;
+      $("#quote").classList.remove("on");
+    }
+  };
+  var Mote = class {
+    constructor(calm2) {
+      this.calm = calm2;
+      this.ph = "";
+      this.D = calm2 ? 0.6 : 1.15;
+      this.el = $("#mote");
+      this.g = this.el ? [...this.el.children] : [];
+    }
+    fly(from, to) {
+      this.p0 = from;
+      this.to = to;
+      this.t = 0;
+      this.f = 0;
+      this.ph = "fly";
+      const c = this.p1 = to();
+      this.el && this.el.classList.add("on");
+      this.arrived = new Promise((r) => this.ok = r);
+      this.render();
+      return this.arrived;
+    }
+    release() {
+      if (this.ph === "fly" || this.ph === "hold") {
+        this.ph = "fade";
+        this.f = 0;
+      }
+    }
+    step(dt) {
+      if (!this.ph) return;
+      this.t += dt;
+      if (this.ph === "fade") this.f += dt;
+      this.render();
+    }
+    pos(t) {
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, sg = b.x > a.x ? -1 : 1, cx = (a.x + b.x) / 2 + sg * (b.y - a.y) * 0.32, cy = (a.y + b.y) / 2 - sg * (b.x - a.x) * 0.32 - 12;
+      return { x: (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * cx + e * e * b.x, y: (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * cy + e * e * b.y };
+    }
+    render() {
+      if (!this.el || !this.ph) return;
+      this.p1 = this.to();
+      const t = this.t, g = this.g, set = (el, x, y, s, o) => {
+        el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scale(" + s.toFixed(3) + ")";
+        el.style.opacity = o.toFixed(3);
+      };
+      if (this.ph === "fly" && t >= this.D) {
+        this.ph = "hold";
+        this.ok();
+      }
+      if (this.ph === "hold" && t > this.D + 14) this.release();
+      if (this.calm) {
+        const o = this.ph === "fade" ? 1 - ss5(0, 0.9, this.f) : ss5(0, this.D, t);
+        set(g[0], this.p1.x, this.p1.y, 1, o * 0.9);
+        for (let i = 1; i < g.length; i++) set(g[i], 0, 0, 1, 0);
+        if (this.ph === "fade" && this.f > 0.9) this.stop();
+        return;
+      }
+      const fly = this.ph === "fly", p = this.pos(t), held = t - this.D, pulse = 1 + 0.1 * Math.sin(held * 3.2), fo = this.ph === "fade" ? 1 - ss5(0, 1, this.f) : 1, bs = this.ph === "fade" ? 1 + 1.6 * ss5(0, 1, this.f) : 1;
+      set(g[0], p.x, p.y, (fly ? 0.85 + 0.15 * ss5(0, 0.3, t) : pulse) * bs, fo * (fly ? 0.5 + 0.5 * ss5(0, 0.25, t) : 0.95));
+      for (let i = 1; i < g.length; i++) {
+        const q = this.pos(t - i * 0.05), o = (1 - i / g.length) * 0.55 * ss5(0, 0.2, t - i * 0.05) * (fly ? 1 : 1 - ss5(0, 0.45, held));
+        set(g[i], q.x, q.y, 1 - i / (g.length + 2), o * fo);
+      }
+      if (this.ph === "fade" && this.f > 1) this.stop();
+    }
+    stop() {
+      this.ph = "";
+      if (this.el) {
+        this.el.classList.remove("on");
+        this.g.forEach((e) => e.style.opacity = 0);
+      }
+    }
+  };
+
+  // src/main.js
+  var $2 = (s) => document.querySelector(s);
   var calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   var touch = matchMedia("(hover:none)").matches;
   var snd = new Sound();
@@ -9097,6 +9330,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   var H;
   var L;
   var app;
+  var qtext = (id) => {
+    const q = Q[id];
+    return [q[3] ? q[0] : "“" + q[0] + "”", (q[3] ? "after " : "") + q[1] + ", " + q[2]];
+  };
   var Director = class {
     constructor() {
       this.S = S;
@@ -9112,6 +9349,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.idle = 0;
       this.lastArch = -99;
       this.moodTo = 0;
+      this.qg = new Gather(calm);
+      this.mote = new Mote(calm);
     }
     face(yaw, d = 1.2) {
       const a = H.yaw, e = wrap(yaw - a);
@@ -9155,7 +9394,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
     }
     say(t, ms, q) {
-      const p = $("#hint");
+      const p = $2("#hint");
       clearTimeout(this.ht);
       if (!t) {
         p.classList.remove("on");
@@ -9168,6 +9407,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
     async lead(quiet) {
       if (this.state !== "on" || this.mode === "lead") return;
+      this.hush();
       this.mode = "lead";
       this.tok = {};
       document.body.dataset.m = "lead";
@@ -9190,7 +9430,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       L.on = true;
       this.recline && this.recline.wake();
-      $("#c").style.cursor = "none";
+      $2("#c").style.cursor = "none";
       if (!this.told) {
         this.told = 1;
         this.say(touch ? "Touch the field and it follows. Tap it again to let it rest." : L.ctl === "keys" ? "W walks on, A and D turn, Shift gallops" : "It follows your light. Click it again to let it rest.", L.ctl === "keys" ? 4200 : 7500, L.ctl === "keys");
@@ -9203,13 +9443,25 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       L.on = false;
       L.halt(1);
       H.off.ear = 0;
-      $("#c").style.cursor = "";
+      $2("#c").style.cursor = "";
       H.gesture("nod", 1, 1);
       const tok = this.tok = {};
       S.tween(1, /* @__PURE__ */ ((a) => (k) => H.lookW = a * (1 - k))(H.lookW));
       S.wait(1.6).then(() => this.tok === tok && this.graze(tok));
     }
-    // ---- wisdom
+    // ---- wisdom: the button (or Space) sends its light to the horse; the transformation begins as it arrives
+    press() {
+      if (this.state !== "on") return;
+      const o = $2("#wisdom .orb"), r = o && o.getBoundingClientRect(), from = r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: S.w / 2, y: S.h - 60 };
+      this.arrive = this.mote.fly(from, () => this.spot());
+      this.wisdom();
+    }
+    spot() {
+      const v = this.sv || (this.sv = new T14.Vector3());
+      v.set(H.p.x, H.p.y + 1.62 - 0.7 * (H.lie || 0), H.p.z).project(S.cam);
+      if (v.z > 1) return { x: S.w / 2, y: S.h * 0.55 };
+      return { x: clamp2((v.x + 1) / 2 * S.w, 20, S.w - 20), y: clamp2((1 - v.y) / 2 * S.h, 20, S.h - 20) };
+    }
     async wisdom(force) {
       if (this.state !== "on") return;
       this.state = "vision";
@@ -9223,7 +9475,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       L.mv = null;
       L.on = false;
       L.rate = 0;
-      $("#c").style.cursor = "";
+      $2("#c").style.cursor = "";
       L.setGait("idle", 0.8);
       for (let i = 0; i < 50 && H.sp > 0.25; i++) await S.wait(0.1);
       H.off.ear = 0;
@@ -9248,6 +9500,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.breath(0.3);
       H.gesture("bow", 1, 1.9);
       await S.wait(1.2);
+      if (this.arrive) await this.arrive;
+      this.arrive = null;
+      this.mote.release();
       const pre = new Set(S.tasks);
       await this[v]();
       await settle(S, pre);
@@ -9261,7 +9516,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.chord();
       this.state = "on";
       document.body.dataset.s = "on";
-      this.quote();
       if (was === "lead") {
         this.mode = "free";
         this.lead(true);
@@ -9269,6 +9523,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         const tok = this.tok = {};
         S.wait(2.5).then(() => this.tok === tok && this.graze(tok));
       }
+      this.quote();
     }
     quote(film) {
       let st = { seen: [] };
@@ -9282,33 +9537,22 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         localStorage.setItem("horse.quotes.seen", JSON.stringify(st));
       } catch (e) {
       }
-      const q = Q[id], b = $("#quote"), t = $("#qt");
-      clearTimeout(this.qo);
-      t.textContent = "";
-      let d = 0.2;
-      const txt = q[3] ? q[0] : "“" + q[0] + "”";
-      for (const w of txt.split(" ")) {
-        const s = document.createElement("span");
-        s.textContent = w;
-        s.style.animationDelay = (calm ? 0 : d).toFixed(2) + "s";
-        d += 0.11;
-        t.append(s, " ");
-      }
-      $("#qa").textContent = (q[3] ? "after " : "") + q[1] + ", " + q[2];
-      $("#qa").style.animationDelay = d + 0.5 + "s";
-      $("#sr").textContent = txt + " " + $("#qa").textContent;
-      b.classList.remove("on");
-      void b.offsetWidth;
-      b.classList.add("on");
-      this.qo = setTimeout(() => b.classList.remove("on"), (d + 8.5) * 1e3);
+      this.words(...qtext(id));
+    }
+    // the words stay until the player clicks, moves the horse, or presses Wisdom again (no timer)
+    words(txt, by, skip) {
+      this.qmv = 0;
+      this.qg.show(txt, by, skip);
+      $2("#sr").textContent = txt + " " + by;
     }
     hush() {
-      clearTimeout(this.qo);
-      $("#quote").classList.remove("on");
+      this.qg.hide();
     }
     // ---- each frame
     update(dt) {
       const px = H.p.x, pz = H.p.z;
+      this.qg.step(dt);
+      this.mote.step(dt);
       L.move(dt);
       this.recline && this.recline.update(dt);
       L.camera(dt);
@@ -9389,6 +9633,59 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
   Object.assign(Director.prototype, visions);
+  var hooksE2 = () => {
+    const pick2 = (a, by) => a === "longest" ? E2.longest() : a === "shortest" ? E2.shortest() : Q[a] ? qtext(a) : [a, by || ""], all = Object.keys(Q).map(qtext), len = (q) => q[0].split(" ").length;
+    window.E2 = {
+      show: (a, by) => {
+        app.words(...pick2(a, by), true);
+        return app.qg.on;
+      },
+      gather: (t, a, by) => {
+        if (a !== void 0 || !app.qg.on) app.words(...pick2(a === void 0 ? "longest" : a, by));
+        app.qg.at(t);
+        return +app.qg.end.toFixed(2);
+      },
+      breathe: (p) => {
+        const b = $2("#wisdom");
+        if (p == null) {
+          b.classList.remove("still");
+          return;
+        }
+        b.style.setProperty("--ph", p % 1);
+        b.classList.add("still");
+      },
+      light: (t) => {
+        const m = app.mote;
+        if (!m.ph || m.ph === "fade" || !m.dev) {
+          const o = $2("#wisdom .orb").getBoundingClientRect();
+          m.fly({ x: o.left + o.width / 2, y: o.top + o.height / 2 }, () => app.spot());
+          m.dev = 1;
+        }
+        m.ph = t >= m.D ? "hold" : "fly";
+        m.t = t;
+        m.render();
+        return { x: m.pos(t).x | 0, y: m.pos(t).y | 0, D: m.D };
+      },
+      bloom: (f) => {
+        const m = app.mote;
+        if (!m.ph) E2.light(m.D);
+        m.ph = "fade";
+        m.f = f;
+        m.render();
+        if (f > 1) m.dev = 0;
+      },
+      press: () => app.press(),
+      hide: (now) => {
+        if (now) $2("#quote").style.transition = "none";
+        app.hush();
+      },
+      showing: () => app.qg.on,
+      gathering: () => app.qg.on && !app.qg.done,
+      longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a),
+      shortest: () => all.reduce((a, b) => b[0].length < a[0].length ? b : a),
+      all: () => all
+    };
+  };
   var FILMS = { gallop: 0, constellation: 1, moon: 0, aurora: 1, eye: 0, mirror: 1, eclipse: 1, giant: 1, year: 0, bloom: 1, shower: 1 };
   var ray = new T14.Raycaster();
   var box2 = new T14.Box3(new T14.Vector3(-0.55, -0.1, -1.45), new T14.Vector3(0.55, 2.25, 1.7));
@@ -9400,7 +9697,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     return lr.intersectsBox(box2);
   };
   function boot() {
-    const c = $("#c");
+    const c = $2("#c");
     try {
       S = new Stage(c, window.__OPT || {});
     } catch (e) {
@@ -9456,7 +9753,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       for (const t of S.trees.all) td = Math.min(td, Math.hypot(P2.x - t.x, P2.z - t.z));
       snd.update(S.wind.at(P2.x, P2.z), S.wind.at(P2.x - 3, P2.z + 1), S.wind.breeze, { tree: clamp2(1.25 - td / 26, 0.12, 1), water: clamp2(1.15 - Math.hypot(P2.x + 20, P2.z + 35) / 34, 0, 1), rim: L.rim || 0, rest: app.recline && app.recline.busy || /rest|lie/.test(L.gait) ? 1 : 0, move: /walk|trot|run/.test(L.gait) ? 1 : 0, field: app.film && U.uDis.value.z > 50 ? 0 : 1 });
     };
-    Object.assign(window, window.__DEV ? { S, H, L, app, U, frame: frame2, snd, TH: T14, V2: V5, height2: height, GATE2: GATE, ARCH2: ARCH, FILMS, $ } : {});
+    Object.assign(window, window.__DEV ? { S, H, L, app, U, frame: frame2, snd, TH: T14, V2: V5, height2: height, GATE2: GATE, ARCH2: ARCH, FILMS, $: $2 } : {});
     const P = /* @__PURE__ */ new Map();
     let down = null, pinch = 0;
     const on = () => app.state === "on";
@@ -9464,6 +9761,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       S.ptr.x = e.clientX / S.w * 2 - 1;
       S.ptr.y = e.clientY / S.h * 2 - 1;
       if (!mouseMay(L, e, firm, drag)) return;
+      if (app.qg.on && app.mode === "lead" && (app.qmv = (app.qmv || 0) + Math.hypot(e.movementX || 0, e.movementY || 0)) > 50) app.hush();
       L.ptr = { x: e.clientX, y: e.clientY };
       L.moved = true;
       L.kd = false;
@@ -9472,6 +9770,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.start();
       sync();
     };
+    addEventListener("pointerdown", (e) => {
+      if (app.qg.on && !(e.target.closest && e.target.closest("#bar,#wisdom"))) app.hush();
+    }, { capture: true });
     addEventListener("pointerdown", wake, { capture: true });
     addEventListener("keydown", wake, { capture: true });
     c.addEventListener("pointerdown", (e) => {
@@ -9562,7 +9863,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (app.mode === "lead") L.ptr = null;
     });
     app.nudge = () => {
-      const p = $("#hint");
+      const p = $2("#hint");
       p.classList.remove("hop");
       void p.offsetWidth;
       p.classList.add("on", "hop");
@@ -9573,6 +9874,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (k && !e.metaKey && !e.ctrlKey) {
         if (k !== "run") {
           e.preventDefault();
+          app.hush();
           L.moved = false;
           L.kd = true;
           L.ptr = null;
@@ -9585,7 +9887,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       } else if (e.code === "Escape") app.rest();
       else if (e.code === "Space" && document.activeElement === document.body) {
         e.preventDefault();
-        app.wisdom();
+        app.press();
       } else if (e.key === "+" || e.key === "=") L.zoom(0.85);
       else if (e.key === "-") L.zoom(1.18);
     });
@@ -9596,18 +9898,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     addEventListener("blur", () => {
       L.keys = {};
     });
-    $("#call").onclick = () => app.mode === "lead" ? app.rest() : app.lead();
-    $("#wisdom").onclick = (e) => {
-      app.wisdom();
-      e.currentTarget.blur();
+    $2("#call").onclick = () => app.mode === "lead" ? app.rest() : app.lead();
+    $2("#wisdom").onclick = (e) => {
+      app.press();
+      if (e.detail) e.currentTarget.blur();
     };
     const sync = () => {
-      const b = $("#sound"), o = snd.on && snd.ready;
+      const b = $2("#sound"), o = snd.on && snd.ready;
       b.setAttribute("aria-pressed", o);
       b.querySelector("span").textContent = !snd.ready ? "Turn on sound" : o ? "Sound on" : "Sound off";
     };
     let first = true;
-    $("#sound").onclick = () => {
+    $2("#sound").onclick = () => {
       if (first) first = false;
       else snd.toggle();
       sync();
@@ -9620,7 +9922,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     document.addEventListener("visibilitychange", () => {
       if (snd.ready) document.hidden ? snd.x.suspend() : snd.on && snd.x.resume();
     });
-    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"']) document.fonts.load(f).catch(() => 0);
+    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 400 20px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0);
     const open = () => {
       document.body.dataset.s = "title";
       opening(S, app.home, calm, () => {
@@ -9631,7 +9933,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         app.graze(app.tok);
       });
     };
-    if (window.__DEV) devHooks(S, app, H, L);
+    if (window.__DEV) {
+      devHooks(S, app, H, L);
+      hooksE2();
+    }
     if (window.__DEV) {
       app.state = "on";
       document.body.dataset.s = "on";
