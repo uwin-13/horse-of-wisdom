@@ -8,6 +8,7 @@ Decisions made without asking, rounds and scores per item, and the secrets. Newe
 - Baseline (before any change): `docs/v3/baseline/*.jpg`, made by `test/baseline.sh`. SwiftShader 960x540: start 595 ms/frame, fir wood 718 ms, rim (north-west) 513 ms.
 
 ## Decisions
+- Quote fact-checking needs the original texts, and the default network blocked them. A personal cloud environment "horse-of-wisdom" was created that allows 20 named public-domain and scholarly text sites (Gutenberg, Wikisource, archive.org, Stanford Encyclopedia, Van Gogh letters, Perseus, ctext.org and others). Fact-checkers download the source with curl and search the text itself; quote websites are never accepted as proof.
 
 ## Rounds and scores
 
