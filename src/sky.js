@@ -187,11 +187,11 @@ export function sky(scene, renderer) {
       vec3 q=mix(vec3(.90,.93,1.),vec3(.46,.62,1.),smoothstep(0.,1.6,x));
       return q*s*k*.86+vec3(1.,.22,.30)*exp(-x*46.)*smoothstep(.58,.84,b*.6+c*.5)*1.1*k;}
     void main(){vec3 d=normalize(vD);float e=d.y,h=max(e,0.),pxa=length(fwidth(d))*.7; // angle of one pixel, taken here, outside every branch
-      if(e<-.10&&uSpace<.001&&uDis.z<.01){gl_FragColor=vec4(airlight(vec3(d.x,0.,d.z),0.)*exp(e*11.),1.);return;}
+      if(e<-.10&&uSpace<.001&&uDis.z<.01){gl_FragColor=vec4(airlight(vec3(d.x,0.,d.z),0.)*1.2475*exp(e*2.),1.);return;} // below the horizon: the haze over the cloud sea, not a dark wall
       vec3 r=uSky*d;float ec=uEclipse,sp=uDis.z>.01?max(uSpace,smoothstep(.015,-.05,e)):uSpace,dust=0.,veil=0.,wisp=0.;
-      vec3 c=airlight(d,h);
+      vec3 c=airlight(d,h);if(h<.28)c=mix(c,airlight(vec3(d.x,0.,d.z),0.)*1.45,(exp(-h*16.)-.0113)*.557*(1.-uSpace)); // a pale line of haze over the cloud sea (no dark band between the cloud and the glow)
       if(ec>.001){c*=mix(1.,.30,ec);c=mix(c,vec3(dot(c,vec3(.3)))*vec3(.55,.80,1.35),ec*.55);c+=(vec3(.46,.185,.060)*exp(-h*17.)+vec3(.105,.052,.074)*exp(-h*6.))*ec*.60;}
-      c*=1.-sp;c*=exp(min(e,0.)*11.);
+      c*=1.-sp;c*=exp(min(e,0.)*mix(2.,11.,sp));
       float T=mix(smoothstep(-.02,.40,e)*(1.-.25*exp(-h*4.)),1.,sp);
       vec3 gx=galaxy(r,dust)*uGain.y,nb=nebula(r,veil,wisp)*uGain.z;
       vec3 far=gx*(.52+.30*ec)*(1.-.35*veil*(1.-sp))+nb*(.150+.03*ec)*(1.-.45*dust);
@@ -219,7 +219,7 @@ export function sky(scene, renderer) {
           c+=(vec3(1.,.95,.88)*(exp(-k*260.)*3.2+exp(-k*26.)*.36+.010/(k+.05)*exp(-k*1.6))+vec3(1.,.93,.85)*rim*1.4)*bead*(1.-g.a);}
       }
       // cloud
-      if(e>.015&&sp<.99){float k=cirrus(d)*(1.-sp)*(1.-.7*smoothstep(.03,.2,uMoonR-.034))*(1.-.65*ec);float gl=max(dot(d.xz,${GLOW}),0.);
+      if(e>.015&&sp<.99){float k=cirrus(d)*smoothstep(.015,.13,e)*(1.-sp)*(1.-.7*smoothstep(.03,.2,uMoonR-.034))*(1.-.65*ec);float gl=max(dot(d.xz,${GLOW}),0.);
         vec3 cc=uPal[12]*(.75+.35*exp(-h*4.))+uPal[13]*uMoonI*(exp(-ang*3.2)*.30+exp(-ang*11.)*.28)*(1.-.9*ec)+uPal[15]*pow(gl,3.)*exp(-h*4.5)*.62;c=mix(c,cc,k*.58);}
       gl_FragColor=vec4(max(c,0.),1.);}`,
   });
