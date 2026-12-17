@@ -49,3 +49,36 @@
 
 ### Checks
 - test/keys.py: 28/28 pass. resetTest(all 13, start, lie=1): all get up and come back, moved 0.00, none stuck; only aurora shows a residue (uAur 0.004, urise 0.004, skyV 0.00666), which is the aurora film's own 7 s fade-out outlasting its 5.2 s tail plus the test's 1.5 s settle (pre-existing in visions.js, not changed here).
+
+## Round 3
+
+### C. Lying down (grader: chin-to-chest sniff, puppet quarters, trailing hind legs, camera jump)
+- Sniff rebuilt: the horse now stretches its neck down and noses the grass using its own graze pose (the `eating` clip, the same pose it grazes in all through the meadow), blended in over 1.1 s with a step out of each foreleg and the hind feet; then it sniffs (small dips of the nose at grass level), turns its body a touch (0.05 rad) and paws the ground once with the near fore (lift, reach, scrape back). No chin-to-chest curl. Choice: re-using the graze pose instead of a new neck bend, because this rig's neck is too short to reach the grass from a square stance (the graze pose lowers the chest and widens the forelegs to get there) and because the player has already seen this pose as calm and natural.
+- If the timer ends while it is grazing, the lying down joins at the point where the nose is already at the grass (no head-up-then-down).
+- Timeline is now 5.8 s (inside 4-6): 0-1.1 head down to the grass, 1.1-2.1 sniff and paw, 2.1-3.4 forelegs fold onto the knees (head up to balance, unchanged: the grader liked it), 3.2-4.2 hind legs step under the belly, 4.0-5.0 the quarters roll down onto the right hip as one movement, 4.5-5.6 settles on the chest, 5.0-5.8 the neck settles. Waking in the first 2.1 s just lifts the head; while kneeling (before 4.2 s) it stands back up the way it went down.
+- Hind legs while lying: no longer trailing. The upper (left) hind has the stifle forward against the belly, the hock back by the buttock and the cannon lying forward along the ground with the hoof under the flank; the under (right) hind is folded beneath the belly with the hoof forward, out of sight (round 2 had its hock and hoof sticking out behind under the rump, the "pale hoof" in the close-ups).
+- Contact: every baked frame now puts the lowest point of the skinned body on the ground (lowered if nothing touched; it was only ever raised before). This is what made the getting-up frames look like a leap: hooves hovered above their shadows.
+- Rump shape: not sculpted (the mesh is skinned and shared with the standing horse; no blend shapes). The change of hind-leg fold gives the quarters a clearer thigh and hock outline. Left as a known limit.
+
+### C. Getting up (grader: rearing-dog reach, no head swing, stiff tail, floating)
+- Forelegs reach only half as far (hooves 0.14-0.17 m in front of the shoulders instead of 0.26-0.30), so they brace under the shoulder; the trunk is thrown back less (pitch -0.25 instead of -0.29).
+- Head and neck: forward and low as the front comes up, drawn back a little while it sits on straight forelegs (1.3 s), then a long forward-and-down swing of the neck at the moment the quarters heave up (1.7 s), then up to standing carriage at 2.4 s. The swing is a new neck "reach" (neck root down, head counter-rotated so the face stays forward, no curl).
+- Tail: while lying and rising, each tail joint that would go under the grass is bent up just enough to lie on it, and the tail curls a little to the right, so it falls in a soft curve on the ground and drapes (the hair already collides with the ground). The old rule lifted the whole tail from the root, which made the straight stick.
+
+### C. Grass, flowers, camera
+- Pressed oval bigger and flatter (about 4.3 m x 2.8 m, blades down to 20% height), reaching back over the tail.
+- Flowers (both kinds) are now pressed aside in the same oval while it lies (before, only a 0.9 m circle pushed them, so a lavender stalk could stand through the tail).
+- New: while it lies, the grass along your line of sight to it, between about 2.5 and 5 m from it, is lowered by half, as the bushes already bend aside between camera and horse. This is what lets the lying silhouette read from 6 m at a low camera. From the normal (higher) camera it shows only as a faint lane of shorter grass leading to the horse.
+- `BC.cam` now aims at a fixed height (0.6 m, or a 4th argument) instead of switching from 0.8 to 0.45 m when the horse was half down: that switch was the horizon jump between frames 9 and 10.
+- The "purple wing-shaped artifact" at the top of the ground-level view is Saturn (the ringed planet in the sky), not a fault.
+
+### B. Hints and type (grader: different typeface, dark band, wordy, nagging)
+- Root cause of the typeface: `test/app.html` (the dev page the key sequences were captured on) had no font links, so it fell back to Times; `site/index.html` used Alegreya. The dev page now loads the same fonts (kept in step). Both faces are also requested at start (`document.fonts.load`), so the sound label does not change typeface on screen while fonts arrive. (Hosting the fonts in the folder is brief item G, not done here.)
+- The dark radial band behind the computer hint is gone: same soft text-shadow as the Wisdom text, a little stronger.
+- Keys hint shortened to "W forward · S back · A/D turn · Shift gallop", shown once, fades after 2.8 s.
+
+### Tester: aurora residue
+- The aurora film faded the aurora over 7 s but ended after 5.2 s, so the fade was still running after the film (worse when the horse first had to stand up). The fade is now 5.2 s, ending with the film. resetTest(all 13, start, lie=1): all clean; aurora clean standing, lying and led.
+
+### Checks
+- test/keys.py 28/28; test/real_input.py 800 500 mouse passes, no errors; resetTest all 13 from lying: clean, moved 0.00.
