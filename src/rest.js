@@ -4,7 +4,7 @@
 // front legs first. All of it is authored here on the existing bones as key poses solved with a little inverse
 // kinematics (no CC0 lying-down clip fits this skeleton); the sniff is the horse's own graze pose.
 import { V, height, clamp, lerp, ss, rnd, T } from './stage.js';
-const AFTER = 30, DOWN = 5.8, RISE = 2.4, SNIFF = 2.0, REV = 4.2, EAT = 1.1;
+const AFTER = 30, DOWN = 5.8, RISE = 2.6, SNIFF = 2.0, REV = 4.2, EAT = 1.1;
 const e3 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x) }, win = (a, b, t) => e3((t - a) / (b - a));
 
 // ---- poses: one quaternion per bone and the hips position, sampled from a clip
@@ -43,7 +43,9 @@ function bake(H) {
   const bend = a => { const a4 = a * .32; H.rotM(B.spine_4, X, a4); for (const k of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[k], X, -a4); H.rotM(B.spine_5, X, a * .30); H.rotM(B.spine_6, X, a * .22); H.rotM(B.head, X, a * .16); upd() }; // the neck's root is spine_4, which also carries the shoulders: they are held still
   // the trunk: lowered/moved (y, z), pitched (+ = front down), rolled onto the right hip (+ = belly turns to the left),
   // the croup tucked under with the back level (arch), the chest rolled back part of the way (croll)
-  const trunk = P => { set(mixP(I, E, P.eat || 0)); hipsBy(0, P.y || 0, P.z || 0); if (P.turn) H.rotM(hips, Y, P.turn); H.rotM(hips, X, (P.pitch || 0) - (P.arch || 0)); H.rotM(hips, Z, P.roll || 0); upd(); if (P.arch) { H.rotM(B.spine_1, X, P.arch); upd() } if (P.croll) { H.rotM(B.spine_3, Z, -P.croll); upd() } };
+  const trunk = P => { set(mixP(I, E, P.eat || 0)); hipsBy(0, P.y || 0, P.z || 0); if (P.turn) H.rotM(hips, Y, P.turn);
+    // round 7: fh turns the body on the forehand (the shoulders stay, the quarters swing round): a step of circling before lying down
+    if (P.fh) { const a0 = mp(F.l.hu).add(mp(F.r.hu)); H.rotM(hips, Y, P.fh); upd(); const a1 = mp(F.l.hu).add(mp(F.r.hu)); hipsBy((a0.x - a1.x) / 2, 0, (a0.z - a1.z) / 2) } H.rotM(hips, X, (P.pitch || 0) - (P.arch || 0)); H.rotM(hips, Z, P.roll || 0); upd(); if (P.arch) { H.rotM(B.spine_1, X, P.arch); upd() } if (P.croll) { H.rotM(B.spine_3, Z, -P.croll); upd() } };
   const reach = r => { H.rotM(B.spine_4, X, r * .5); for (const k of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[k], X, -r * .5); H.rotM(B.spine_5, X, r * .12); H.rotM(B.head, X, -r * .38); upd() };
   const neck = N => { if (N.nroll) H.rotM(B.spine_4, Z, -N.nroll); upd(); bend(N.a || 0); if (N.r) reach(N.r); if (N.yaw) { H.rotM(B.spine_5, Y, N.yaw * .45); H.rotM(B.spine_6, Y, N.yaw * .35); H.rotM(B.head, Y, N.yaw * .2) } if (N.tilt) H.rotM(B.head, Z, N.tilt); upd() };
   const F = { l: leg('l'), r: leg('r') }, R = { l: hind('l'), r: hind('r') }, SD = ['l', 'r'];
@@ -56,26 +58,31 @@ function bake(H) {
   const L3 = (x, y, z) => V(x, y, z), cp = o => ({ k: o.k.clone(), f: o.f.clone(), h: o.h.clone(), pole: o.pole });
   // kneeling on both knees: rear on its feet, front down, the head up and forward to balance
   const TK = { y: -.17, z: .02, pitch: .21, eat: .55 }, aK = at(TK);
-  const kneelF = s => { const x = s === 'l' ? .17 : -.17, k = L3(x, .085, aK['s' + s].z + .11), f = L3(x, .065, k.z - .27); return { k, f, h: L3(x, .10, f.z - .18) } };
+  const kneelF = s => { const x = s === 'l' ? .17 : -.17, k = L3(x, .085, aK['s' + s].z + .11), f = L3(x, .065, k.z - .27); return { k, f, h: L3(x, .045, f.z - .17) } }; // round 7: hoof wall on the grass, sole up (no bright sole disc facing the side)
   // the hind legs come under the belly, the back rounds
-  const TG = { y: -.34, z: .02, pitch: .19, arch: .14, eat: .45, roll: -.07 }, aG = at(TG);
-  const gatherB = s => { const x = s === 'l' ? .2 : -.2, h = L3(x, .01, aG['h' + s].z + (s === 'r' ? .21 : .18)); return { h, f: h.clone().add(V(0, .14, -.05)), k: h.clone().add(V(0, .36, -.24)) } };
+  const TG = { y: -.36, z: .02, pitch: .17, arch: .13, eat: .4, roll: -.12 }, aG = at(TG);
+  const gatherB = s => { const x = s === 'l' ? .2 : -.2, h = L3(x, .01, aG['h' + s].z + (s === 'r' ? .21 : .18)); return { h, f: h.clone().add(V(0, .14, -.05)), k: h.clone().add(V(0, .40, -.22)) } };
+  // round 7: as the quarters come down the hocks bend more and more over the planted hooves (no stilts)
+  const crB = (s, ky, kz) => { const o = gatherB(s); o.k = o.h.clone().add(V(0, ky, kz)); return o };
   // lying on the chest, the quarters resting on the right hip; hind legs folded to the left, the near (left) one on top,
   // the forelegs folded under the chest, knees forward, hooves tucked back beneath
-  const TL = { y: -.80, z: .08, pitch: .02, roll: -.31, croll: -.05 }, aL = at(TL), NL = { a: .10, r: .12, nroll: -.06, yaw: -.12, tilt: .03 };
+  const TL = { y: -.80, z: .08, pitch: -.05, roll: -.36, croll: -.05 }, aL = at(TL), NL = { a: .10, r: .12, nroll: -.06, yaw: -.12, tilt: .03 };
   const lieF = s => { const sh = aL['s' + s]; if (s === 'r') { const k = L3(-.17, .10, sh.z + .24), f = L3(-.13, .065, k.z - .27); return { k, f, h: L3(-.10, .07, f.z - .15) } }
     const k = L3(.15, .09, sh.z + .36), f = L3(.10, .075, k.z + .13); return { k, f, h: L3(.07, .045, f.z + .06) } }; // round 6: asymmetric, one tucked under, one half out
   // hind legs, folded forward under the belly as a real horse lies: the upper (right) one beside the body with the stifle forward,
   // the hock flexed on the ground under the point of the buttock (never behind it), the cannon tucked forward along the ground and
   // the hoof under the belly towards the girth; the under (left) one folded beneath the belly, hoof forward and to the right, out of sight
   // round 5: the hocks fold under the quarters and the hooves stay back by the stifles (no cannon thrown forward like a dog's)
-  const lieB = s => { const hp = aL['h' + s]; return s === 'r' ? { k: L3(hp.x - .26, .10, hp.z - .10), f: L3(hp.x - .10, .13, hp.z + .19), h: L3(hp.x - .15, .04, hp.z + .25), pole: V(-.35, .15, .9) }
-    : { k: L3(hp.x - .15, .07, hp.z - .04), f: L3(hp.x - .27, .055, hp.z + .24), h: L3(hp.x - .31, .05, hp.z + .37), pole: V(-.45, -.05, .9) } }; // round 6: the under hock tucked in beneath the body (no pale stilt from behind)
+  // round 7: the upper (right) hind folds with the hock on the ground right under the hip joint (not behind the buttock, not out
+  // to the side), the cannon lying forward along the grass beside the belly and the hoof under the flank; the under (left) hind
+  // folds flat beneath the quarters with the stifle down and out (no bulge lifting the left flank), hoof under the belly
+  const lieB = s => { const hp = aL['h' + s]; return s === 'r' ? { k: L3(hp.x - .13, .07, hp.z - .07), f: L3(hp.x - .11, .075, hp.z + .29), h: L3(hp.x - .01, .04, hp.z + .36), pole: V(-.25, -.3, .9) }
+    : { k: L3(hp.x - .14, .06, hp.z - .30), f: L3(hp.x - .24, .05, hp.z + .05), h: L3(hp.x - .30, .04, hp.z + .17), pole: V(.2, -1, .5) } };
   // getting up: the front is propped up first, then each foreleg in turn is planted ahead of the chest with the hoof flat and the
   // cannon upright (forearm forward, like a horse's first step out of lying), then the front pushes up over them onto straight forelegs
   const TP = { y: -.62, z: .06, pitch: -.12, roll: -.12, croll: -.06 }, aP = at(TP);
   const TS = { y: -.56, z: .13, pitch: -.29, roll: -.07, croll: -.03 }, aS2 = at(TS);
-  const plantF = s => { const sh = aP['s' + s], x = s === 'l' ? .16 : -.16, h = L3(x, .03, sh.z + (s === 'r' ? .10 : .08)), f = h.clone().add(V(0, .08, -.09)); return { h, f, k: L3(x, .27, sh.z + .16) } }; // round 6: the knee comes forward on its arc round the elbow (too close to the shoulder and the elbow flips up and out) // round 6: hoof just ahead of the chest, under where the shoulder will be
+  const plantF = s => { const sh = aP['s' + s], x = s === 'l' ? .15 : -.15, h = L3(x, .03, sh.z + (s === 'r' ? .10 : .08)), f = h.clone().add(V(0, .08, -.09)); return { h, f, k: L3(x, .27, sh.z + .16) } }; // round 6: the knee comes forward on its arc round the elbow (too close to the shoulder and the elbow flips up and out) // round 6: hoof just ahead of the chest, under where the shoulder will be
   const sitF = s => { const h = plantF(s).h; return { h, f: h.clone().add(V(0, .16, -.09)), k: h.clone().add(V(0, .45, -.09)) } };
   // folding the forelegs on the way down, both together: the knees bend forward and down, the hooves stay on the ground and roll over onto the toe
   const bendF = s => { const kn = kneelF(s), x = kn.k.x, k = L3(x, .29, kn.k.z + .06), f = L3(x, .11, k.z - .23); return { k, f, h: L3(x, .03, f.z - .13) } };
@@ -87,31 +94,41 @@ function bake(H) {
   const track = (keys, lf) => t => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1, st2] = keys[i], u = e3((t - t0) / (t1 - t0)); return lf(v0, v1, u, st2) } return keys[keys.length - 1][1] };
   const pose = (C, t) => { trunk(C.T(t)); neck(C.N(t)); for (const s of SD) { fore(s, C['f' + s](t)); back(s, C['b' + s](t)) } };
   const add = (o, k, f, h) => ({ k: o.k.clone().add(k), f: o.f.clone().add(f), h: o.h.clone().add(h) });
-  const pawU = add(stE.fl, V(-.03, .14, .15), V(-.04, .22, .14), V(-.05, .20, .20)), pawS = add(stE.fl, V(-.02, .04, .05), V(-.03, .03, .02), V(-.04, .005, .0));
+  // round 7: the near (right) fore paws twice, knee lifted high, the hoof scraping back over the grass
+  const pawU = add(stE.fr, V(.18, .20, .16), V(.2, .30, .15), V(.22, .26, .22)), pawU2 = add(stE.fr, V(.18, .15, .12), V(.2, .23, .12), V(.22, .19, .17)), pawS = add(stE.fr, V(.15, .04, .03), V(.17, .03, .0), V(.19, .005, -.03));
+  // round 7: circling: the stance turned on the forehand (about the shoulders, as the trunk's fh does)
+  set(E); const S0 = mp(F.l.hu).add(mp(F.r.hu)).multiplyScalar(.5); const rotY = (o, a) => { const r = {}; for (const k of ['k', 'f', 'h']) { const d = o[k].clone().sub(S0); d.y = 0; d.applyAxisAngle(Y, a); r[k] = V(S0.x + d.x, o[k].y, S0.z + d.z) } return r };
   // lying down, 5.8 s: 0-1.1 the neck stretches down to the grass (its own graze pose, a step out with the forelegs); 1.1-2.0 sniffs
   // and paws once; 2.0-3.4 both forelegs bend together and it goes down onto its knees, the head kept low and forward (balance);
   // 3.3-4.1 the hind legs step in under the belly; 4.0-5.5 the quarters come down slowly, leaning onto the left hip; 4.9-5.7 the
   // forelegs fold under the chest; only once the body is down (5.0-5.8) do the head and neck come up to rest
   // the graze stance has the forelegs splayed wide; before folding, each steps in under the shoulder
   const stN = s => { const o = cp(stE['f' + s]), dx = (s === 'l' ? .26 : -.26) - o.h.x; for (const k of ['k', 'f', 'h']) o[k].x += dx * (k === 'k' ? .8 : 1); return o };
+  // round 7: 1.1-2.1 the near fore paws twice; 2.0-3.1 the quarters step round (turn on the forehand) and the hind feet come in
+  // under the belly, the weight going back; 3.1-3.8 the knees bend and it kneels, the head swung low to one side so a camera in
+  // front sees the knees and chest; 3.9-5.4 the hocks bend over the planted hooves and the quarters come down, rolling onto the
+  // left hip all the way; 5.4-5.8 the chest settles with a small bounce and the head comes up
   const DownC = {
-    T: track([[0, {}], [EAT, { eat: 1 }], [1.7, { eat: 1, turn: .05 }], [2.0, { eat: 1, turn: .05 }], [2.4, { eat: .9, turn: .04 }], [2.95, { y: -.04, z: .01, pitch: .13, eat: .75, turn: .03 }], [3.5, { ...TK, turn: .02 }], [3.65, { ...TK, turn: .02 }], [4.15, TG],
-      [4.8, { y: -.55, z: .04, pitch: .15, roll: -.16, croll: -.05, arch: .10, eat: .3 }], [5.4, { y: -.77, z: .07, pitch: .05, roll: -.21, croll: -.10, arch: .03 }], [5.8, TL]], lerpT),
-    N: track([[0, {}], [2.2, {}], [3.1, { r: .42, yaw: .28 }], [4.1, { r: .5, a: -.07, yaw: .42 }], [4.9, { r: .42, a: -.05, yaw: .26 }], [5.8, NL]], lerpT), // round 6: the head a little aside while kneeling, so the knees and chest show from the front
-    fl: track([[0, st.fl], [.8, stE.fl, .06], [1.35, stE.fl], [1.6, pawU], [1.85, pawS], [1.98, stE.fl], [2.26, stN('l'), .05], [2.92, bendF('l')], [3.45, kneelF('l')], [4.9, kneelF('l')], [5.7, lieF('l')]], lerpL),
-    fr: track([[.2, st.fr], [1.0, stE.fr, .06], [2.05, stE.fr], [2.36, stN('r'), .05], [2.98, bendF('r')], [3.5, kneelF('r')], [4.95, kneelF('r')], [5.75, lieF('r')]], lerpL),
-    bl: track([[.3, st.bl], [.9, stE.bl, .05], [3.6, stE.bl], [4.05, gatherB('l'), .08], [4.15, gatherB('l')], [5.45, lieB('l')]], lerpL),
-    br: track([[.5, st.br], [1.1, stE.br, .05], [3.45, stE.br], [3.9, gatherB('r'), .08], [4.15, gatherB('r')], [5.35, lieB('r')]], lerpL) };
-  // getting up, 2.4 s, front legs first: the head and neck swing forward and down, the front props up and the right foreleg, then
-  // the left, is planted ahead of the chest (hoof flat, cannon upright); the head swings up as the forelegs push the front up onto
-  // straight legs; then forward and down again as the hind legs scramble in under it and the quarters heave up; head to standing carriage
+    T: track([[0, {}], [EAT, { eat: 1 }], [1.4, { eat: 1, z: .015 }], [1.95, { eat: 1, z: .01 }], [2.45, { eat: .95, fh: .10 }], [2.6, { eat: .95, fh: .10 }], [3.1, { eat: .85, y: -.05, z: -.04, pitch: .01 }],
+      [3.4, { y: -.09, z: -.02, pitch: .10, eat: .75 }], [3.8, TK], [3.95, TK], [4.4, TG],
+      [4.9, { y: -.57, z: .04, pitch: .12, roll: -.25, croll: -.03, arch: .08, eat: .25 }], [5.38, { y: -.77, z: .07, pitch: .02, roll: -.34, croll: -.05, arch: .02 }], [5.58, { y: -.80, z: .08, pitch: -.02, roll: -.39, croll: -.08 }], [5.8, TL]], lerpT),
+    N: track([[0, {}], [2.7, {}], [3.4, { r: .42, yaw: .55 }], [4.2, { r: .5, a: -.07, yaw: .8 }], [4.95, { r: .42, a: -.05, yaw: .4 }], [5.45, { a: .02, r: .12, yaw: -.05 }], [5.6, { a: .14, r: .1, yaw: -.1 }], [5.8, NL]], lerpT),
+    fl: track([[0, st.fl], [.8, stE.fl, .06], [2.65, stE.fl], [2.9, stN('l'), .05], [3.38, bendF('l')], [3.8, kneelF('l')], [4.95, kneelF('l')], [5.7, lieF('l')]], lerpL),
+    fr: track([[.2, st.fr], [1.0, stE.fr, .06], [1.18, stE.fr], [1.42, pawU], [1.6, pawS], [1.76, pawU2], [1.95, pawS], [2.15, stN('r')], [3.0, stN('r')], [3.42, bendF('r')], [3.82, kneelF('r')], [5.0, kneelF('r')], [5.75, lieF('r')]], lerpL),
+    bl: track([[.3, st.bl], [.9, stE.bl, .05], [2.15, stE.bl], [2.5, rotY(stE.bl, .10), .07], [2.8, rotY(stE.bl, .10)], [3.15, gatherB('l'), .07], [3.95, gatherB('l')], [4.4, crB('l', .30, -.28)], [4.9, crB('l', .17, -.30)], [5.45, lieB('l')]], lerpL),
+    br: track([[.5, st.br], [1.1, stE.br, .05], [2.0, stE.br], [2.35, rotY(stE.br, .10), .07], [2.65, rotY(stE.br, .10)], [3.02, gatherB('r'), .07], [3.95, gatherB('r')], [4.4, crB('r', .30, -.28)], [4.9, crB('r', .17, -.30)], [5.35, lieB('r')]], lerpL) };
+  // getting up, 2.6 s, front legs first (round 7: one foreleg after the other): the head and neck swing forward and down; the
+  // right foreleg is put out ahead of the chest and planted, then straightens as the front props up over it; only then the left
+  // one is planted; the chest rises over both (0.45 s) onto straight forelegs, the hind legs folded under it, hocks on the grass;
+  // then the hocks come up and the quarters heave, the neck thrown forward and down; head to standing carriage
+  const plantS = s => { const o = plantF(s); return { h: o.h, f: o.h.clone().add(V(0, .12, -.03)), k: o.h.clone().add(V(0, .44, -.05)) } };
   const RT = RISE, UpC = {
-    T: track([[0, TL], [.3, { ...TL, pitch: .05, z: .1 }], [.75, TP], [1.12, TS], [1.36, TS], [1.72, TU], [2.15, { y: -.02, z: .02, pitch: -.03 }], [2.4, {}]], lerpT),
-    N: track([[0, NL], [.5, { a: .3, r: .9 }], [.7, { a: .28, r: .8 }], [1.1, { a: -.12, r: .15 }], [1.35, { a: -.06, r: .2 }], [1.78, { a: .12, r: 1.3 }], [2.05, { a: .05, r: .5 }], [2.4, {}]], lerpT),
-    fr: track([[.15, lieF('r')], [.6, plantF('r')], [1.15, sitF('r')], [1.9, sitF('r')], [2.35, st.fr, .05]], lerpL),
-    fl: track([[.38, lieF('l')], [.82, plantF('l'), .02], [1.15, sitF('l')], [1.95, sitF('l')], [2.4, st.fl, .05]], lerpL),
-    bl: track([[.8, lieB('l')], [1.2, underB('l', .06, .22), .05], [1.45, underB('l', .12, .40), .03], [1.7, underB('l', .10, .40)], [2.25, st.bl, .03]], lerpL),
-    br: track([[.86, lieB('r')], [1.26, underB('r', .06, .22), .05], [1.52, underB('r', .11, .40), .03], [1.72, underB('r', .09, .40)], [2.3, st.br, .03]], lerpL) }; // round 6: both hind hooves planted well under the belly before the quarters heave
+    T: track([[0, TL], [.3, { ...TL, pitch: .04, z: .1 }], [.85, { y: -.67, z: .08, pitch: -.09, roll: -.20, croll: -.05 }], [1.05, TP], [1.5, TS], [1.7, TS], [2.05, TU], [2.4, { y: -.02, z: .02, pitch: -.03 }], [2.6, {}]], lerpT),
+    N: track([[0, NL], [.4, { a: .3, r: .9 }], [.75, { a: .24, r: .72 }], [1.05, { a: .1, r: .5 }], [1.5, { a: -.12, r: .15 }], [1.7, { a: -.06, r: .2 }], [2.1, { a: .12, r: 1.3 }], [2.35, { a: .05, r: .5 }], [2.6, {}]], lerpT),
+    fr: track([[.12, lieF('r')], [.55, plantF('r'), .03], [.85, plantS('r')], [1.5, sitF('r')], [2.15, sitF('r')], [2.55, st.fr, .05]], lerpL),
+    fl: track([[.6, lieF('l')], [1.0, plantF('l'), .02], [1.5, sitF('l')], [2.2, sitF('l')], [2.6, st.fl, .05]], lerpL),
+    bl: track([[.85, lieB('l')], [1.4, underB('l', .06, .13), .04], [1.65, underB('l', .08, .16)], [1.9, underB('l', .12, .40)], [2.45, st.bl, .03]], lerpL),
+    br: track([[.9, lieB('r')], [1.45, underB('r', .06, .13), .04], [1.7, underB('r', .08, .16)], [1.95, underB('r', .11, .40)], [2.5, st.br, .03]], lerpL) };
   const LieC = { T: () => TL, N: () => NL, fl: () => lieF('l'), fr: () => lieF('r'), bl: () => lieB('l'), br: () => lieB('r') };
   // nothing below the grass: hooves and fetlocks kept on top of it; if the skinned body still dips under, the whole body comes up
   // the muzzle never goes into the grass: if it would, the neck lifts from its root just enough (head low and forward, not buried)
@@ -152,7 +169,7 @@ export class Rest {
     else if (this.state === 'lying') this.t += dt;
     else if (this.state === 'rise') { this.t += dt; const c = H.clip; if (this.early ? this.t > .8 : this.rev ? c.ph < .002 : c.c === 'rise' && c.ph > .995 || this.t > 3) this.stood() }
     // how far down it is: grass, camera and hair follow this
-    const lie = this.state === 'down' ? ss(3.0, 5.4, this.t) : this.state === 'lying' ? 1 : this.state === 'rise' ? (this.early ? 0 : this.rev ? ss(3.0, 5.4, H.clip.ph * DOWN) : 1 - ss(1.2, 2.2, this.t)) : 0; this.lie = lie; H.lie = lie; H.u.uLie.value = lie; L.low = lie * .5; H.calm = this.state === 'rise' ? 1 - ss(2.3, 3.2, this.t) : this.state === 'down' ? ss(3.8, 4.6, this.t) * .7 : this.state === 'lying' ? .5 : 0; // hair carried with the neck (no mane standing up on a head swing)
+    const lie = this.state === 'down' ? ss(3.0, 5.4, this.t) : this.state === 'lying' ? 1 : this.state === 'rise' ? (this.early ? 0 : this.rev ? ss(3.0, 5.4, H.clip.ph * DOWN) : 1 - ss(1.3, 2.4, this.t)) : 0; this.lie = lie; H.lie = lie; H.u.uLie.value = lie; L.low = lie * .5; H.calm = this.state === 'rise' ? 1 - ss(2.5, 3.3, this.t) : this.state === 'down' ? ss(3.8, 4.6, this.t) * .7 : this.state === 'lying' ? .5 : this.hcalm || 0; // hair carried with the neck (no mane standing up on a head swing)
     // the body follows the slope of the ground while it lies on it
     if (lie > 0) { const p = H.p, sx = Math.sin(H.yaw), cz = Math.cos(H.yaw), q = .7, fw = height(p.x + sx * q, p.z + cz * q) - height(p.x - sx * q, p.z - cz * q), sd = height(p.x + cz * q * .7, p.z - sx * q * .7) - height(p.x - cz * q * .7, p.z + sx * q * .7); H.pitch = lerp(H.pitch || 0, -Math.atan2(fw, 2 * q), lie); H.bank = lerp(H.bank || 0, Math.atan2(sd, 1.4 * q), lie) }
     // where the ground is, for the hair
@@ -182,6 +199,9 @@ export class Rest {
     this.tail(); H.bones[B.ribcage_middle].scale.set(1, 1, 1);
     // round 6: the trot reads from behind too: the croup's two beats a stride a little deeper, and the tail lifting and falling with them
     if (this.state === 'up') { const tl = H.layers.find(l => l.c === 'trot'), w = tl ? (tl === H.layers[0] ? 1 : ss(0, 1, tl.w)) * clamp(((H.sp || 0) - 1.6) / 1.2, 0, 1) : 0; if (w > 0) { const hp = H.bones[B.hips].position, b = (hp.z - 1.268) / .043; hp.z += (hp.z - 1.268) * .7 * w; H.rotM(B.tail_1, X, -b * .09 * w); H.rotM(B.tail_2, X, -b * .06 * w) } }
+    // round 7: a fast swing of the head while standing (lifting it from the grass to step off on the first W) carries the mane
+    // with the neck for a moment, so the locks lift a little and fall back instead of standing up like a crest
+    if (this.state === 'up' && dt > 0) { const g = H.group, hp = this._hp || (this._hp = V()), gi = this._hgi || (this._hgi = new T.Matrix4()); g.updateMatrixWorld(true); gi.copy(g.matrixWorld).invert(); hp.setFromMatrixPosition(H.bones[B.mouth_tip].matrixWorld).applyMatrix4(gi); const o = this._hq, v = o ? hp.distanceTo(o) / dt : 0; this._hq = (o || V()).copy(hp); this.hcalm = Math.max((this.hcalm || 0) * Math.exp(-dt / .7), clamp((v - .7) / 1.1, 0, 1) * .9) } else { this._hq = null; this.hcalm = 0 }
     if (k <= 0) return;
     // slow breathing: the barrel rises and falls about every five seconds
     const br = Math.sin(t * 1.25) * .5 + .5; H.rotM(B.ribcage_middle, X, -(br - .5) * .09 * k); H.rotM(B.spine_3, X, -(br - .5) * .02 * k); H.bones[B.ribcage_middle].scale.set(1 + (br - .5) * .045 * k, 1 + (br - .5) * .03 * k, 1); // the barrel swells a little with each breath
@@ -192,9 +212,10 @@ export class Rest {
     // the head droops over a minute or so, mostly from the neck, with the eyes half closing; a look round lifts it again
     if (this.state === 'lying') this.droop = Math.min(1, this.droop + dt / 20); const d = e3(this.droop) * (1 - gw) * k; // round 6: deeper and slower, the nose near the grass by about 20 s
     // the droop comes from the neck's root (the neck stays long, it does not bunch up), and stops with the muzzle just above the grass
-    const dr = d * .36; H.rotM(B.spine_4, X, dr); for (const q of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[q], X, -dr);
-    H.rotM(B.spine_5, X, d * .15 - gw * .12 * k); H.rotM(B.spine_6, X, d * .10); H.rotM(B.head, X, d * .26 + Math.sin(t * .37) * .02 * k); H.off.lids = this.state === 'lying' ? d * .62 : 0;
-    if (d > 0) { const g = H.group, m = this._mv || (this._mv = V()), bs = H.bones; g.position.set(H.p.x, H.p.y + H.lift, H.p.z); g.updateMatrixWorld(true); let low = 9; for (const nm of ['mouth_tip', 'head_leaf', 'nose']) { m.setFromMatrixPosition(bs[B[nm]].matrixWorld); low = Math.min(low, m.y - height(m.x, m.z)) } const need = .045 - low; if (need > 0) { const a = Math.min(dr + d * .1, need / .95); H.rotM(B.spine_4, X, -a); for (const q of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[q], X, a) } }
+    // round 7: the neck lowers forward from its root and the head hangs ahead of the knees, the muzzle resting just above the grass (no curl to the knee)
+    const D7 = [.85, -.12, -.08, -.4], dr = d * D7[0]; H.rotM(B.spine_4, X, dr); for (const q of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[q], X, -dr);
+    H.rotM(B.spine_5, X, d * D7[1] - gw * .12 * k); H.rotM(B.spine_6, X, d * D7[2]); H.rotM(B.head, X, d * D7[3] + Math.sin(t * .37) * .02 * k); H.off.lids = this.state === 'lying' ? d * .62 : 0;
+    if (d > 0) { const g = H.group, m = this._mv || (this._mv = V()), bs = H.bones; g.position.set(H.p.x, H.p.y + H.lift, H.p.z); g.updateMatrixWorld(true); let low = 9; for (const nm of ['mouth_tip', 'head_leaf', 'nose']) { m.setFromMatrixPosition(bs[B[nm]].matrixWorld); low = Math.min(low, m.y - height(m.x, m.z)) } const need = .08 - low; if (need > 0) { const a = Math.min(dr + d * .1, need / .95); H.rotM(B.spine_4, X, -a); for (const q of ['front_scapula_l', 'front_scapula_r', 'ribcage_front']) H.rotM(B[q], X, a) } }
     // ear flicks: one ear (sometimes both) turns back and returns, every few seconds
     const E = this.ear; E.t -= dt; if (E.t < 0 && E.k <= 0) { E.k = 1; E.s = rnd() < .5 ? 1 : -1; E.b = rnd() < .3 } { const sl = this.state === 'lying' ? k : 0; H.rotM(B.ear_1_l, Y, Math.sin(t * .53) * .32 * sl); H.rotM(B.ear_1_r, Y, -Math.sin(t * .41 + 2) * .32 * sl) } // the ears drift round slowly on their own, listening
     if (E.k > 0) { E.k -= dt / .9; const f = Math.sin((1 - Math.max(E.k, 0)) * Math.PI) * k; for (const s of E.b ? [1, -1] : [E.s]) { H.rotM(B[s > 0 ? 'ear_1_l' : 'ear_1_r'], Y, f * 1.05 * s); H.rotM(B[s > 0 ? 'ear_1_l' : 'ear_1_r'], X, -f * .45) } if (E.k <= 0) E.t = 1.4 + rnd() * 3.2 }
@@ -202,7 +223,7 @@ export class Rest {
   // the tail falls soft and curved along the ground while it lies and while it rises: it curls a little to the right, and each
   // joint that would go under the grass bends up just enough to lie on it (the hair then drapes on the ground by itself)
   tail() {
-    const H = this.H, B = H.B, lie = this.state === 'up' ? 0 : Math.max(this.lie, this.state === 'rise' ? 1 - ss(1.4, 2.4, this.t) : 0); if (lie <= 0) return;
+    const H = this.H, B = H.B, lie = this.state === 'up' ? 0 : Math.max(this.lie, this.state === 'rise' ? 1 - ss(1.5, 2.6, this.t) : 0); if (lie <= 0) return;
     const Y = this._Y, g = H.group, inv = this._gi || (this._gi = new T.Matrix4()), a = this._ta || (this._ta = V()), c = this._tc || (this._tc = V()), t = this._tt || (this._tt = V()), ax = this._tx || (this._tx = V());
     H.rotM(B.tail_1, Y, .10 * lie); H.rotM(B.tail_2, Y, .2 * lie); H.rotM(B.tail_3, Y, .28 * lie); H.rotM(B.tail_4, Y, .26 * lie); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
     for (const [i, j] of [['tail_1', 'tail_2'], ['tail_2', 'tail_3'], ['tail_3', 'tail_4'], ['tail_4', 'tail_leaf']]) {

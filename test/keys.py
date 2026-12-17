@@ -46,7 +46,7 @@ with sync_playwright() as p:
     g.mouse.move(W*.5,H*.4);g.mouse.down();g.mouse.move(W*.5-150,H*.45,steps=6);g.mouse.up();s=run(1);check('drag does not wake it',s['state']=='lying',s)
     g.mouse.wheel(0,200);s=run(.5);check('zoom does not wake it',s['state']=='lying',s)
     # a movement key gets it up, front legs first, in under 3 s, then it goes
-    g.keyboard.down('w');s=run(.2);check('W wakes it',s['state']=='rise',s);s=run(2.3);check('up within 3 s',s['state']=='up',s);s=run(1);g.keyboard.up('w');check('then it walks',s['sp']>.3,s)
+    g.keyboard.down('w');s=run(.2);check('W wakes it',s['state']=='rise',s);s=run(2.7);check('up within 3 s',s['state']=='up',s);s=run(1);g.keyboard.up('w');check('then it walks',s['sp']>.3,s)
     # wisdom gets it up first
     ev('BC.lie(1)');run(.5);ev("app.wisdom('moon');0");s=run(.5);check('Wisdom wakes it',s['state']=='rise',s);s=run(2.6);check('Wisdom: up, then the transformation',s['state']=='up' and ev('app.state')=='vision',s)
     print('errors',errs);print(len(ok),'passed',len(bad),'failed',bad);b.close()

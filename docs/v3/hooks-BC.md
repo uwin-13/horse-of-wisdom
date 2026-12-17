@@ -14,12 +14,12 @@ Everything here exists only in dev mode (`window.__DEV=1`, as `test/cap.py` and 
 | `BC.idle(sec)` | Set the idle timer (seconds without input). `BC.idle(29)` then `run(1.5)` lies it down. |
 | `BC.after(sec)` | Change the 30 s threshold (returns it). `BC.after()` reads it. |
 | `BC.scrub('down', t)` | Pose of the lying-down at time `t` (0..`BC.times.down` = 5.8 s). The first call for a given `t` plays the 0.6 s before `t` and stops at `t` (so mane and tail arrive moving with the body, not flung); a second call with the same `t` snaps exactly to it. Holds that pose until the next scrub, `BC.lie`, `BC.wake` or `BC.stand()`. |
-| `BC.scrub('up', t)` | Same for the getting-up at time `t` (0..`BC.times.rise` = 2.4 s), from lying. |
+| `BC.scrub('up', t)` | Same for the getting-up at time `t` (0..`BC.times.rise` = 2.6 s since round 7), from lying. |
 | `BC.cam(view, dist=6, height=1.0, aim=0.6)` | Fixed camera on the horse: `'side'` (its right), `'left'`, `'front'`, `'back'`, or a number = degrees round from its nose (0 front, 90 its left, 180 behind, -90 its right, -45 front-right three-quarter...). Aims at `aim` m above the ground at the horse, always the same (it no longer jumps when the horse is half down). `BC.cam()` returns to the normal camera. Call after `at(...)`/scrub; it is fixed in place where the horse is then. |
 | `BC.ground()` | `{lowest, under}`: lowest point of the skinned body above the real ground in metres (negative = through it) and how many vertices are more than 1 cm under. A standing horse on gentle slopes already reads about -0.01 to -0.1 (hooves are not fitted to slopes); lying on flat ground reads about -0.02 to -0.03 with under 10 vertices (the belly pressing the turf); the held lying pose, the end of the lying-down and the start of the getting-up are now the same pose. |
 | `BC.input()` | Who leads now: `'keys'` or `'mouse'`. |
 | `BC.keys()` | Key state: held keys, `kh` (heading the keys ask for), `kt` (seconds W/S held), `kgo` (tap walk left), `vt` (asked speed). |
-| `BC.times` | `{down: 5.8, rise: 2.4}` seconds. |
+| `BC.times` | `{down: 5.8, rise: 2.6}` seconds (rise was 2.4 before round 7). |
 
 `H._bc.sample(clip, phase)` returns a clip pose; `H.skinLow()` is also there (lowest skinned point in the horse's own model space, used when the motion is baked).
 
@@ -38,9 +38,9 @@ Hair while getting up: `H.calm` (0..1, set by rest.js: 1 while getting up, fadin
 
 ## States to try with real input
 - Lie down by the timer: open the page, do nothing for 30 s (graze may move it a little early on, but it stands still in the last ~12 s).
-- Wake it: any of W A S D / arrows, a click on the horse, moving the light away while leading, a tap on the field (touch), or Wisdom. Gets up in 2.4 s (if caught in the first 2.1 s it just lifts its head; if caught kneeling, before 4.2 s, it stands back up the way it went). If the timer ends while it grazes, the lying down starts at 1.1 s (nose already at the grass).
+- Wake it: any of W A S D / arrows, a click on the horse, moving the light away while leading, a tap on the field (touch), or Wisdom. Gets up in 2.6 s (round 7; was 2.4) (if caught in the first 2.1 s it just lifts its head; if caught kneeling, before 4.2 s, it stands back up the way it went). If the timer ends while it grazes, the lying down starts at 1.1 s (nose already at the grass).
 - Does not wake: dragging to look around, the wheel/pinch, mouse moves in free mode, Esc.
-- Keys hint (once, after the first key starts leading): "W walks on, A and D turn, Shift gallops", fades after 2.8 s. The horse steps off within about 0.2 s of the first W (0.16 m/s after 0.1 s, 0.4 m/s after 0.3 s). `test/app.html` now loads the same Google fonts as `site/index.html`.
+- Keys hint (once, after the first key starts leading): "W walks on, A and D turn, Shift gallops". Round 7: fades in over 0.4 s (class `quick` on `#hint`), stays 4.2 s, then fades out over 1.4 s (was 2.8 s with a 1.4 s fade in, unreadable). The horse steps off within about 0.2 s of the first W (0.16 m/s after 0.1 s, 0.4 m/s after 0.3 s). `test/app.html` now loads the same Google fonts as `site/index.html`.
 - Keys: W away from the camera, S toward it, A/D turn the heading (A/D alone: it walks round in a small circle, about 1 m/s). A tap walks ~1 s; holding W/S walks, then trots after 1.2 s; Shift+W gallops. Arrows the same. Pressing any of them starts leading (first hint changes to the keys). While the keys lead and it moves, the camera keeps closer (about 6.3 m at a trot instead of 8.5) and more nearly straight behind.
 - Hint (round 6): on a computer it sits above Wisdom on a very soft dark oval (radial gradient). To see it on the dev page (no real clock for CSS transitions): `app.say('Click the horse, or use WASD'); const p=$('#hint'); p.style.transition='none'; p.style.opacity=1`.
 - Trot from behind (round 6): croup bounce deeper and tail lifting with it at trot speed; while the keys lead the camera falls back to about 7.5 m at a trot (5.9 m walking): `L.dist`.
@@ -58,3 +58,11 @@ Hair while getting up: `H.calm` (0..1, set by rest.js: 1 while getting up, fadin
 ## Scripts
 - `python3 test/keys.py [W H]` — real keyboard and mouse on the dev page: WASD, ramp, handover, drag-look, 30 s timer, wake by key and by Wisdom. Prints PASS/FAIL lines.
 - `test/reset.js`: `resetTest(names, spots, 1)` starts each transformation with the horse lying down.
+
+## Round 7 (what changed for testing)
+- Lying down, `BC.scrub('down', t)` useful times: 1.1 nose at the grass; 1.42 and 1.76 the RIGHT (near, `BC.cam('side')`) foreleg lifted high to paw, 1.6 / 1.95 scraping back; 2.0-2.6 the quarters step round (turn on the forehand, `fh` in the trunk channel), hind feet stepping out and back in under the belly by 3.15; 3.1 weight back; 3.4 knees bending; 3.8-3.95 kneeling (head swung low to its left, so `BC.cam('front')` shows the knees and chest); 4.4 hocks bent over the planted hind hooves, quarters coming down; 4.9 half down, leaning onto the left hip (roll 0.25); 5.4 down; 5.5-5.8 small settle (chest dips ~2 cm, roll overshoots then eases back).
+- Lying pose: roll 0.36 rad onto the left hip, front slightly up (pitch -0.05) so the quarters sit lower; upper (right) hind: hock on the grass under the hip joint, cannon lying forward along the grass beside the belly, hoof turned in under the flank; under (left) hind folded beneath the quarters with its hock under the tail root (no bulge lifting the left flank). Best checks: `BC.cam('side',3.5,.6,.35)`, `BC.cam('back',3.5,.9,.35)`, `BC.cam(-135,3.5,.8,.35)`.
+- Head droop: now lowers forward from the neck root with the head hanging ahead of the knees (muzzle about 0.3 m ahead of the knee, held 8 cm above the ground; was curling down to the knee). `BC.lie(1)`, `run(18)` shows it (look rounds lift it at about 4-10 s and again later; `L.rest.gw` > 0 while one runs).
+- Getting up, `BC.scrub('up', t)`: 0.4 head and neck forward and down; 0.55 right foreleg put out and planted; 0.85 it has straightened under the propped front; 0.6-1.0 the left foreleg is planted only then; 1.05-1.5 the chest rises over both (0.45 s); 1.4-1.7 sitting on straight forelegs with the hind legs folded under it, hocks on the grass (visible from the side); 1.9 hocks up; 2.05 quarters heave, neck forward and down; 2.6 standing.
+- Mane on a quick head lift while standing (e.g. first W from grazing): `L.rest.hcalm` (0..0.9) rises when the muzzle moves faster than 0.7 m/s relative to the body and decays over ~0.7 s; it feeds `H.calm`, so the mane is carried with the neck instead of standing up. Press W while it grazes and check `H.calm` > 0.5 for the first ~0.3 s.
+- `test/keys.py`: the "up within 3 s" check now waits 2.9 s after the key (rise is 2.6 s).

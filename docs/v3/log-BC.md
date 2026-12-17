@@ -167,3 +167,31 @@
 
 ### Checks (round 6)
 - npm run build ok; site/index.html loads with no console errors; test/real_input.py 800 500 mouse passes, no errors. test/keys.py 28/28. resetTest(all 13 + wings + herd, (-30,3,0), lie=1): all clean, moved 0.00. marathon(20) x 3: log empty. BC.ground() lying -0.02 to -0.03 m.
+
+## Round 7
+
+### C. Resting pose (grader: stick-like hind cannon, upright dome from behind, rubbery quarters, curled head)
+- Found by measuring the joints: the lying body was held 6 cm too high by the half-out left foreleg, so the hocks hovered 0.14 m up and the right hock stood 0.5 m out to the side and behind the hip - the "rod with a knob". The trunk now tips front-up a little (pitch -0.05) so the quarters sit lower, and is rolled further onto the left hip (0.36 rad, ~21 degrees; the grader asked for 10-15 more visible, the old 0.31 did not read).
+- Upper (right) hind re-posed: hock on the grass right under the hip joint (not behind the buttock, only 0.13 m out), cannon lying forward along the grass beside the belly, hoof turned in under the flank (hoof wall, not an upright "boot"). Seen from the side the leg is a fold at ground level, nothing stands clear of the body.
+- Under (left) hind: this rig's femur bone is only 0.21 m, so a hock folded close to the hip forces the "stifle" joint UP (it was 0.17 m above the hip joint and pushed the left flank out - part of the dome and the lumps). The under hock now lies further back under the tail root, which lets that joint drop to the ground. The left flank is smooth from the left and from behind the flap is gone.
+- Choice: no skin-weight edits (the rig has no real stifle joint; reshaping weights is risky for every other clip). The lumps are reduced by the poses instead.
+- Droop: lowers forward from the neck root (0.85 rad at full) while the head straightens (-0.4 rad), so the head hangs ahead of the knees with the muzzle just above the grass (clamp 8 cm). It no longer curls to the knee. Choice: calmer and more "dozing" than sad.
+- Tried and dropped: slimming the barrel by scaling `ribcage_middle` - no visible effect on this mesh.
+
+### C. Lying down (grader: frames 2-6 a pause, plank forearms, stilt hind legs, abrupt drop, front unreadable)
+- Real pre-lie routine: after the sniff the near (right) fore paws twice with the knee lifted high (1.2-2.1 s), then the quarters step round on the forehand (trunk turn 0.10 rad about the shoulders, each hind foot stepping out with a lift), then the hind feet step in under the belly and the weight goes back (3.1 s). Still 5.8 s in total.
+- Hind legs: gathered under the belly before the knees go; the hocks then bend progressively over the planted hooves (hock 0.40 -> 0.30 -> 0.17 m) while the quarters come down; no straight stilts.
+- Roll onto the left hip starts as the quarters lower and goes 0.12 (4.4 s) -> 0.25 (4.9) -> 0.34 (5.4) -> overshoot 0.39 -> 0.36, with the chest following, so the front view shows the lean. Last 0.4 s: the chest dips about 2 cm and comes back (settle).
+- Kneeling: head swung further to its left (yaw 0.8) and low, so from the front the knees and chest show beside it. The kneeling hoof now lies on its wall (no bright sole disc facing the side).
+
+### C. Getting up (grader: both forelegs half-extended together, pop to sitting, hidden hind legs, frog knees)
+- One foreleg after the other: right fore out and planted by 0.55 s and straight under the propped front by 0.85 s; the left starts only at 0.6 s and is planted at 1.0 s. The chest rises over both from 1.05 to 1.5 s (0.45 s instead of 0.2). Sitting phase: the hind legs folded under it with the hocks on the grass, visible from the side, then the hocks rise (1.9 s) and the quarters heave. Planted forelegs 0.15 m from the midline (were 0.16), so no splay from the front.
+- Total 2.6 s (was 2.4), still under 3 s. `test/keys.py` waits 2.9 s for "up within 3 s".
+
+### B. (frozen; breakage fixes only)
+- Mane "mohawk" on the first W: the head lifting fast from the grass left the mane standing up. A fast head swing while standing now briefly carries the mane with the neck (`hcalm` -> `H.calm`, same mechanism as getting up). Checked: on the first W the locks lift a little and lie back along the neck.
+- Keys hint unreadable (1.4 s fade-in, gone at 2.8 s): it now fades in over 0.4 s and stays 4.2 s, then fades out over 1.4 s (class `quick`, CSS in site/index.html and test/app.html, `say(t, ms, quick)` in main.js, a one-line change). Same text and backing as before.
+- Not changed: follow-camera distance while trotting, A/D head turn.
+
+### Checks (round 7)
+- npm run build ok; site/index.html loads, no console errors. test/keys.py 28/28. resetTest(all 13 + herd + wings, (-30,3,0), lie=1): all clean, moved 0.00. Skinned body through the ground along the whole lie-down and rise: never below -0.02 m (the belly pressing the turf).
