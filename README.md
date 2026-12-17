@@ -2,7 +2,7 @@
 
 A white horse in a moonlit meadow. You lead it through the grass with a small light, and now and then it turns into the night sky.
 
-It is one web page with no server and no build step needed to view it. Everything is drawn live: the horse, the grass, the mountains, the sky and the sound.
+It is one web page with no server and no build step needed to view it. Everything is drawn live: the horse, the grass, the island floating over a sea of cloud, the sky and the sound.
 
 ![The arch at the edge of the world](docs/arch.jpg)
 
@@ -20,7 +20,7 @@ Open `site/index.html` in a desktop browser with WebGL. That is all. To put it o
 | Closer or further | Wheel | Pinch | + and - |
 | Wisdom | The button | The button | Space |
 
-There is a pond, a hill of standing stones, a fir wood, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it.
+There is a pond whose brook runs out along a spit and falls off the edge into the cloud, a hill of standing stones, a fir wood, a lantern gate that changes the colours of the sky, and a round arch at the rim that begins a transformation when you walk through it.
 
 ## The thirteen transformations
 
@@ -47,6 +47,8 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 | `src/visions.js` | The transformations, one short script each |
 | `src/horse.js`, `src/hair.js` | The horse: coat, eyes, mane, tail, movement |
 | `src/world.js`, `src/props.js`, `src/water.js` | Land, grass, mountains, trees, gate, arch, stones, pond |
+| `src/island.js` | The rock under the island, hanging roots, drifting stones, the brook and its waterfall, the small islands |
+| `src/glide.js` | The opening glide from the cloud sea to the horse |
 | `src/glsl.js` | The shape of the land, written once for both the graphics card and the horse's feet |
 | `src/sky.js`, `src/stage.js` | Stars, nebula, planets, moon; lights, camera and rendering |
 | `src/herd.js`, `src/wings.js` | The ghost herd and the flight |

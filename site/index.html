@@ -21,6 +21,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding-bottom:22vh;font-weight:400;font-size:clamp(40px,7vw,84px);line-height:1.05;letter-spacing:-.01em;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.6s ease;text-shadow:0 0 60px rgba(5,10,20,.9),0 2px 18px rgba(5,10,20,.6)}
 [data-s=load] h1,[data-s=title] h1{opacity:1}
+[data-s=title][data-g=late] h1{opacity:0;transition-duration:3s}
 
 #foot{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:12px;pointer-events:none;padding:0 20px}
 #hint{margin:0;text-align:center;font-size:20px;line-height:1.35;opacity:0;transition:opacity 1.4s ease;text-shadow:0 0 14px rgba(3,7,14,.95),0 0 4px rgba(3,7,14,.8)}

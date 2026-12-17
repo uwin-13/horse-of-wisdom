@@ -4,6 +4,7 @@ import { Lead, wrap } from './lead.js';
 import { visions } from './visions.js';
 import { Q } from './quotes.js';
 import { Sound } from './audio.js';
+import { opening, devHooks } from './glide.js';
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches;
 const snd = new Sound(); let S, H, L, app;
 
@@ -79,7 +80,8 @@ function boot() {
   $('#call').onclick = () => app.mode === 'lead' ? app.rest() : app.lead(); $('#wisdom').onclick = e => { app.wisdom(); e.currentTarget.blur() };
   const sync = () => { const b = $('#sound'), o = snd.on && snd.ready; b.setAttribute('aria-pressed', o); b.querySelector('span').textContent = !snd.ready ? 'Turn on sound' : o ? 'Sound on' : 'Sound off' }; let first = true; $('#sound').onclick = () => { if (first) first = false; else snd.toggle(); sync() }; addEventListener('pointerdown', e => { if (!e.target.closest('#sound')) first = false }, { capture: true }); sync();
   addEventListener('resize', () => S.resize()); document.addEventListener('visibilitychange', () => { if (snd.ready) document.hidden ? snd.x.suspend() : snd.on && snd.x.resume() });
-  const open = () => { document.body.dataset.s = 'title'; setTimeout(() => { app.state = 'on'; document.body.dataset.s = 'on'; document.body.dataset.m = 'free'; app.say(touch ? 'Tap the horse' : 'Click the horse'); app.graze(app.tok) }, calm ? 1500 : 4300) };
+  const open = () => { document.body.dataset.s = 'title'; opening(S, app.home, calm, () => { app.state = 'on'; document.body.dataset.s = 'on'; document.body.dataset.m = 'free'; app.say(touch ? 'Tap the horse' : 'Click the horse'); app.graze(app.tok) }) }; /* the glide in from the cloud sea: glide.js */
+  if (window.__DEV) devHooks(S, app, H, L);
   if (window.__DEV) { app.state = 'on'; document.body.dataset.s = 'on'; document.body.dataset.m = 'free'; return }
   // the loop, and a quiet step down in detail on slower machines
   let last = 0, n = 0, acc = 0, cnt = 0, level = 0; const loop = now => { requestAnimationFrame(loop); const raw = now - last, dt = Math.min(.05, raw / 1000 || .016); last = now; frame(dt); S.render(); if (++n === 3) open(); if (n > 50 && raw < 400) { acc += raw; if (++cnt === 70) { const a = acc / cnt; acc = cnt = 0; if (a > 23 && level < 7) { level++; if (level === 1) { S.maxD = 1.25; S.resize() } else if (level === 2) { S.water.scale = .33; S.resize(); S.grass.thin(.7) } else if (level === 3) { S.maxD = 1; S.resize() } else if (level === 4) S.grass.thin(.45); else if (level === 5) { H.hairMesh.geometry.instanceCount = H.hairMesh.geometry.instanceCount * .6 | 0; S.trees.all.forEach(t => t.far = 1) } else if (level === 6) { S.noMirror = true; S.water.u.uHas.value = 0 } else { S.maxD = .75; S.resize() } } } } }; requestAnimationFrame(loop);

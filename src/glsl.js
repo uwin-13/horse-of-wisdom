@@ -15,20 +15,42 @@ export const WD = [0.944, -0.33]; // wind direction
 // Pond to the north-west, a knoll with standing stones to the north-east, a cliff all around near r = 150.
 const LAND = {
   pathX: ['float z', `return 5.*sin(z*.04)+2.2*sin(z*.093+1.)-1.851;`],
-  rimR: ['float x,float z', `float r=sqrt(x*x+z*z)+1e-4,a=x/r,b=z/r;return 150.+7.*(4.*a*a*a-3.*a)+12.*a*b+4.*(4.*b*b*b-3.*b);`],
+  rimR: ['float x,float z', `float r=sqrt(x*x+z*z)+1e-4,a=x/r,b=z/r;return 150.+7.*(4.*a*a*a-3.*a)+12.*a*b+4.*(4.*b*b*b-3.*b)-COVED*exp(-(1.-min(a*COVEX+b*COVEZ,1.))*COVEK);`],
+  // the open places on the rim: 0..1, where the lip falls away and no trees grow (the three lookouts, and the cove of the waterfall)
+  lookK: ['float a,float b', `return max(max(exp(-(1.-a*LK0X-b*LK0Z)*LKK),exp(-(1.-a*LK1X-b*LK1Z)*LKK)),max(exp(-(1.-a*LK2X-b*LK2Z)*LKK),.8*exp(-(1.-a*COVEX-b*COVEZ)*COVEK*.5)));`],
+  // the brook from the pond to the cove: u runs 0 at the pond to 1 at the edge, brook() is the distance outside its water (<0 in it)
+  brookU: ['float x,float z', `return ((x-BAX)*BDX+(z-BAZ)*BDZ)/BL;`],
+  brookL: ['float u', `return POND-.03-.35*u-1.5*u*u*u;`],
+  brook: ['float x,float z', `float u=((x-BAX)*BDX+(z-BAZ)*BDZ)/BL;if(u<-.06||u>1.12)return 99.;float c=(x-BAX)*BDZ-(z-BAZ)*BDX;if(abs(c)>22.)return 99.;c-=3.4*sin(u*9.+2.)*sin(min(u,1.)*3.1416);return abs(c)-.65-.5*u;`],
   pondE: ['float x,float z', `float a=(x+20.)*.94+(z+35.)*.34,b=(z+35.)*.94-(x+20.)*.34;return sqrt(a*a/256.+b*b/121.)+.045*sin(x*.52+1.)*sin(z*.43);`],
   height: ['float x,float z', `float r=sqrt(x*x+z*z),t=r-rimR(x,z);
     float h=1.25*sin(x*.031+1.3)*cos(z*.027+.4)+.62*sin(x*.067+z*.045+.7)+.24*sin(x*.13+1.3)*cos(z*.11)+.09*sin(x*.31+z*.2);
     float k=(x-52.)*(x-52.)+(z+78.)*(z+78.);h+=6.2*exp(-k/430.);
     float e=pondE(x,z);h=mix(h,POND+.20,1.-smoothstep(1.05,1.95,e));h-=1.05*(1.-smoothstep(.45,1.06,e));
     float d=x-pathX(z);h-=.055*exp(-d*d/.5)*(1.-smoothstep(4.,12.,z));
-    float u=t+13.,q=max(t,0.);h+=1.1*exp(-u*u/80.);h-=q*1.1+q*q*.2;return h;`],
+    float u=t+13.,q=max(t,0.),lk=0.;if(t>-40.)lk=lookK(x/(r+1e-4),z/(r+1e-4));h+=1.1*exp(-u*u/80.)*(1.-lk);h-=lk*.9*smoothstep(-26.,-2.,t);
+    float bw=brook(x,z);if(bw<14.){float bu=brookU(x,z),wl=brookL(min(bu,1.)),w=.65+.5*bu,cut=max(h-wl,0.);float c=bw<0.?wl-.38*(1.-(bw+w)*(bw+w)/(w*w)):mix(wl,h,smoothstep(0.,1.,bw/(1.3+1.4*cut)));h=min(h,c);}
+    h-=q*1.1+q*q*.2;return h;`],
 };
 export const POND = -1.35; // water level
-const glslFn = Object.entries(LAND).map(([n, [a, b]]) => `float ${n}(${a}){${b.replace(/POND/g, POND.toFixed(3))}}`).join('\n');
+// The places on the rim, fixed here so the land, the trees and the later secrets agree. Angles are atan2(x, z): 0 is south, pi is north.
+const D2R = Math.PI / 180, dirOf = a => [Math.sin(a), Math.cos(a)];
+export const COVE = { a: -165 * D2R, depth: -26, w: .075 }; // depth < 0: a spit of land that the brook runs out along // the bay the waterfall falls from
+export const LOOK_A = { arch: Math.atan2(5 * Math.sin(-5.4) + 2.2 * Math.sin(-135 * .093 + 1) - 1.851, -135), moon: -149 * D2R, dark: 52 * D2R }; const LKW = .12; // width of an opening, in radians
+const BA = [-31.0, -44.3]; // where the brook leaves the pond
+const K = { COVED: COVE.depth, COVEK: 2 / (COVE.w * COVE.w), LKK: 2 / (LKW * LKW) }; [COVE.a].forEach(a => { [K.COVEX, K.COVEZ] = dirOf(a) }); Object.values(LOOK_A).forEach((a, i) => { [K['LK' + i + 'X'], K['LK' + i + 'Z']] = dirOf(a) });
+const fill = b => { let o = b.replace(/POND/g, '(' + POND.toFixed(3) + ')'); for (const [k, v] of Object.entries(K).sort((p, q) => q[0].length - p[0].length)) o = o.replace(new RegExp(k, 'g'), '(' + (+v).toFixed(6) + ')'); return o };
 const env = `const sin=Math.sin,cos=Math.cos,exp=Math.exp,sqrt=Math.sqrt,max=Math.max,min=Math.min,abs=Math.abs,mix=(a,b,t)=>a+(b-a)*t,smoothstep=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};`;
-const js = new Function(env + Object.entries(LAND).map(([n, [a, b]]) => `function ${n}(${a.replace(/float /g, '')}){${b.replace(/float /g, 'let ').replace(/POND/g, '(' + POND + ')')}}`).join('\n') + 'return{height,pathX,rimR,pondE}')();
-export const { height, pathX, rimR, pondE } = js;
+const mk = () => new Function(env + Object.entries(LAND).map(([n, [a, b]]) => `function ${n}(${a.replace(/float /g, '')}){${fill(b).replace(/float /g, 'let ')}}`).join('\n') + 'return{height,pathX,rimR,pondE,lookK,brook,brookU,brookL}')();
+// the brook runs from the pond to the back of the cove; its numbers need rimR, so the land is made twice
+let js = mk(); { const [cx, cz] = dirOf(COVE.a), R = js.rimR(cx, cz), B = [cx * R, cz * R], dx = B[0] - BA[0], dz = B[1] - BA[1], L = Math.hypot(dx, dz); Object.assign(K, { BAX: BA[0], BAZ: BA[1], BDX: dx / L, BDZ: dz / L, BL: L }); COVE.x = B[0]; COVE.z = B[1] } js = mk();
+export const { height, pathX, rimR, pondE, lookK, brook, brookU, brookL } = js;
+const glslFn = Object.entries(LAND).map(([n, [a, b]]) => `float ${n}(${a}){${fill(b)}}`).join('\n');
+// how far in from the edge a point must stay to be m metres from it, also on the steep flanks of the spit (rimR is measured along the radius)
+export const rimIn = (x, z, m) => { const a = Math.atan2(x, z), r = Math.hypot(x, z) || 1, d = .004, R = rimR(Math.sin(a), Math.cos(a)), s = (rimR(Math.sin(a + d), Math.cos(a + d)) - rimR(Math.sin(a - d), Math.cos(a - d))) / (2 * d * Math.max(r, 20)); return R - m * Math.sqrt(1 + s * s) };
+export const BROOK = { ax: BA[0], az: BA[1], dx: K.BDX, dz: K.BDZ, L: K.BL, mea: u => 3.4 * Math.sin(u * 9 + 2) * Math.sin(Math.min(u, 1) * Math.PI), w: u => .65 + .5 * u };
+// where to stand at each opening, and which way to look. dark: the island the dark horse may stand on (section F).
+export const LOOKOUTS = Object.entries(LOOK_A).map(([name, a]) => { const [sx, cz] = dirOf(a), R = rimR(sx, cz); const st = R - (name === 'arch' ? 4.4 : 6); return { name, a, yaw: a, x: sx * st, z: cz * st, edge: R } });
 export const GATE = { x: pathX(-74), z: -74 }, ARCH = { x: pathX(-135), z: -135 }, KNOLL = { x: 52, z: -78 }, PONDC = { x: -20, z: -35 };
 
 export const WORLD = `

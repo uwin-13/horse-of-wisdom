@@ -1,5 +1,6 @@
 // Leading the horse, and the camera that keeps it company.
 import { V, height, rimR, pondE, POND, clamp, lerp, ss, rnd, T } from './stage.js';
+import { brook, rimIn } from './glsl.js';
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Lead {
   constructor(S) { this.S = S; this.H = S.horse; this.on = false; this.mv = null; this.tok = {}; this.yaw = Math.PI; this.pitch = .02; this.dist = 6.6; this.want = 6.6; this.F = V(); this.rate = 0; this.hold = 0; this.ptr = null; this.keys = {}; this.run = false; this.gait = 'idle'; this.still = 0; this.P = V(); this.L = V(); this.shot = { p: this.P, l: this.L, f: 46, sway: .7 }; this.ray = new T.Raycaster(); this.tp = V(); this.avoid = 0; this.auto = true; }
@@ -27,7 +28,7 @@ export class Lead {
     if (m) { const dx = m.x - H.p.x, dz = m.z - H.p.z, d = Math.hypot(dx, dz); want = Math.atan2(dx, dz); const e = wrap(want - H.yaw); tv = m.v * Math.max(.3, Math.cos(e)) * clamp(d / (m.v * .55), .35, 1); turn = m.turn; m.t += dt; if (d < m.near || (d < m.near * 3 && Math.abs(e) > 1.4) || m.t > 40) { this.mv = null; this.setGait('idle'); m.r(true) } }
     else if (this.on) { this.steer(dt);
       // at the rim, pointing outward walks it along the edge; only pointing straight out makes it stand and look
-      const r0 = Math.hypot(H.p.x, H.p.z) || 1, ox = H.p.x / r0, oz = H.p.z / r0, o = this.hx * ox + this.hz * oz; if (this.vt && o > 0 && r0 > rimR(H.p.x, H.p.z) - 5.6) { const s = this.hx * oz - this.hz * ox; if (Math.abs(s) < .26) this.vt = 0; else { const g = Math.sign(s), m = .10; this.hx = oz * g - ox * m; this.hz = -ox * g - oz * m; this.vt = Math.min(this.vt, 3.4) } }
+      const r0 = Math.hypot(H.p.x, H.p.z) || 1, ox = H.p.x / r0, oz = H.p.z / r0, o = this.hx * ox + this.hz * oz; if (this.vt && o > 0 && r0 > rimIn(H.p.x, H.p.z, 5.6)) { const s = this.hx * oz - this.hz * ox; if (Math.abs(s) < .26) this.vt = 0; else { const g = Math.sign(s), m = .10; this.hx = oz * g - ox * m; this.hz = -ox * g - oz * m; this.vt = Math.min(this.vt, 3.4) } }
       if (this.vt) { want = Math.atan2(this.hx, this.hz); const e = Math.abs(wrap(want - H.yaw)); tv = this.vt * Math.max(this.vt > 3 ? .42 : .35, Math.cos(e * .8)); const g = this.vt > 6 ? 'run' : this.vt > 2 ? 'trot' : 'walk'; const gg = g === 'run' && H.sp < 2.6 ? 'trot' : g; this.setGait(gg) } else if (this.gait !== 'idle') this.setGait('idle') }
     if (tv > .05) { const a = this.dodge(want, 2 + H.sp * 1.0); this.avoid += (a - this.avoid) * Math.min(1, dt * 5); want += this.avoid * 1.05 } else this.avoid *= Math.exp(-dt * 4);
     let e = wrap(want - H.yaw); const acc = tv > H.sp ? (tv > 5 ? 1.1 : 1.6) : 2.2; H.sp += (tv - H.sp) * Math.min(1, dt * acc); if (tv > .05) { const k = clamp(e * 2.1, -turn, turn) * Math.min(1, H.sp / .7 + .25); this.tr = (this.tr || 0) + (k - (this.tr || 0)) * Math.min(1, dt * 4) } else this.tr = (this.tr || 0) * Math.exp(-dt * 5); H.yaw += (this.tr || 0) * dt;
@@ -35,8 +36,8 @@ export class Lead {
     const L = H.clip, nat = { walk: 1.72, trot: 3.5, run: 8.4 }[L.c]; if (nat && !this.drive) L.rate = clamp(H.sp / nat, .5, 1.3);
     let nx = H.p.x + Math.sin(H.yaw) * H.sp * dt, nz = H.p.z + Math.cos(H.yaw) * H.sp * dt;
     for (const h of this.S.hits) { if (h.off) continue; const dx = nx - h.x, dz = nz - h.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; const d = Math.hypot(dx, dz), w = h.r + .30; if (d < w && d > 1e-3) { nx = h.x + dx / d * w; nz = h.z + dz / d * w; H.sp *= 1 - dt * 2 } }
-    const r = Math.hypot(nx, nz), R = rimR(nx, nz) - 3.6; this.rim = clamp((r - R + 9) / 9, 0, 1); if (r > R) { nx *= R / r; nz *= R / r; const out = Math.sin(H.yaw) * nx / R + Math.cos(H.yaw) * nz / R; if (out > .2) H.sp *= Math.exp(-dt * 5 * out); if (out > .5 && H.sp < .9 && this.gait !== 'idle' && this.on) { this.setGait('idle'); H.sp = 0 } }
-    H.p.x = nx; H.p.z = nz; const wet = pondE(nx, nz) < 1.02; H.p.y = height(nx, nz); this.wet = wet; if (wet && H.sp > 2.6) H.sp += (2.4 - H.sp) * dt * 2;
+    const r = Math.hypot(nx, nz), R = rimIn(nx, nz, 3.6); this.rim = clamp((r - R + 9) / 9, 0, 1); if (r > R) { nx *= R / r; nz *= R / r; const out = Math.sin(H.yaw) * nx / R + Math.cos(H.yaw) * nz / R; if (out > .2) H.sp *= Math.exp(-dt * 5 * out); if (out > .5 && H.sp < .9 && this.gait !== 'idle' && this.on) { this.setGait('idle'); H.sp = 0 } }
+    H.p.x = nx; H.p.z = nz; const wet = pondE(nx, nz) < 1.02 || brook(nx, nz) < 0; H.p.y = height(nx, nz); this.wet = wet; if (wet && H.sp > 2.6) H.sp += (2.4 - H.sp) * dt * 2;
     const c = L.c; if (c === 'trot' || c === 'walk' || c === 'run') { const q = .5, f = height(nx + Math.sin(H.yaw) * q, nz + Math.cos(H.yaw) * q) - height(nx - Math.sin(H.yaw) * q, nz - Math.cos(H.yaw) * q); H.pitch = (H.pitch || 0) + (-Math.atan2(f, 2 * q) * .7 - (H.pitch || 0)) * Math.min(1, dt * 3) } else H.pitch = (H.pitch || 0) * Math.exp(-dt * 1.5)
   }
   // ---- camera
