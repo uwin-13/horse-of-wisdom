@@ -823,7 +823,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         vec2 b=f*(.22+.30*r.z)+WD*(.10+.34*br+1.15*g)+vec2(-WD.y,WD.x)*(br-.5)*.25+f.yx*fl*(.035+.20*g);float prs=0.;
         #ifndef FAR
         vec2 hd=vec2(sin(uHorse.z),cos(uHorse.z)),q=p-uHorse.xy;float lie=clamp(uHorse.w-1.,0.,1.),al=clamp(dot(q,hd),-.75,.85);vec2 w=q-hd*al;float wl=length(w);b+=w/(wl+.05)*smoothstep(.62,.1,wl)*.8*min(uHorse.w,1.)*(1.-lie);
-        if(lie>0.){vec2 lf=vec2(hd.y,-hd.x);float u=dot(q,hd)+.05,v=dot(q,lf)+.12,e=length(vec2(u/2.15,v/1.38)),pr=lie*smoothstep(1.22,.84,e);prs=pr;vec2 rd=normalize(vec2(u*.45,v)+1e-4);b=mix(b,(hd*rd.x+lf*rd.y)*1.3+b*.1,pr);H*=1.-pr*.8;vec2 ch=uHorse.xy-cameraPosition.xz;float L=length(ch);if(L<40.){vec2 d=ch/max(L,.01);vec2 rl=p-cameraPosition.xz;float al=dot(rl,d),cs=abs(dot(rl,vec2(-d.y,d.x)));H*=1.-.55*lie*smoothstep(L-4.8,L-2.6,al)*smoothstep(L-.4,L-1.8,al)*smoothstep(.55+.07*(L-al),.2,cs);}} // and lower along your line of sight to it, as the boughs do, so the resting horse is seen // lying: an oval of grass round the body pressed flat, laid outward
+        if(lie>0.){vec2 lf=vec2(hd.y,-hd.x);float u=dot(q,hd)+.05,v=dot(q,lf)+.12,e=length(vec2(u/2.15,v/1.38))+(vn(p*2.3+5.)-.5)*.32,pr=lie*smoothstep(1.42,.7,e);prs=pr;vec2 rd=normalize(vec2(u*.45,v)+1e-4),od=hd*rd.x+lf*rd.y;float sw=(vn(p*4.1+2.)-.5)*1.1+(r.w-.5)*.5;od=od*cos(sw)+vec2(-od.y,od.x)*sin(sw);b=mix(b,od*(1.05+.45*r.w)+b*.12,pr);H*=1.-pr*(.38+.3*r.z);vec2 ch=uHorse.xy-cameraPosition.xz;float L=length(ch);if(L<40.){vec2 d=ch/max(L,.01);vec2 rl=p-cameraPosition.xz;float al=dot(rl,d),cs=abs(dot(rl,vec2(-d.y,d.x)));H*=1.-.8*lie*smoothstep(-.2,.7,al)*smoothstep(L-.4,L-1.8,al)*smoothstep(1.+.12*(L-al),.15,cs)*(.7+.4*vn(p*2.7));}} // and lower along your line of sight to it, all the way from the eye (round 8: the kneel and the folding legs are seen, not hidden by the nearest blades), as the boughs do, so the resting horse is seen // lying: an oval of grass round the body pressed flat, laid outward (round 8: trampled from the pawing on, feathered edge, blades laid over in swirls)
         #endif
         float rd=distance(p,uRing.xy)-uRing.z;float rg=exp(-rd*rd*1.6)*uRing.w;b+=normalize(p-uRing.xy+1e-4)*rg*1.1;
         float bl=min(dot(b,b),.86);float gy=height(p);vec3 wp=vec3(p.x,gy-.02,p.y);wp.xz+=b*t*t*H;wp.y+=H*t*sqrt(1.-bl*t*t);
@@ -838,7 +838,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         #ifdef FAR
         tc=mix(t,.62+.22*t,smoothstep(12.,30.,cd)); // far away a blade is only a lighter or darker touch of the same field
         #endif
-        vec3 c=grassCol(tc,p,r.x,r.z,patchy,back,g,br,sh)+wisp(wp)*(.02+.16*t*t)*(.5+.8*r.x);c*=1.+.22*prs*t;c=air(c,wp,.0062);c+=ember(vK)*(.4+t);c+=vec3(.42,.62,.80)*rg*t*t*.55;vC=c;vTip=t;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+        vec3 c=grassCol(tc,p,r.x,r.z,patchy,back,g,br,sh)+wisp(wp)*(.02+.16*t*t)*(.5+.8*r.x);c*=1.+.34*prs*t;c=air(c,wp,.0062);c+=ember(vK)*(.4+t);c+=vec3(.42,.62,.80)*rg*t*t*.55;vC=c;vTip=t;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
         fragmentShader: `varying vec3 vC;varying float vK,vTip;void main(){if(vK>0.&&vTip<min(vK*1.6,1.))discard;gl_FragColor=vec4(vC,1.);}`
       });
       const mesh = new T3.Mesh(g, m);
@@ -3489,7 +3489,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         } else if (!was) this.steps[k] = { up: false };
         else if (y > 0.13) was.up = true;
       }
-      U.uHorse.value.set(this.p.x, this.p.z, this.yaw, (this.lift > 0.5 ? 0 : 1) * (1 + (this.lie || 0)));
+      U.uHorse.value.set(this.p.x, this.p.z, this.yaw, (this.lift > 0.5 ? 0 : 1) * (1 + (this.glie ?? this.lie ?? 0)));
       if (this.pts.visible) {
         this.cu.uBT.value = this.skel.boneTexture;
         const M2 = this.cu.uCon.value, v = this._v || (this._v = V5()), jp = this.cjp.geometry.attributes.position, lp2 = this.cjl.geometry.attributes.position;
@@ -6294,6 +6294,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   };
 
   // src/rest.js
+  var FH = 0.2;
   var AFTER = 30;
   var DOWN = 5.8;
   var RISE = 2.6;
@@ -6522,7 +6523,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     };
     const lieB = (s) => {
       const hp = aL["h" + s];
-      return s === "r" ? { k: L3(hp.x - 0.13, 0.07, hp.z - 0.07), f: L3(hp.x - 0.11, 0.075, hp.z + 0.29), h: L3(hp.x - 0.01, 0.04, hp.z + 0.36), pole: V6(-0.25, -0.3, 0.9) } : { k: L3(hp.x - 0.14, 0.06, hp.z - 0.3), f: L3(hp.x - 0.24, 0.05, hp.z + 0.05), h: L3(hp.x - 0.3, 0.04, hp.z + 0.17), pole: V6(0.2, -1, 0.5) };
+      return s === "r" ? { k: L3(hp.x - 0.13, 0.07, hp.z - 0.07), f: L3(hp.x - 0.11, 0.075, hp.z + 0.29), h: L3(hp.x - 0.01, 0.04, hp.z + 0.36), pole: V6(-0.25, -0.3, 0.9) } : { k: L3(hp.x - 0.19, 0.06, hp.z - 0.21), f: L3(hp.x - 0.29, 0.05, hp.z + 0.1), h: L3(hp.x - 0.33, 0.04, hp.z + 0.22), pole: V6(0.2, -1, 0.5) };
     };
     const TP = { y: -0.62, z: 0.06, pitch: -0.12, roll: -0.12, croll: -0.06 }, aP = at(TP);
     const TS = { y: -0.56, z: 0.13, pitch: -0.29, roll: -0.07, croll: -0.03 }, aS2 = at(TS);
@@ -6599,8 +6600,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         [EAT, { eat: 1 }],
         [1.4, { eat: 1, z: 0.015 }],
         [1.95, { eat: 1, z: 0.01 }],
-        [2.45, { eat: 0.95, fh: 0.1 }],
-        [2.6, { eat: 0.95, fh: 0.1 }],
+        [2.45, { eat: 0.95, fh: FH }],
+        [2.6, { eat: 0.95, fh: FH }],
         [3.1, { eat: 0.85, y: -0.05, z: -0.04, pitch: 0.01 }],
         [3.4, { y: -0.09, z: -0.02, pitch: 0.1, eat: 0.75 }],
         [3.8, TK],
@@ -6611,11 +6612,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         [5.58, { y: -0.8, z: 0.08, pitch: -0.02, roll: -0.39, croll: -0.08 }],
         [5.8, TL]
       ], lerpT),
-      N: track([[0, {}], [2.7, {}], [3.4, { r: 0.42, yaw: 0.55 }], [4.2, { r: 0.5, a: -0.07, yaw: 0.8 }], [4.95, { r: 0.42, a: -0.05, yaw: 0.4 }], [5.45, { a: 0.02, r: 0.12, yaw: -0.05 }], [5.6, { a: 0.14, r: 0.1, yaw: -0.1 }], [5.8, NL]], lerpT),
+      N: track([[0, {}], [2.7, {}], [3.4, { r: 0.42, yaw: 0.55 }], [4.2, { r: 0.5, a: -0.07, yaw: 0.8 }], [4.95, { r: 0.5, a: 0.03, yaw: 0.35 }], [5.45, { r: 0.36, a: 0.07, yaw: 0.06 }], [5.8, NL]], lerpT),
       fl: track([[0, st.fl], [0.8, stE.fl, 0.06], [2.65, stE.fl], [2.9, stN("l"), 0.05], [3.38, bendF("l")], [3.8, kneelF("l")], [4.95, kneelF("l")], [5.7, lieF("l")]], lerpL),
       fr: track([[0.2, st.fr], [1, stE.fr, 0.06], [1.18, stE.fr], [1.42, pawU], [1.6, pawS], [1.76, pawU2], [1.95, pawS], [2.15, stN("r")], [3, stN("r")], [3.42, bendF("r")], [3.82, kneelF("r")], [5, kneelF("r")], [5.75, lieF("r")]], lerpL),
-      bl: track([[0.3, st.bl], [0.9, stE.bl, 0.05], [2.15, stE.bl], [2.5, rotY(stE.bl, 0.1), 0.07], [2.8, rotY(stE.bl, 0.1)], [3.15, gatherB("l"), 0.07], [3.95, gatherB("l")], [4.4, crB("l", 0.3, -0.28)], [4.9, crB("l", 0.17, -0.3)], [5.45, lieB("l")]], lerpL),
-      br: track([[0.5, st.br], [1.1, stE.br, 0.05], [2, stE.br], [2.35, rotY(stE.br, 0.1), 0.07], [2.65, rotY(stE.br, 0.1)], [3.02, gatherB("r"), 0.07], [3.95, gatherB("r")], [4.4, crB("r", 0.3, -0.28)], [4.9, crB("r", 0.17, -0.3)], [5.35, lieB("r")]], lerpL)
+      bl: track([[0.3, st.bl], [0.9, stE.bl, 0.05], [2.15, stE.bl], [2.5, rotY(stE.bl, FH), 0.09], [2.8, rotY(stE.bl, FH)], [3.15, gatherB("l"), 0.07], [3.95, gatherB("l")], [4.4, crB("l", 0.3, -0.28)], [4.9, crB("l", 0.17, -0.3)], [5.45, lieB("l")]], lerpL),
+      br: track([[0.5, st.br], [1.1, stE.br, 0.05], [2, stE.br], [2.35, rotY(stE.br, FH), 0.09], [2.65, rotY(stE.br, FH)], [3.02, gatherB("r"), 0.07], [3.95, gatherB("r")], [4.4, crB("r", 0.3, -0.28)], [4.9, crB("r", 0.17, -0.3)], [5.35, lieB("r")]], lerpL)
     };
     const plantS = (s) => {
       const o = plantF(s);
@@ -6623,11 +6624,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     };
     const RT = RISE, UpC = {
       T: track([[0, TL], [0.3, { ...TL, pitch: 0.04, z: 0.1 }], [0.85, { y: -0.67, z: 0.08, pitch: -0.09, roll: -0.2, croll: -0.05 }], [1.05, TP], [1.5, TS], [1.7, TS], [2.05, TU], [2.4, { y: -0.02, z: 0.02, pitch: -0.03 }], [2.6, {}]], lerpT),
-      N: track([[0, NL], [0.4, { a: 0.3, r: 0.9 }], [0.75, { a: 0.24, r: 0.72 }], [1.05, { a: 0.1, r: 0.5 }], [1.5, { a: -0.12, r: 0.15 }], [1.7, { a: -0.06, r: 0.2 }], [2.1, { a: 0.12, r: 1.3 }], [2.35, { a: 0.05, r: 0.5 }], [2.6, {}]], lerpT),
+      N: track([[0, NL], [0.4, { a: 0.3, r: 0.9, yaw: 0.3 }], [0.75, { a: 0.24, r: 0.72, yaw: 0.25 }], [1.05, { a: 0.1, r: 0.5 }], [1.5, { a: -0.12, r: 0.15 }], [1.7, { a: -0.06, r: 0.2 }], [1.98, { a: 0.12, r: 1.25 }], [2.3, { a: -0.07, r: 0.3 }], [2.6, {}]], lerpT),
       fr: track([[0.12, lieF("r")], [0.55, plantF("r"), 0.03], [0.85, plantS("r")], [1.5, sitF("r")], [2.15, sitF("r")], [2.55, st.fr, 0.05]], lerpL),
       fl: track([[0.6, lieF("l")], [1, plantF("l"), 0.02], [1.5, sitF("l")], [2.2, sitF("l")], [2.6, st.fl, 0.05]], lerpL),
-      bl: track([[0.85, lieB("l")], [1.4, underB("l", 0.06, 0.13), 0.04], [1.65, underB("l", 0.08, 0.16)], [1.9, underB("l", 0.12, 0.4)], [2.45, st.bl, 0.03]], lerpL),
-      br: track([[0.9, lieB("r")], [1.45, underB("r", 0.06, 0.13), 0.04], [1.7, underB("r", 0.08, 0.16)], [1.95, underB("r", 0.11, 0.4)], [2.5, st.br, 0.03]], lerpL)
+      bl: track([[0.85, lieB("l")], [1.4, underB("l", 0.06, 0.19), 0.04], [1.65, underB("l", 0.08, 0.22)], [1.9, underB("l", 0.12, 0.4)], [2.45, st.bl, 0.03]], lerpL),
+      br: track([[0.9, lieB("r")], [1.45, underB("r", 0.06, 0.19), 0.04], [1.7, underB("r", 0.08, 0.22)], [1.95, underB("r", 0.11, 0.4)], [2.5, st.br, 0.03]], lerpL)
     };
     const LieC = { T: () => TL, N: () => NL, fl: () => lieF("l"), fr: () => lieF("r"), bl: () => lieB("l"), br: () => lieB("r") };
     const noseUp = (min = 0.09) => {
@@ -6772,6 +6773,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const lie = this.state === "down" ? ss2(3, 5.4, this.t) : this.state === "lying" ? 1 : this.state === "rise" ? this.early ? 0 : this.rev ? ss2(3, 5.4, H2.clip.ph * DOWN) : 1 - ss2(1.3, 2.4, this.t) : 0;
       this.lie = lie;
       H2.lie = lie;
+      H2.glie = this.state === "down" ? Math.max(lie, ss2(0.6, 3.3, this.t) * 0.85) : lie;
       H2.u.uLie.value = lie;
       L2.low = lie * 0.5;
       H2.calm = this.state === "rise" ? 1 - ss2(2.5, 3.3, this.t) : this.state === "down" ? ss2(3.8, 4.6, this.t) * 0.7 : this.state === "lying" ? 0.5 : this.hcalm || 0;
@@ -6927,7 +6929,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       H2.rotM(B.head, V6(0, 0, 1), -ga * 0.08);
       if (this.state === "lying") this.droop = Math.min(1, this.droop + dt / 20);
       const d = e3(this.droop) * (1 - gw) * k;
-      const D7 = [0.85, -0.12, -0.08, -0.4], dr = d * D7[0];
+      const D7 = [0.42, 0.02, -0.04, -0.26], dr = d * D7[0];
       H2.rotM(B.spine_4, X, dr);
       for (const q of ["front_scapula_l", "front_scapula_r", "ribcage_front"]) H2.rotM(B[q], X, -dr);
       H2.rotM(B.spine_5, X, d * D7[1] - gw * 0.12 * k);
@@ -6943,7 +6945,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           m.setFromMatrixPosition(bs[B[nm]].matrixWorld);
           low = Math.min(low, m.y - height(m.x, m.z));
         }
-        const need = 0.08 - low;
+        const need = 0.2 - low;
         if (need > 0) {
           const a = Math.min(dr + d * 0.1, need / 0.95);
           H2.rotM(B.spine_4, X, -a);
@@ -6961,6 +6963,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         const sl = this.state === "lying" ? k : 0;
         H2.rotM(B.ear_1_l, Y, Math.sin(t * 0.53) * 0.32 * sl);
         H2.rotM(B.ear_1_r, Y, -Math.sin(t * 0.41 + 2) * 0.32 * sl);
+      }
+      {
+        const Z = this._Z || (this._Z = V6(0, 0, 1)), ed = -d * 0.5;
+        H2.rotM(B.ear_1_l, Z, ed);
+        H2.rotM(B.ear_1_r, Z, -ed);
       }
       if (E.k > 0) {
         E.k -= dt / 0.9;

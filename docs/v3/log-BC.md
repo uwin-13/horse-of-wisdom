@@ -195,3 +195,32 @@
 
 ### Checks (round 7)
 - npm run build ok; site/index.html loads, no console errors. test/keys.py 28/28. resetTest(all 13 + herd + wings, (-30,3,0), lie=1): all clean, moved 0.00. Skinned body through the ground along the whole lie-down and rise: never below -0.02 m (the belly pressing the turf).
+
+## Round 8
+
+### Start-view grass "regression" (grader: bare dark ground in the hint and keys frames)
+- Checked: the start view of the dev page (`test/app.html`, as `test/baseline.sh` takes it) is pixel-for-pixel the same as `docs/v3/baseline/start.jpg`, and the shipped `site/index.html` after 10-30 s with the real clock shows the same lush grass with the desktop hint. Nothing in this track's code changes the standing horse's grass (`uHorse.w` is exactly 1 while it stands). The bare frames must come from a capture harness that thins the grass for speed (for example `S.grass.thin(...)`). Frames meant for judging the scenery must be taken without thinning. Written in hooks-BC.md.
+- B (hint placement, A/D camera, Wisdom pill) not changed: those items are frozen.
+
+### C. Pressed grass (grader: dark hard-edged plane, straight boundary, stray triangle)
+- The blades under and round the lying body are no longer cut to 20% height over bare dark ground. They keep 32-62% of their height and lie over outward, in slow swirls (each blade's direction turned by noise), so the bed reads as laid grass. They are 34% lighter at the tips where pressed, as moonlit flattened blades are.
+- The edge of the oval is feathered: a wider fade (0.7 to 1.42 of the oval instead of 0.84 to 1.22) with noise added to the distance, so there is no clean line.
+- The grass lowered along the line from the camera to the lying horse is now feathered too (a wider, noisy edge) and it runs from the eye to just short of the horse. It used to be a straight-sided strip 2.5-5 m from the horse, which gave the hard straight boundary.
+
+### C. Lying down (grader: invisible kneel, static grazing, dog-sit in front 11, rigid hind drop)
+- The grass is trampled from the pawing on: the pressed oval (and the line-of-sight lowering) comes in from 0.6 s to 3.3 s of the lie-down at up to 85% (`H.glie`, used only for the grass; the camera and hair still follow `H.lie`). The paw, the step round, the bending knees and the kneel (3.4-4.4 s) now show above the grass in the side view at 4.6 m.
+- The step round of the quarters is twice as large (turn on the forehand 0.20 rad instead of 0.10, hind steps lifted 9 cm instead of 7).
+- The neck stays long and low through the settle (reach 0.5 down to 0.36 until 5.45 s, no lifting of the head while the quarters are still coming down). The head comes up to rest only in the last 0.35 s. This removes the upright "dog sitting" moment around 5.0-5.3 s in the front view.
+
+### C. Resting (grader: far hind leg sticking out, head buried in the grass, droop)
+- The under (left) hind is folded further in beneath the belly: hock 5 cm further in and 9 cm further forward, hoof under the belly. From the front-right three-quarter view nothing sticks out behind.
+- Head droop is shallower: neck root 0.42 rad at full (was 0.85), head -0.26, and it stops with the muzzle at least 20 cm above the ground (was 8 cm). That is just above the pressed grass, so it reads as dozing, not grazing. As it droops the ears fall slack out to the sides (0.5 rad at full droop).
+- Not done: the hoof and pastern meshes themselves (the "knobs") are unchanged. The laid-over blades now partly cover the hooves on the ground, which softens them at 3 m.
+
+### C. Getting up (grader: head dip after standing, ghostly face from the front, sharp stifle)
+- Neck after the heave: the forward lunge peaks at 1.98 s, then the neck comes up in one stretch, slightly above normal carriage at 2.3 s, and settles to standing at 2.6 s. There is no longer a dip below the withers after the stand.
+- During the forward lunge (0.4-0.75 s) the head is turned about 0.3 rad to the side, so a camera straight in front sees the face at an angle, not from the top of the skull.
+- Sitting on the forelegs: the folded hocks are held 6 cm higher (0.19/0.22 instead of 0.13/0.16) so the stifle and hock fold is less of a sharp hinge with a flat cannon.
+
+### Checks (round 8)
+- npm run build ok. site/index.html loads with no console errors and the start view has full grass. test/keys.py: all 28 PASS. resetTest(all 13 films, (-30,3,0), lie=1): all clean, moved 0.00. BC.ground() through the lie-down and rise: lowest -0.02 to -0.04 m (the belly pressing the turf), as before.
