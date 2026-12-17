@@ -13,4 +13,22 @@ Decisions made without asking, rounds and scores per item, and the secrets. Newe
 ## Rounds and scores
 - **E, quotes (research and fact-check):** 6 taste rounds (limit 6). Final, from a fresh blind grader: whole set 7/10 (below the bar), added lines alone 8/10, the 44 original lines alone 5/10. The originals are kept as the owner asked and reworded only where the source differed. 151 quotes from 103 people; 136 verified in downloaded source text, 7 on a scholarly snippet, 4 paraphrases ("after"), and 4 original lines not traced (Weil "attention", Gongsun Long, Mbiti, Kierkegaard "backwards") because their print sources are not reachable from here. Not fake, so kept, and marked in docs/quote-sources.md. Remaining weak added lines named by the last grader: Tagore lamp, Dōgen one side, Browne flame, Kabir moon, Tanizaki shadows, Beethoven pipe, Whitman silence, Katha Upanishad sun. They were not cut, because that would take the total under 150.
 
+
+### A. Floating island: out of rounds, best kept (round 4 of 6)
+
+Fresh blind grader each round; areas: floating over clouds / underside / waterfall / isles and range / rim trees and lookouts / glide / overall calm.
+
+| Round | Commit | Scores | Checks |
+|---|---|---|---|
+| 1 | 5957a3f | 4 3 4 3 4 4 6 | reset failed (old harness noise) |
+| 2 | 3d5d544 | 6 4 5 6 6 4 6 | all pass |
+| 3 | 24adde2 | 7 5 6 6 7 5 7 | all pass |
+| 4 | c3b2b64 | **7 6 6 7 7 6 7** | all pass |
+| 5 | 19a711d | 7 5 5 6 7 6 7 | all pass |
+| 6 | 9f4b57d | 7 5 6 5 6 6 7 | all pass |
+
+Merged round 4 (best total, breaks nothing). Still under 8: underside rock (6), waterfall (6), glide (6); the rest 7. Track design notes for all rounds: docs/v3/log-A.md (rounds 5-6 described there are not merged).
+
+After merging into v3: build clean; real_input mouse / touch / reduced pass (walked 13.5 / 14.1 / 13.3 m after a film, no errors); glide_skip: interactive 0.1 s after a click; resetTest all 13 films clean from the start and from the moon lookout (camera at least 0.53 m above ground); marathon 20 min: 16 films, 2045 m walked, 0 inside-obstacle samples, farthest 168.1 m (on the moon spur, edge 171.2), lowest camera 0.49 m; check_quotes OK.
+
 ## Secrets (do not put these on the page)

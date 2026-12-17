@@ -140,3 +140,58 @@ Checks:
 - `npm run build` clean; no console errors in dev (`test/cap.py`) or on the shipped page.
 - `test/real_input.py 640 360 mouse`: passes, errors [] (the machine was loaded by other tracks, so the run was slow but complete).
 - `height()`, `rimR()` and `src/lead.js` are unchanged this round, so the rim stop is as in round 3.
+
+## Round 5
+
+Fixes for the grader's round 4 notes.
+
+- **Rock that reads as stone, not marble or plastic**: the marble veins were the isolines of a 3D noise; the cracks now come from a noise stretched 13 times in height, so they run up and down as joints. Thin layers of stone (a noise 20 times finer in height than across) show in every bed, also from 300 to 700 m. The bump on the normals is about half as strong (it lit like wet plastic) and the broad light/dark swirl of the albedo is flatter.
+- **Fan-pleated keels**: two causes. (1) The jointed blocks and the clefts were laid out by angle (50 to 90 per turn), so they narrowed into slivers where the mass narrows; they are now laid out in space (`BLK()`: cells 7 to 14 m across, a bed or half a bed high, with sharp joints), so the keel breaks into blocks of the same size as the walls above. The small islands' and lesser keels' blocks are laid out the same way. (2) The 600 columns of the underside converge into slim facets at the keel, which lit as pleats: below 35 m (fully by 95 m) the main underside is lit with the broad keel's own normal (define `MAIN`), and the grain gives the relief. The ridged gullies fade out where the mass is narrower than 80 m.
+- **Strata in rings**: the beds' depth now wanders by up to 9 m in space (26 m patches), and where a bed shows a step is decided by a noise in space, so ledges break off and start again instead of running round as terraces.
+- **Moss**: green-grey moss on every shelf that faces up, down to about 100 m (it was almost black and only near the top).
+- **Roots**: 2200 strands (was 1300) in denser curtains (6 to 28 per cluster, 2 to 9 m wide), 1.2 to 16 m long, of very different thickness; each is shaded as a round strand (light down its middle), not as a flat plank. None hang in front of the waterfall.
+- **The lip band**: how far the sod hangs down over the rock now changes along the rim (1.2 to 7 m, noise at two scales), and the ground's lip strip shows hanging turf more often and bare earth less (earth past 0.5 to 0.6 of its noise, rock past 0.66 to 0.76).
+- **The meadow from outside**: seen from out over the cloud, the ground is shaded by the moon on its slopes (0.55 to 1.65), so the hills show.
+- **Cloud sea**: moonlit tops are brighter (0.95 x lit squared, was 0.62, plus a silver top that fades by 900 m), the folds between heaps darker and deeper (ambient occlusion exponent 1.15, was 0.8). The island's shadow on the cloud is darker (0.55, was 0.42) and wider.
+- **Waterfall**: the sheet parts into strands as it falls (a slow noise across it, full from 22 m down); white water at the lip (70 foam drops, bigger) and at three places where it strikes the rock (9, 21, 38 m down, 60 drops).
+- **Small islands**: the near one with the waterfall is shallower and more broken; the one at -58 degrees is now wide and shallow with a small pool on top and a smaller twin beside it (lower, two firs); the one with the great tree is tall and slim. The far loose shards are fewer (5, was 9), larger (6 to 11 m), rounder (flattened to 0.7) and nearer (520 to 900 m), so none reads as a black chip.
+- **Rim trees**: about one clump in five grows round an old giant (1.55 x), some are young (0.72 x); girth varies from 0.64 to 0.90 of the height; firs within 6.5 m of the edge lean out over it by 0.10 to 0.24 rad. The layout (positions) is unchanged: the variety comes from a hash of each tree's position, not from the shared random numbers.
+- **Opening glide**: the camera now crosses the lip high (15 m up at 58 m out, 19 m up at 13 m out, 12.5 m 20 m inside), looking down onto the lip and the meadow, and from 5.4 s it looks at the horse, so the white horse far off on the meadow draws the eye in. The final frames (8.55, 9.0, 9.39 s) settle on the horse's own camera with no jump.
+
+Choices, and why:
+
+- I lit the narrow keel with a broad normal rather than rebuilding the underside's mesh: the same look, no new geometry, no speed cost.
+- I did not lift the moonlight on the whole meadow: the start view and the four moods were judged calm and beautiful as they are; a global lift would change them all. The outside view gets its own relief shading instead.
+- The glide passes over the lip rather than beside it: from above, the turf, the drop and the cloud read at once; a close pass beside the lip always showed its cut.
+
+Speed (SwiftShader 960x540, `test/baseline.sh`, run alternately with the round 4 build under the same load), ms/frame start / fir wood / rim7: pair 1 round 4 614/629/534, mine 615/627/503; pair 2 round 4 721/930/576 (a load spike from other tracks), mine 626/625/526. Not slower than round 4, and within 10% of the baseline (595/718/513) in the quieter runs.
+
+`test/real_input.py 640 360 mouse`: passes, errors [].
+
+Checks: `npm run build` clean; no console errors (`test/cap.py`); `height()`, `rimR()` and `src/lead.js` unchanged, so the rim stop is as in round 3.
+
+## Round 6
+
+Fixes for the grader's round 5 notes, the underside and the outside views first (they dominate the outside pictures and the middle of the glide).
+
+- **A clear gap of air under the island**: the cloud sea is 60 m lower (`SEA` -225, was -165, in `src/clouds.js`; the banks and wisps move with it). The lesser keels and the new crags are cut short so their tips stay at least about 50 m above the cloud tops. The waterfall's mist now ends well above the cloud.
+- **Level strata instead of marble swirls**: the beds hardly tilt any more (tilt .025/-.018, was .10/-.07) and wander only 2 m (was 7 to 9 m), so ledges run level. The rock's colour is now laid in level layers: beds 5.3 m thick of buff or slate (a hash per bed, so thickness and tone vary), thin 1.6 m layers inside them, and dark partings between some of them that come and go along each face (noise) and fade out where they would be finer than a pixel (`fwidth`). The broad 3D light/dark swirl is much flatter. Ledges show on more of the faces and stand out further (amplitude .10 to .40 of the bed, was .06 to .32). The rim (Fresnel) light on the main underside is less than half as strong, so it no longer looks glossy.
+- **Keels broken into crags**: each lesser keel and the main keel has a cluster of up to four smaller crags hanging from it, each of its own length, lean and shape (`isleGeo` with high `lob`), so no keel reads as one smooth cone.
+- **Loose rocks**: the planar cuts are blended with a soft maximum (p-norm 7) and the shape is pushed about by noise at three scales, so there are no flat facets or hard edges; their tops are less truncated, the foot less drawn out. The worn stones at the brook's lip use the same shape.
+- **Roots**: thicker (0.09 to 0.43 m at the top, tapering), in fewer, wider, less regular clusters; each wanders and tangles (two frequencies), and about half end in a soft tuft of moss (wider, green).
+- **Waterfall**: the sheet is wider at the lip (2.7 m) and widens faster; a faint moonlit glint runs down the water. The 200 bright spray dots are now soft, slowly drifting veils of spray that grow as they fall (no glitter), the lip foam is softer, and the mist plume starts at 10 m (was 22 m), is denser lower down and glows faintly in the moonlight. Fourteen worn, mossy rocks are set into the cove's wall either side of and just below the lip, so the water spills through a notch in rock, not off a smooth wall.
+- **Far range**: three ridges (1450, 1700, 1950 m) instead of two, the far ones more violet and fainter, with ridged peaks and a soft moonlit crest on the side toward the moon. It shows clearly from outside and from the lookouts and gives the horizon back some of the baseline's grandeur, but stays haze.
+- **Small islands**: the far high one has a broken crag standing on it, the broad wooded one a ring of old standing stones (one fallen short), the great tree on the lone isle leans. The pool on the twin's island is now dark water with the sky and the moon in it (small ripples, shadowed edge) instead of a pale disc.
+- **Rim firs**: a moonlit rim on the upper boughs (stronger when you look toward the moon), so a wall of firs is no longer flat black. Layout unchanged.
+- **The meadow from outside**: a fine grain of grass tone (three noise scales) when seen from out over the cloud, instead of broad flat blotches.
+
+Choices, and why:
+
+- I lowered the cloud rather than raising the island: raising it would move every view of the meadow and the horse; lowering the sea only adds air under the rock, and the lookouts look further down, which is calmer.
+- I did not move the far shards, the glide path or the rim-tree layout this round: they were judged calm, and the last round should not risk the start view or the lookouts.
+- Not done: the horse is still not visible from the glide's 6th frame; the rim band from outside is still fairly even; the further-back lookout shots are as before.
+
+Speed (SwiftShader 960x540, best of 3 batches of 3 frames, run alternately with the round 5 build under the same load), start / fir wood / rim7: round 5 599/609/505 and 633/616/502; mine 603/606/508 and 596/618/522. Same as round 5 and within 10% of the baseline (595/718/513). (A single `test/baseline.sh` run during heavy load from other tracks gave 677/623/621; the alternated runs are the fair comparison.)
+
+Checks: `npm run build` clean; no console errors (`test/cap.py`); `height()`, `rimR()` and `src/lead.js` unchanged, so the rim stop is as in round 3.
+- `test/real_input.py 640 360 mouse`: passes, errors [].
