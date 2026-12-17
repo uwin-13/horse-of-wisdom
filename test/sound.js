@@ -1,0 +1,18 @@
+// sound.js: renders the sound offline for N seconds (no real time needed) and measures it. Run through test/cap.mjs on test/app.html:
+// node test/cap.mjs test/app.html 320 200 "new Promise(r=>setTimeout(r,2500))" - "$(cat test/sound.js)" -
+(async () => {
+  const sr = 22050, N = +(window.SOUND_SECONDS || 600), ctx = new OfflineAudioContext(2, sr * N, sr), s = new snd.constructor(); s.start(ctx); const M = s.music; M.log = []; if (window.SOUND_SOLO === "bed") s.mus.gain.value = 0; const moves = [];
+  // a walk through the states: grazing, led to the rim, resting, the gate (new key), a transformation, more grazing
+  for (let t = 0; t < N; t += .25) { s.now = t; const u = t % 600, rim = u > 180 && u < 250 ? 1 : 0, rest = (u < 120 || (u > 300 && u < 400)) ? 1 : 0, vis = u > 450 && u < 485 ? 1 : 0, mood = Math.floor(t / 300); s.vis = vis; s.update(.25 + .2 * Math.sin(t * .05), .3, .3, { tree: .6, water: .15, rim, field: 1, rest, mood }); if (t % 30 === 0) moves.push(M.move[0]) }
+  if (window.SOUND_SOLO === 'music') for (const k of ['w1', 'w2', 'w3', 'lv', 'lv2', 'gr', 'wa', 'ck', 'surf']) { s[k].gain.cancelScheduledValues(0); s[k].gain.setValueAtTime(0, 0) }
+  const b = await ctx.startRendering(), L = b.getChannelData(0), Rr = b.getChannelData(1); let peak = 0, clip = 0; const win = sr, rms = [];
+  for (let i = 0; i < L.length; i += win) { let e = 0; for (let j = i; j < i + win && j < L.length; j++) { const a = Math.abs(L[j]), c = Math.abs(Rr[j]); peak = Math.max(peak, a, c); if (a > .99 || c > .99) clip++; e += L[j] * L[j] + Rr[j] * Rr[j] } rms.push(Math.sqrt(e / (2 * win))) }
+  const db = v => (20 * Math.log10(v + 1e-9)).toFixed(1), all = Math.sqrt(rms.reduce((a, v) => a + v * v, 0) / rms.length), sorted = rms.slice(4).sort((a, b) => a - b);
+  // every note against the chord sounding when it starts
+  let bad = 0; const badEx = []; for (const [at, m, v] of M.log) { const c = M.chordAt(at); if (!M.fits(m, c, false)) { bad++; if (badEx.length < 5) badEx.push(v + ' ' + m + ' on ' + c.pcs.join('.') + ' at ' + at.toFixed(1) + ' chord from ' + c.t.toFixed(1)) } }
+  // repeats: the longest run of identical chord-and-phrase content seen twice
+  const seq = M.log.filter(n => n[2] === 'piano' || n[2] === 'glass' || n[2] === 'cello').map(n => n[1]); let rep = 0; const seen = new Map(); for (let i = 0; i + 8 <= seq.length; i++) { const k = seq.slice(i, i + 8).join(','); if (seen.has(k) && i - seen.get(k) > 8) rep++; else if (!seen.has(k)) seen.set(k, i) }
+  const r = { seconds: N, peak: db(peak) + ' dBFS', clippedSamples: clip, loudness: db(all) + ' dBFS rms', quiet1s: db(sorted[0]), p50: db(sorted[sorted.length >> 1]), loud1s: db(sorted[sorted.length - 1]), notes: M.log.length, offChord: bad, offEx: badEx, repeated8NoteRuns: rep, movements: moves.join(''), chords: M.plan.length };
+  if (window.SOUND_WAV) { const n = Math.min(L.length, sr * window.SOUND_WAV), dv = new DataView(new ArrayBuffer(44 + n * 4)); const w = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 4, true); for (let i = 0; i < n; i++) { dv.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); dv.setInt16(46 + i * 4, Math.max(-1, Math.min(1, Rr[i])) * 32767, true) } let s2 = ''; const u8 = new Uint8Array(dv.buffer); for (let i = 0; i < u8.length; i += 32768) s2 += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); window.WAV = btoa(s2) }
+  return JSON.stringify(r, null, 1)
+})()

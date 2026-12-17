@@ -50,7 +50,9 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 | `src/glsl.js` | The shape of the land, written once for both the graphics card and the horse's feet |
 | `src/sky.js`, `src/stage.js` | Stars, nebula, planets, moon; lights, camera and rendering |
 | `src/herd.js`, `src/wings.js` | The ghost herd and the flight |
-| `src/audio.js` | Wind, leaves, water, hooves and music, all generated live |
+| `src/audio.js`, `src/music.js` | Wind, leaves, water, the cloud sea and hooves; the music, composed as it plays |
+| `src/button.js` | The Wisdom button, written in starlight |
+| `src/secrets.js`, `src/play.js` | The far islands, and a few things left to be found |
 | `src/quotes.js` | The lines of wisdom and their sources |
 | `mesh.py`, `tools/`, `pack.py` | The sculpting that turns the base model into `site/horse-data.js` |
 
