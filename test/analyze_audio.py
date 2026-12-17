@@ -140,12 +140,52 @@ for e in pn:
 if cur: ph.append(cur)
 from collections import Counter
 R['motifs'] = {'statements': len(tags), 'by_motif': dict(Counter(e['motif'].split()[0] for e in tags)), 'forms': dict(Counter(' '.join(w for w in e['motif'].split(' on ')[0].split()[1:] if not w.startswith('sequence')) for e in tags).most_common(12)), 'piano_phrases': len(ph), 'notes_per_phrase_mean': round(float(np.mean([len(p) for p in ph])), 2) if ph else 0, 'share_phrases_3plus_notes': round(float(np.mean([len(p) >= 3 for p in ph])), 2) if ph else 0, 'first_statements': [(round(e['t'], 1), e['motif']) for e in tags[:40]]}
-# wind + leaves + grass before (x1.0) and after (x0.7)
+# Round 3: phrases as heard (repeated-note steps, single-note phrases), silences with where they are, short-term loudness (3 s) of the music and the mix
+steps = [(p[i]['midi'], p[i + 1]['midi']) for p in ph for i in range(len(p) - 1) if p[i + 1]['t'] - p[i]['t'] > .1]  # (a harmony note 30-60 ms after its melody note is not a step)
+R['phrases'] = {'piano_phrases': len(ph), 'single_note_phrases': sum(1 for p in ph if len(p) == 1), 'single_note_at_s': [round(p[0]['t'], 1) for p in ph if len(p) == 1][:20], 'two_note_phrases': sum(1 for p in ph if len(p) == 2), 'steps': len(steps), 'repeated_note_steps': sum(1 for a, b in steps if a == b), 'repeated_note_share': round(sum(1 for a, b in steps if a == b) / max(1, len(steps)), 3), 'note': 'phrase = plain piano melody notes (voice pno) less than 3.5 s apart'}
+if os.path.exists(mp):
+    sil_runs = []; r0 = None
+    for i, s_ in enumerate(list(sil) + [False]):
+        if s_ and r0 is None: r0 = i
+        if not s_ and r0 is not None:
+            if (i - r0) * .5 >= 8: sil_runs.append([r0 * .5, round((i - r0) * .5, 1)])
+            r0 = None
+    R['music_silences_over_8s_at'] = sil_runs
+    def shortterm(x_, sr_):  # 3 s short-term loudness every 0.5 s (K-weighted approximation, no gating)
+        n = int(.4 * sr_); h = n // 4; W = kweight(np.fft.rfftfreq(n, 1 / sr_), sr_); w = np.full(n // 2 + 1, 2.0); w[0] = 1; w[-1] = 1; z = []
+        for s0 in range(0, x_.shape[1] - n, h): z.append(sum(np.sum(np.abs(np.fft.rfft(c[s0:s0 + n])) ** 2 * W * w) / n / n for c in x_))
+        z = np.array(z); k = 30; zs = np.convolve(z, np.ones(k) / k, 'valid'); tt = (np.arange(len(zs)) * h + n / 2) / sr_ + 1.5; idx = np.arange(0, len(zs), 5)
+        return tt[idx], -.691 + 10 * np.log10(np.maximum(zs[idx], 1e-20))
+    tm, Sm = shortterm(m[None], sr); tx, Sx = shortterm(x, sr); R['shortterm_3s'] = {}
+    for i, (a_, n_) in enumerate(ph_ := meta['scenario']):
+        b_ = ph_[i + 1][0] if i + 1 < len(ph_) else T; k_ = (tm >= a_) & (tm < b_); k2 = (tm >= a_ + 3) & (tm < b_)
+        if not k_.any(): continue
+        rise = max([Sm[j] - Sm[j - 6] for j in np.nonzero(k2)[0] if j >= 6 and Sm[j - 6] > -60] or [0])  # largest rise within 3 s (6 steps of 0.5 s)
+        R['shortterm_3s'][f'{n_} {a_}-{int(b_)}s'] = {'music_max_lufs': round(float(Sm[k_].max()), 1), 'music_median_lufs': round(float(np.median(Sm[k_])), 1), 'music_max_rise_in_3s_lu': round(float(rise), 1), 'mix_median_lufs': round(float(np.median(Sx[k_])), 1)}
+    R['shortterm_3s_note'] = 'music = dry music bus (before reverb and compressor), mix = full output; 3 s windows every 0.5 s'
+    json.dump({'t': tm.tolist(), 'music': Sm.tolist(), 'mix': Sx.tolist()}, open(os.path.join(D, 'shortterm.json'), 'w'))
+# wind + leaves + grass before (x1.0 = v2 exactly) and after (x0.7), sections: calm 0-30 s, gusty 30-60 s, rim 60-90 s
 pa, pb = os.path.join(D, 'air_1.0.wav'), os.path.join(D, 'air_0.7.wav')
 if os.path.exists(pa) and os.path.exists(pb):
-    a, _ = wav(pa); b, _ = wav(pb); s = int(5 * sr); ra, rb = rms(a[:, s:]), rms(b[:, s:])
-    ga = np.array(json.load(open(pa[:-4] + '.json'))['gains'])[50:, 1:].sum(1); gb = np.array(json.load(open(pb[:-4] + '.json'))['gains'])[50:, 1:].sum(1)
-    R['wind_leaves_grass'] = {'rms_before_dbfs': round(db(ra), 2), 'rms_after_dbfs': round(db(rb), 2), 'output_ratio': round(rb / ra, 4), 'change_db': round(db(rb / ra), 2), 'node_gain_ratio_mean': round(float(np.mean(gb / ga)), 4), 'note': 'same seed and wind; 0.7 = -3.10 dB; measured on the output after compressor and limiter'}
+    a, _ = wav(pa); b, _ = wav(pb); ja = json.load(open(pa[:-4] + '.json')); jb = json.load(open(pb[:-4] + '.json')); ga = np.array(ja['gains']); gb = np.array(jb['gains'])
+    out = {'note': 'same seed and wind; 0.7 = -3.10 dB; output measured after the compressor and limiter; "before" = air factor 1.0, which is v2 to the letter (same formulas, no knee)'}
+    for nm, s0, s1 in (('all', 3, 90), ('calm', 3, 30), ('gusty', 33, 60), ('rim', 63, 90)):
+        i0, i1 = int(s0 * sr), int(min(s1, a.shape[1] / sr) * sr); ra, rb = rms(a[:, i0:i1]), rms(b[:, i0:i1]); k = (ga[:, 0] >= s0) & (ga[:, 0] < s1); A_ = ga[k, 1:]; B_ = gb[k, 1:]; nz = A_ > 1e-4
+        out[nm] = {'rms_before_dbfs': round(db(ra), 2), 'rms_after_dbfs': round(db(rb), 2), 'output_ratio': round(rb / ra, 4), 'change_db': round(db(rb / ra), 2), 'node_gain_ratio_min': round(float((B_[nz] / A_[nz]).min()), 4), 'node_gain_ratio_max': round(float((B_[nz] / A_[nz]).max()), 4)}
+        if 'targets' in jb:
+            TG = np.array(jb['targets']); kk = (TG[:, 0] >= s0) & (TG[:, 0] < s1); w_, o_, q_ = TG[kk, 1], TG[kk, 2], TG[kk, 3]
+            v2 = np.stack([(.15 + .50 * w_) * q_, (.02 + .26 * w_ * w_) * q_, .30 * np.maximum(0, w_ - .45) * q_, (.10 + 1.15 * o_ * o_) * q_, .75 * np.maximum(0, o_ - .35) * q_, (.006 + .085 * w_ * w_) * q_], 1); got = TG[kk, 5:11]; ok_ = v2 > 1e-6
+            out[nm]['targets_vs_v2_formula_ratio'] = [round(float((got[ok_] / v2[ok_]).min()), 5), round(float((got[ok_] / v2[ok_]).max()), 5)]; out[nm]['gust_drive_w_range'] = [round(float(w_.min()), 2), round(float(w_.max()), 2)]; out[nm]['leaves_drive_o_range'] = [round(float(o_.min()), 2), round(float(o_.max()), 2)]
+    ps = os.path.join(D, 'air_0.7_soft.wav')
+    if os.path.exists(ps):
+        c_, _ = wav(ps); out['proposal_soft_shelf_-5dB_above_3.5kHz'] = {'rms_dbfs': round(db(rms(c_[:, 3 * sr:])), 2), 'lufs': round(lufs(c_[:, 3 * sr:], sr)[0], 2), 'lufs_without': round(lufs(b[:, 3 * sr:], sr)[0], 2), 'note': 'OFF in the page; for the owner to decide'}
+    R['wind_leaves_grass'] = out
+# balance: music alone (with hooves and owl) and wind+leaves+grass alone through the same output chain, the opening walk (5-150 s) and rest (150-300 s)
+qm, qw = os.path.join(D, 'bal_music.wav'), os.path.join(D, 'bal_air.wav')
+if os.path.exists(qm) and os.path.exists(qw):
+    xm, _ = wav(qm); xw, _ = wav(qw); R['balance_music_vs_air'] = {}
+    for nm, s0, s1 in (('walk', 5, 150), ('rest', 150, 300)):
+        i0, i1 = s0 * sr, min(s1 * sr, xm.shape[1]); R['balance_music_vs_air'][nm] = {'music_lufs': round(lufs(xm[:, i0:i1], sr)[0], 1), 'wind_leaves_grass_lufs': round(lufs(xw[:, i0:i1], sr)[0], 1), 'music_rms_dbfs': round(db(rms(xm[:, i0:i1])), 1), 'wind_leaves_grass_rms_dbfs': round(db(rms(xw[:, i0:i1])), 1)}
 # hooves, water, crickets and owl through the whole output chain, wind at x1.0 and x0.7: the compressor and limiter apply one gain to everything,
 # so their output ratio is that gain ratio (from the logged gain reduction every 0.1 s)
 qa, qb = os.path.join(D, 'others_1.0.json'), os.path.join(D, 'others_0.7.json')

@@ -55,3 +55,36 @@ Calm, attacks, loudness
 
 Test tooling
 - `render_audio.html` writes `mix_stems.wav` (dry strings, dry piano), logs compressor/limiter reduction (`red`), has `part` (wind/leaves/grass alone) and `others` (the hooves/water/crickets/owl scenario). `render_audio.py` adds the two 120 s `others_*` renders; `ONLY_MIX=1` skips the short renders. The analyzer adds `piano_melody_per_min_by_phase`, `clashes_melody_vs_chord_wet`, `motifs`, `hooves_water_crickets_owl`.
+
+## Round 3 (builder)
+
+Fixes for the round 2 grader and tester notes. Files: `src/audio.js`, `src/music.js`, `src/main.js` (one field: `move`), `test/render_audio.html/.py`, `test/analyze_audio.py`. Numbers are seed 1, 10.5 min scenario (`out/r3n`; air/others/balance renders in `out/r3i`).
+
+Wind, leaves, grass (brief taken literally)
+- The round 2 gust knee is gone. Every target is v2's own formula times 0.7, gusts included (`snd.tg` exposes the targets). Measured against a true v2 render (same code with the factor at 1.0, which is v2 to the letter): node gain ratio 0.6999-0.7001 calm, 0.700 gusty, 0.6999-0.7012 at the rim; targets divided by v2's formulas [0.69996, 0.70001]. Output after the compressor and limiter: calm 0.700 (-3.10 dB), gusty (drive 1.0-1.6) 0.714 (-2.92 dB), rim 0.702 (-3.07 dB).
+- Hooves, water, crickets, owl: output gain ratio mean 1.006 (min 1.0001, max 1.10 for one short moment when the louder music and a rim gust meet in the compressor). Unchanged in practice.
+- The field sounds no longer cut in about 1 s when a transformation takes them away: `snd.amb` fades them linearly over 5 s out and back (water and crickets too).
+- Proposal for the owner, OFF: a -5 dB high shelf above 3.5 kHz on wind, leaves and grass (`start(ctx, {soft: -5})`, rendered as `air_0.7_soft`, -1.25 LU). It is not a gain change, but it would cut the hiss by more than the brief's 30%, so it waits for the owner. The strong gusts at the rim are also left as v2 had them (x0.7); if they are still too strong that is a separate decision for the owner.
+
+Balance (instead of cutting the wind further, the music comes up)
+- Music bus `LEV` 1.55 -> 2.2 (+3 dB). Walking (5-150 s, through the same output chain): music -20.3 LUFS vs wind+leaves+grass -21.9: the music now sits above the wind. Rest: music -25.1 (4.8 LU under walking) vs wind -22.0. I did not duck the wind at rest: the brief fixes those gains at exactly 0.7 of v2, and the resting music is meant to be thinner, so it stays a little under the wind there. Calmer choice, written down; the owner can ask for a 2-3 dB duck at rest.
+- Full mix -18.5 LUFS (approx.), true peak -2.7 dBTP, 0 clipped samples; music bus true peak -10.5 dBTP. Shortest attack parameter 71 ms, fastest measured 10-90% rise 54 ms.
+- Transformation: the swell is smoothed with a 4 s time constant (10-90% in about 9 s), the strings carry it and the piano steps back (-50%), so the short-term curve rises like a breath: lift 452-507 s music max -23.9 LUFS short-term (3 s), largest 3 s rise 7.1 LU, no spikes.
+
+Composition
+- Motifs are 4-6 note shapes stated whole: M0 at 6 s, M1 at 23 s, M2 at 37 s, M3 at 54 s (tag `first`). Single-note phrases 1 of 27, repeated-note steps 0 of 114 (round 2: 33%). Longest exact melodic repeat 2 notes, transposed 4.
+- Statements never overlap any more (round 2 had two motifs on top of each other at the start of the lift): `busy()` makes rim arrival, `lift()`, `close()` and waking from rest wait for the statement under way.
+- Silences of 8 s or more: 174 s (13), 269 s (17.5), 435 s (11), 540 s (14.5); the second `closing` (615.9 s) is followed by a silence to the end. A second closing is M0 inverted, slower and lower (`closing inv aug1.25`), so the farewell is not the same twice.
+- Chords: no plain major triads (add9, sus2, sus4 for major), bass D2-C#3 (no C2 rumble), chord lengths mixed 5.5-7 s, 8-13 s and 17-26 s (the melody leaves the first half of a long chord alone).
+- Repetition: chroma onsets max 0.79, note events 0.33. The raw 20 s chroma max is 0.936 (216 s vs 526 s): both windows are an Aadd9 held under a silence of the melody (rest, and after the closing). It is a held chord heard twice 5 minutes apart, not a repeated melody; I left it.
+
+Reaction
+- Rim: the reverb send, brightness, width and air layer rise within ~2 s of arrival; a walking statement under way is cut after the notes already begun, and the rim statement comes 2 s later in the high register (seed 1: smoothed rim passes 0.2 at ~333 s, high statement D5 E5 A5 at 335.3 s). Rim 330-360 s: 26 melody notes/min, music +2 dB over walking.
+- Stand sparser than walk: when the horse stops, the next statement waits 6-10 s, standing gaps are x3 the walking gaps (round 2: x2.2), and the silence after a closing is x1.4. Stand 570-630 s: 10 melody notes/min vs 14.8 walking (round 2: 16 vs 14.8).
+- After the transformation: `lift(0)` stops the harmonised statement under way (`hush`), then 6 s with no new statement; down 507-515 s: 0 melody notes (only the rolled chord from `chord()`). Walk 515-570 s: 10.9/min.
+- `chord()` now also silences melody notes already scheduled but not yet begun (round 2 left a lone note under the roll).
+- Rest: 7.6 melody notes/min, statements M0 augmented and whole (one slow clear statement every 20-28 beats), music 5.7 dB RMS under walking.
+
+Harmony: 0 clashes (dry, wet tails, melody against ringing melody), 180 melodic notes.
+
+Bare grass in `site_real_input_mouse_open.png`: not a regression. `test/real_input.py` sets `window.__OPT={q:.05}` and `s.grass.thin(.05)` (5% grass) on purpose so SwiftShader can play it; the script is unchanged since the first commit. The dev harness and baseline captures use full grass.
