@@ -7,6 +7,8 @@ export const rest = {
   poke() { this.quiet = 0; if (this.lying && this.lying !== 'up') this.rise() },
   restTick(dt) {
     const { H, L } = this; if (this.state !== 'on' || this.film || this.bfly) { this.quiet = 0; return }
+    // the quote goes once you set the horse moving yourself, by touch or keys (the mouse has its own rule in main.js)
+    if (this.qup && performance.now() - this.qup > 1500 && L.on && (this.held || L.kd) && L.wantV > .3 && H.sp > .6) this.hush();
     this.quiet += dt; const still = H.sp < .08 && !L.mv && !L.wet && !(L.rim > .1) && !(L.on && L.wantV > .05) && !H.lift;
     if (!this.lying && still && this.quiet > 30) this.lieDown();
     if (!this.lying) return; L.resting = Math.max(L.resting || 0, .15); H.yaw = this.lieYaw;

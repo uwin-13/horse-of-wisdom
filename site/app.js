@@ -7815,6 +7815,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         this.quiet = 0;
         return;
       }
+      if (this.qup && performance.now() - this.qup > 1500 && L2.on && (this.held || L2.kd) && L2.wantV > 0.3 && H2.sp > 0.6) this.hush();
       this.quiet += dt;
       const still = H2.sp < 0.08 && !L2.mv && !L2.wet && !(L2.rim > 0.1) && !(L2.on && L2.wantV > 0.05) && !H2.lift;
       if (!this.lying && still && this.quiet > 30) this.lieDown();
@@ -8038,7 +8039,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           if (ok()) H.lookW = 0.85 * (1 - k);
         });
         if (!ok()) return;
-        if (rnd() < 0.7) {
+        if (rnd() < 0.7 && this.quiet < 20) {
           const a = H.yaw + (rnd() - 0.5) * 2.6, d = 2.5 + rnd() * 5;
           const x = H.p.x + Math.sin(a) * d, z = H.p.z + Math.cos(a) * d;
           if (Math.hypot(x, z) < 130 && pondE(x, z) > 1.1 && !S.hits.some((h) => Math.hypot(h.x - x, h.z - z) < h.r + 1.2)) await L.go(x, z, { v: 1 + rnd() * 0.2 });
@@ -8391,6 +8392,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     addEventListener("keydown", wake, { capture: true });
     c.addEventListener("pointerdown", (e) => {
       if (app.qup && performance.now() - app.qup > 1200) app.hush();
+      if (e.pointerType !== "mouse") app.held = true;
       P.set(e.pointerId, e);
       down = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0, horse: on() && hit(e.clientX, e.clientY), lx: e.clientX, ly: e.clientY };
       if (P.size === 2) {
@@ -8467,6 +8469,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     });
     const up = (e) => {
       P.delete(e.pointerId);
+      if (!P.size) app.held = false;
       if (P.size < 2) pinch = 0;
       if (app.bfly) {
         down = null;

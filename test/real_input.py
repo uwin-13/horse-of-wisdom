@@ -1,9 +1,9 @@
-# The shipped page, with real input only. usage: real_input.py W H touch|mouse [reduced]
+# The shipped page, with real input only. usage: real_input.py W H touch|mouse [reduced]  (CHROME=/path/to/chrome to use another browser)
 import os,time,sys,json
 from playwright.sync_api import sync_playwright
 W,H=int(sys.argv[1]),int(sys.argv[2]);touch=sys.argv[3]=='touch';red='reduced' in sys.argv;tag=f'{W}x{H}_{sys.argv[3]}'
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=user-gesture-required'])
+    b=p.chromium.launch(**({'executable_path':os.environ['CHROME']} if os.environ.get('CHROME') else {'channel':'chrome'}),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=user-gesture-required'])
     cx=b.new_context(viewport={'width':W,'height':H},has_touch=touch,is_mobile=touch,reduced_motion='reduce' if red else 'no-preference');g=cx.new_page()
     errs=[];g.on('pageerror',lambda e:errs.append(str(e)[:400]));g.on('console',lambda m:errs.append(m.text[:300]) if m.type=='error' and 'ERR_' not in m.text else None)
     g.add_init_script("window.__OPT={q:.05};window.__extra=s=>{window.__s=s;s.grass.thin(.05)};")
