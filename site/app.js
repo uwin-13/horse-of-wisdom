@@ -5830,7 +5830,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r1l0_hume_catchmyself: ["I never can catch myself at any time without a perception, and never can observe any thing but the perception.", "David Hume", "A Treatise of Human Nature, I.4.6", 0, ["self", "attention"]],
     r1l0_zhuangzi_mirror: ["The perfect man employs his mind as a mirror. It grasps nothing: it refuses nothing. It receives, but does not keep.", "Zhuangzi", "Chuang Tzu, ch. 7, trans. Giles", 0, ["attention", "self"]],
     r1l0_zhuangzi_delusion: ["How do I know that love of life is not a delusion after all?", "Zhuangzi", "Chuang Tzu, ch. 2, trans. Giles", 0, ["death", "knowledge"]],
-    r1l0_confucius_stream: ["Hasting away like this, day and night, without stop!", "Confucius", "Analects, IX.16, trans. Lyall", 0, ["time", "water"]],
     r1l0_kabir_fish: ["I laugh when I hear that the fish in the water is thirsty.", "Kabir", "Songs of Kabir, 43, trans. Tagore", 0, ["water", "animal", "self"]],
     r1l0_dogen_oneside: ["When one side is illuminated, the other side remains in darkness.", "Dōgen", "Shōbōgenzō, Genjōkōan, trans. Tanahashi", 0, ["light", "knowledge"]],
     r1l0_browne_flame: ["Life is a pure flame, and we live by an invisible sun within us.", "Thomas Browne", "Urn-Burial, ch. 5", 0, ["light", "self"]],
@@ -5845,7 +5844,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r1l1_kabir_moon: ["The moon shines in my body, but my blind eyes cannot see it: / The moon is within me, and so is the sun.", "Kabir", "Songs of Kabir, 6, trans. Tagore", 0, ["sky", "self"]],
     r1l1_sappho_pleiades: ["The moon has set, and the Pleiades; it is midnight, the time is going by, and I sleep alone.", "Sappho", "fragment 52, trans. Wharton", 0, ["solitude", "time", "sky"]],
     r1l1_dante_love: ["The Love which moves the sun and the other stars.", "Dante Alighieri", "Paradiso, XXXIII, trans. Longfellow", 0, ["love", "sky"]],
-    r1l1_dante_stars: ["Thence we came forth to rebehold the stars.", "Dante Alighieri", "Inferno, XXXIV, trans. Longfellow", 0, ["sky", "change"]],
     r1l1_leopardi_shipwreck: ["Thus wandering my thought in this immensity / Is drowned; and sweet to me is shipwreck on this sea.", "Giacomo Leopardi", "The Infinite, trans. Townsend", 0, ["self", "wonder"]],
     r1l1_bai_juyi_moonsteps: ["Alone drinking, alone singing my songs / I do not notice that the moon is level with the steps.", "Bai Juyi", "Planting Flowers on the Eastern Embankment, trans. Waley", 0, ["solitude", "time", "attention"]],
     r1l1_yangdi_wave: ["Suddenly a wave carries the moon away / And the tidal water comes with its freight of stars.", "Emperor Yang of Sui", "Flowers and Moonlight on the Spring River, trans. Waley", 0, ["water", "sky"]],
@@ -5855,7 +5853,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r1l1_rilke_whoeverdies: ["Whoever dies somewhere in the world / Dies without cause in the world / Looks at me.", "Rainer Maria Rilke", "Silent Hour, trans. Lemont", 0, ["death"]],
     r1l1_pessoa_stars: ["Shall that of me that now contains the stars / Be by the very contained stars survived?", "Fernando Pessoa", "35 Sonnets, VII", 0, ["death", "sky", "self"]],
     r1l1_pessoa_heartasleep: ["As to a child, I talked my heart asleep / With empty promise of the coming day.", "Fernando Pessoa", "35 Sonnets, X", 0, ["self"]],
-    r1l1_transtromer_parachute: ["Waking up is a parachute jump from dreams.", "Tomas Tranströmer", "Prelude, 1954", 0, ["dream"]],
     r1l1_basho_journey: ["On a journey, ill, / and over fields all withered, dreams / go wandering still.", "Matsuo Bashō", "death poem, 1694, trans. Henderson", 0, ["death", "dream"]],
     "r1l2_wisdom-woe": ["There is a wisdom that is woe; but there is a woe that is madness.", "Herman Melville", "Moby-Dick, ch. 96", 0, ["knowledge"]],
     "r1l2_too-conscious": ["I swear, gentlemen, that to be too conscious is an illness—a real thorough-going illness.", "Fyodor Dostoevsky", "Notes from Underground, I.2, trans. Garnett", 0, ["self", "attention"]],
@@ -5867,7 +5864,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     "r1l2_cracked-kettle": ["Human speech is like a cracked tin kettle, on which we hammer out tunes to make bears dance when we long to move the stars.", "Gustave Flaubert", "Madame Bovary, II.12, trans. Marx-Aveling", 0, ["self", "sky"]],
     "r1l2_live-as-we-dream": ["We live, as we dream—alone.", "Joseph Conrad", "Heart of Darkness", 0, ["solitude", "dream"]],
     "r1l2_profound-secret": ["Every human creature is constituted to be that profound secret and mystery to every other.", "Charles Dickens", "A Tale of Two Cities, I.3", 0, ["solitude", "self"]],
-    "r1l2_thousand-years": ["If the stars should appear one night in a thousand years, how would men believe and adore!", "Ralph Waldo Emerson", "Nature, ch. 1", 0, ["sky", "wonder"]],
     "r1l2_monster-miracle": ["I have never seen greater monster or miracle in the world than myself.", "Michel de Montaigne", "Essays, III.11, trans. Cotton", 0, ["self", "wonder"]],
     "r1l2_cover-of-night": ["Every man had his real, most interesting life under the cover of secrecy and under the cover of night.", "Anton Chekhov", "The Lady with the Dog, trans. Garnett", 0, ["solitude", "self"]],
     "r1l2_far-out-to-sea": ["She had a perpetual sense, as she watched the taxi cabs, of being out, out, far out to sea and alone.", "Virginia Woolf", "Mrs Dalloway", 0, ["solitude", "water"]],
@@ -5875,16 +5871,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     "r1l2_patterns-of-shadows": ["We find beauty not in the thing itself but in the patterns of shadows, the light and the darkness, that one thing against another creates.", "Jun'ichirō Tanizaki", "In Praise of Shadows, trans. Harper and Seidensticker", 0, ["light"]],
     r1l3_leonardo_river_time: ["The water you touch in a river is the last of that which has passed, and the first of that which is coming. Thus it is with time present.", "Leonardo da Vinci", "Notebooks, §1174, trans. Richter", 0, ["time", "water"]],
     r1l3_leonardo_midnight: ["Every object we see will appear larger at midnight than at midday, and larger in the morning than at midday.", "Leonardo da Vinci", "Notebooks, §31, trans. Richter", 0, ["attention", "light"]],
-    r1l3_vangogh_corot_dream: ["Shortly before his death good old father Corot said: ‘Last night in my dream I saw landscapes with pink-coloured skies.’", "Vincent van Gogh", "letter to Theo, trans. Ludovici", 0, ["dream", "death", "sky"]],
     r1l3_poincare_gleam: ["Thought is only a gleam in the midst of a long night. But it is this gleam which is everything.", "Henri Poincaré", "The Value of Science, trans. Halsted", 0, ["light", "knowledge"]],
     r1l3_poincare_space_word: ["Space is only a word that we have believed a thing.", "Henri Poincaré", "Science and Hypothesis, trans. Halsted", 0, ["knowledge"]],
-    r1l3_darwin_patagonia_memory: ["In calling up images of the past, I find that the plains of Patagonia frequently cross before my eyes; yet these plains are pronounced by all wretched and useless.", "Charles Darwin", "The Voyage of the Beagle, ch. 21", 0, ["memory"]],
     r1l3_kandinsky_white_nothingness: ["White has the appeal of the nothingness that is before birth, of the world in the ice age.", "Wassily Kandinsky", "Concerning the Spiritual in Art, trans. Sadler", 0, ["silence", "time"]],
     r1l3_beethoven_shepherds_pipe: ["How great was the humiliation when one who stood beside me heard the distant sound of a shepherd’s pipe, and I heard nothing.", "Ludwig van Beethoven", "Heiligenstadt Testament, trans. Krehbiel", 0, ["silence", "solitude"]],
     r1l3_okakura_moon_frosted_grass: ["It is autumn; in the desert night, sharp like a sword gleams the moon upon the frosted grass.", "Kakuzo Okakura", "The Book of Tea", 0, ["sky", "nature"]],
-    r1l3_constable_silvery_clouds: ["I can hardly write for looking at the silvery clouds; how I sigh for that peace (to paint them) which this world cannot give.", "John Constable", "a letter", 0, ["sky", "attention"]],
     r1l3_klee_dead_and_unborn: ["I cannot be grasped in the here and now, for I live just as well with the dead as with the unborn.", "Paul Klee", "his epitaph", 0, ["death", "self", "time"]],
-    r1l3_gauguin_following_moon: ["I should like to write as I paint my pictures—that is to say, following my fancy, following the moon, and finding the title long afterwards.", "Paul Gauguin", "Intimate Journals, trans. Brooks", 0, ["sky", "dream"]],
     r2l0_wittgenstein_mystical: ["Not how the world is, is the mystical, but that it is.", "Ludwig Wittgenstein", "Tractatus, 6.44, trans. Ogden", 0, ["wonder", "knowledge"]],
     r2l0_seneca_waterclock: ["It is not the last drop that empties the water-clock, but all that which previously has flowed out.", "Seneca", "Letters to Lucilius, 24, trans. Gummere", 0, ["time", "death", "water"]],
     r2l0_heraclitus_sleepers: ["The waking have one common world, but the sleeping turn aside each into a world of his own.", "Heraclitus", "fragment 95, trans. Burnet", 0, ["dream", "solitude"]],
@@ -5926,7 +5918,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     r3l2_wangwei_moonlight_waves: ["When night was far advanced, I mounted Hua-tzü’s Hill and saw the moonlight tossed up and thrown down by the jostling waves of Wang River.", "Wang Wei", "letter to P’ei Ti, trans. Waley", 0, ["light", "water", "sky"]],
     r3l2_wangwei_distant_bell: ["The sound of villagers grinding their corn at night filled the gaps between the slow chiming of a distant bell.", "Wang Wei", "letter to P’ei Ti, trans. Waley", 0, ["silence", "attention"]],
     r3l2_komachi_dream: ["Thinking about him / I slept, only to have him / Appear before me— / Had I known it was a dream / I should never have wakened.", "Ono no Komachi", "Kokinshū, trans. Keene", 0, ["dream", "love"]],
-    r3l0_lispector_hallelujah: ["At the bottom of everything there is the hallelujah.", "Clarice Lispector", "Água Viva, trans. Tobler", 0, ["wonder", "silence"]],
     r3l3_szymborska_grain: ["We call it a grain of sand, / but it calls itself neither grain nor sand.", "Wisława Szymborska", "View with a Grain of Sand, trans. Barańczak and Cavanagh", 0, ["knowledge", "nature", "silence"]],
     r3l3_szymborska_lakeview: ["The window has a wonderful view of a lake, / but the view doesn’t view itself.", "Wisława Szymborska", "View with a Grain of Sand, trans. Barańczak and Cavanagh", 0, ["attention", "water", "self"]],
     r3l3_sebald_deadreturning: ["And so they are ever returning to us, the dead.", "W. G. Sebald", "The Emigrants, I, trans. Hulse", 0, ["death", "memory"]],
@@ -5955,8 +5946,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   };
   var TIER2 = ["sisyphus", "unexamined", "become", "drummer", "rare", "learning", "river", "backwards", "step", "softest", "demandnot", "heart", "wonder", "trust"];
   var CLUSTERS = {
-    river: ["river", "stream", "r1l0_confucius_stream", "r1l3_leonardo_river_time", "r1l2_no-time", "r3l1_ecclesiastes_rivers"],
-    moon: ["r1l1_kabir_moon", "r1l1_sappho_pleiades", "r1l1_bai_juyi_moonsteps", "r1l1_yangdi_wave", "r1l1_tzuyeh_moonlight", "r1l3_okakura_moon_frosted_grass", "r1l3_gauguin_following_moon", "r3l1_katha_sun_not_shine", "r3l2_sei_moonlit_river", "r3l2_kenko_full_bloom", "r3l2_wangwei_moonlight_waves"]
+    river: ["river", "stream", "r1l3_leonardo_river_time", "r1l2_no-time", "r3l1_ecclesiastes_rivers"],
+    moon: ["r1l1_kabir_moon", "r1l1_sappho_pleiades", "r1l1_bai_juyi_moonsteps", "r1l1_yangdi_wave", "r1l1_tzuyeh_moonlight", "r1l3_okakura_moon_frosted_grass", "r3l1_katha_sun_not_shine", "r3l2_sei_moonlit_river", "r3l2_kenko_full_bloom", "r3l2_wangwei_moonlight_waves"],
+    stars: ["chaos", "morningstar", "starry", "r1l0_marcus_stars", "r1l1_whitman_silence", "r1l1_dante_love", "r1l1_yangdi_wave", "r1l1_pessoa_stars", "r1l2_cracked-kettle", "r2l0_traherne_sea_veins", "r2l3_vangogh_train", "r3l1_katha_sun_not_shine"],
+    dream: ["butterfly", "r1l1_basho_journey", "r1l2_live-as-we-dream", "r2l0_heraclitus_sleepers", "r2l1_machado_beehive", "r2l3_sarashina_frozen", "r3l1_song_heart_waketh", "r3l1_hafez_angels_tavern", "r3l2_komachi_dream", "r3l3_schulz_thinpaper"],
+    death: ["freeman", "notevent", "departure", "r1l0_marcus_forget", "r1l0_seneca_dieeveryday", "r1l0_zhuangzi_delusion", "r1l1_rilke_whoeverdies", "r1l1_pessoa_stars", "r1l1_basho_journey", "r1l2_snow-falling-faintly", "r1l3_klee_dead_and_unborn", "r2l0_seneca_waterclock", "r2l1_keats_posthumous", "r2l1_lorca_cordoba", "r2l2_tolstoy_ivan", "r2l2_hearn_dead", "r2l3_vangogh_train", "r3l1_maarri_tread_lightly", "r3l1_bhartrhari_time_did_not_fly", "r3l3_sebald_deadreturning", "r3l3_sebald_annihilation", "r3l3_chekhov_eternalsleep"],
+    thirst: ["r1l0_kabir_fish", "r2l1_dickinson_thirst"]
   };
   var T22 = new Set(TIER2);
   var RESERVE = 5;

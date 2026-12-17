@@ -41,16 +41,27 @@ for (const [f, ts] of Object.entries(FILM_THEMES)) for (const t of ts) if (!ALLO
 
 // pickQuote: five full cycles over random films from an empty state, checked against the picking rules, defined here
 // independently of quotes.js: tier 1 = every added line (r1/r2/r3 ids) plus the strong originals below; tier 2 = the
-// other originals. Clusters: river (listed ids) and moon (text contains "moon").
+// other originals. Clusters (a line may be in several): river and thirst (listed ids), moon and stars (text contains
+// "moon" / "star"), dream (theme dream or text contains "dream"), death (theme death).
 const TIER1_ORIG = 'spaces reed chamber butterfly notevent whattime attention whitehorse horsegods handsome darius hoofs afterrace freeman something fromnothing starry ubuntu wretched muddy water whole swallow morningstar stream truth views departure knowself chaos'.split(' ');
 for (const x of TIER1_ORIG) if (!(x in Q)) fail(`tier-1 original ${x} missing from Q`);
 const tier = id => /^r\d/.test(id) || TIER1_ORIG.includes(id) ? 1 : 2;
-const RIVER = ['river', 'stream', 'r1l0_confucius_stream', 'r1l3_leonardo_river_time', 'r1l2_no-time', 'r3l1_ecclesiastes_rivers'];
-const clusters = id => [...(RIVER.includes(id) ? ['river'] : []), ...(/moon/i.test(Q[id][0]) ? ['moon'] : [])];
+const RIVER = ['river', 'stream', 'r1l3_leonardo_river_time', 'r1l2_no-time', 'r3l1_ecclesiastes_rivers'];
+const THIRST = ['r1l0_kabir_fish', 'r2l1_dickinson_thirst'];
+for (const x of [...RIVER, ...THIRST]) if (!(x in Q)) fail(`cluster line ${x} missing from Q`);
+const CL = {
+  river: id => RIVER.includes(id),
+  moon: id => /moon/i.test(Q[id][0]),
+  stars: id => /star/i.test(Q[id][0]),
+  dream: id => Q[id][4].includes('dream') || /dream/i.test(Q[id][0]),
+  death: id => Q[id][4].includes('death'),
+  thirst: id => THIRST.includes(id),
+};
+const clusters = id => Object.keys(CL).filter(c => CL[c](id));
 const clash = (a, b) => a != null && clusters(a).some(c => clusters(b).includes(c));
 const score = (id, f) => Q[id][4].filter(t => FILM_THEMES[f].includes(t)).length;
 const films = Object.keys(FILM_THEMES), st = { seen: [] }, CYCLES = 5;
-let clashes = 0, unavoidable = 0, t2early = 0;
+let clashes = 0, unavoidable = 0, avoidable = 0, t2early = 0;
 const n2 = ids.filter(i => tier(i) === 2).length;
 for (let c = 0; c < CYCLES; c++) {
   const got = [], gotSet = new Set();
@@ -63,14 +74,15 @@ for (let c = 0; c < CYCLES; c++) {
     const u2 = unseen.filter(x => tier(x) === 2).length, u1 = unseen.length - u2, forced = u2 > 0 && u1 - 5 <= u2 - 1;
     if (tier(id) === 2 && got.length < ids.length / 4 && !forced) { t2early++; fail(`cycle ${c + 1}: tier-2 ${id} picked at ${got.length + 1}, before a quarter of the cycle`) }
     // consecutive picks in one cluster: allowed only if every unseen quote of the pick's tier would clash too
-    if (i > 0 && clash(prev, id)) {
+    // (prev is the previous pick, so the first pick of a cycle is checked against the last of the cycle before)
+    if (clash(prev, id)) {
       clashes++;
       if (unseen.every(x => tier(x) !== tier(id) || clash(prev, x))) unavoidable++;
-      else fail(`cycle ${c + 1}: ${prev} then ${id} share a cluster although another choice existed`);
+      else { avoidable++; fail(`cycle ${c + 1}: ${prev} then ${id} share a cluster although another choice existed`) }
     }
     // theme first: best theme match among the same-tier quotes it could take; tier 1 wins ties unless tier 2 is forced
-    const avail = unseen.filter(x => !clash(i ? prev : null, x));
-    const pool = avail.length && !clash(i ? prev : null, id) ? avail : unseen;
+    const avail = unseen.filter(x => !clash(prev, x));
+    const pool = avail.length && !clash(prev, id) ? avail : unseen;
     const best = Math.max(...pool.filter(x => tier(x) === tier(id)).map(x => score(x, f)));
     if (score(id, f) !== best) fail(`cycle ${c + 1}: ${id} for ${f} is below the best theme match of its tier`);
     if (tier(id) === 2 && !forced && pool.some(x => tier(x) === 1 && score(x, f) >= score(id, f))) fail(`cycle ${c + 1}: tier-2 ${id} picked for ${f} while a tier-1 quote matched as well`);
@@ -98,7 +110,8 @@ console.log(`authors: ${Object.keys(byAuthor).length}`);
 console.log(`max per author: ${maxAuthor[1]} (${Object.entries(byAuthor).filter(e => e[1] === maxAuthor[1]).map(e => e[0]).join(', ')})`);
 console.log(`longest: ${longest[0]} words (${longest[1]})`);
 console.log('status:', Object.entries(status).map(([k, v]) => `${k} ${v}`).join('; '));
-console.log(`pickQuote: ${CYCLES} cycles of ${ids.length}, tier 1 ${ids.length - n2}, tier 2 ${n2}; same-cluster consecutive picks: ${clashes} (unavoidable ${unavoidable})`);
+console.log(`pickQuote: ${CYCLES} cycles of ${ids.length}, tier 1 ${ids.length - n2}, tier 2 ${n2}; same-cluster consecutive picks: ${clashes} (unavoidable ${unavoidable}, avoidable ${avoidable})`);
+console.log('clusters:', Object.keys(CL).map(c => `${c} ${ids.filter(CL[c]).length}`).join(', '));
 console.log(`paraphrase flag: ${ids.filter(i => Q[i][3]).length}`);
 if (fails.length) { console.log(`\nFAIL (${fails.length})`); for (const f of fails) console.log('  ' + f); process.exit(1) }
 console.log('\nOK');
