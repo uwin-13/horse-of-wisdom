@@ -17,9 +17,11 @@ export function glide(home, short) {
     // round 3: in from the south-east, low over the cloud, under the island's moonlit edge (the moon ahead the whole way, so the
     // sky and its colours turn slowly and never jump); past the dark horse's island; up over the lip at the dark lookout, where
     // there are no trees; low over the meadow; round to the horse
-    const K = [0, 2.4, 4.3, 5.4, 6.4, 7.4, 8.5, 9.4], ix = pace(K), D = LOOKOUTS.find(l => l.name === 'dark'), dx = Math.sin(D.a), dz = Math.cos(D.a), E = D.edge, gy = (r, y) => Math.max(y, height(dx * r, dz * r) + 3.6);
-    const cp = new T.CatmullRomCurve3([V(330, -46, 178), V(dx * (E + 120) + 30, -22, dz * (E + 120) + 8), V(dx * (E + 40), 2.5, dz * (E + 40)), V(dx * (E + 4), 2.7, dz * (E + 4)), V(dx * (E - 16), gy(E - 16, 3.2), dz * (E - 16)), V(46, 3.7, 52), V(9, 3.4, 15), P3], false, 'catmullrom', .5);
-    const cl = new T.CatmullRomCurve3([V(40, -34, 30), V(48, -14, 48), V(dx * (E - 30), 1.5, dz * (E - 30)), V(dx * (E - 50), 1.5, dz * (E - 50)), V(40, 2.5, 30), V(6, 2.6, 0), L3.clone().add(V(-.6, -.2, -2)), L3], false, 'catmullrom', .5);
+    const K = [0, 2.4, 4.3, 5.4, 6.4, 7.4, 8.5, 9.4], ix = pace(K), D = LOOKOUTS.find(l => l.name === 'dark'), dx = Math.sin(D.a), dz = Math.cos(D.a), E = D.edge, gy = (r, y) => Math.max(y, height(dx * r, dz * r) + 3.6), Q = (r, y, da, g) => { const a = D.a + da, x = Math.sin(a) * r, z = Math.cos(a) * r; return V(x, g ? Math.max(y, height(x, z) + 3.6) : y, z) }; // round 4: the camera comes at the spur a little from the side, so it reads as a headland, not a notch
+    // round 4: the camera rises well clear of the spur (about 10 m over its tip, 30 m out), so the lip is seen from outside and
+    // above, with air between, and never from inside the turf; then it sinks gently onto the meadow
+    const cp = new T.CatmullRomCurve3([V(330, -46, 178), V(dx * (E + 125) + 30, -24, dz * (E + 125) + 8), Q(E + 58, 5, .2), Q(E + 13, 11, .1), Q(E - 20, 8.5, .05, 1), V(46, 5, 52), V(9, 3.6, 15), P3], false, 'catmullrom', .5);
+    const cl = new T.CatmullRomCurve3([V(40, -34, 30), Q(E + 4, -9, .06), Q(E - 10, -3, .03), V(dx * (E - 60), -1, dz * (E - 60)), V(40, 2, 30), V(6, 2.4, 0), L3.clone().add(V(-.6, -.2, -2)), L3], false, 'catmullrom', .5);
     const g = { t: 0, T: Tm, sway: h.sway ?? .7, p: V(), l: V(), out: null };
     g.shot = () => { const k = ix(g.t) / (K.length - 1), u = g.t / Tm; cp.getPoint(k, g.p); cl.getPoint(k, g.l); const cur = home(); const w = sst(.86, 1, u); g.p.lerp(cur.p, w); g.l.lerp(cur.l, w); /* land exactly where the horse's own camera is */
       return g.out = { p: g.p, l: g.l, f: 50 + (cur.f - 50) * sst(.6, 1, u), sway: g.sway * sst(.85, 1, u) } };
@@ -60,6 +62,7 @@ export function devHooks(S, app, H, L) {
     // side: the camera stands that many metres to the right (negative: left) of the line behind the horse, so the spur's flank and
     // the lip falling away show beside it (default: 5.5 at moon and dark, 0 at the arch; the camera looks out, past the horse)
     lookout(name, back, side) { const o = LOOKOUTS.find(l => l.name === name) || LOOKOUTS[name | 0], ar = o.name === 'arch'; back = back ?? (ar ? 10 : 6.5); side = side ?? (ar ? 0 : o.name === 'moon' ? -5.5 : 5.5); H.p.set(o.x, height(o.x, o.z), o.z); H.yaw = o.yaw; L.yaw = o.yaw; L.pitch = ar ? .02 : .13; L.want = L.dist = Math.hypot(back, side); L.place(); L.on = false; app.mode = 'free'; app.tok = {}; L.setGait('idle', .01);
-      if (!side) { S.shot(home, 0); return o } const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), x = o.x - fx * back + fz * side, z = o.z - fz * back - fx * side, y = Math.max(height(x, z), H.p.y) + 2.3; S.shot(() => ({ p: new T.Vector3(x, y, z), l: new T.Vector3(o.x + fx * 12, H.p.y - 1.2, o.z + fz * 12), f: 50, sway: 0 }), 0); return o },
+      if (!side) { S.shot(home, 0); return o } const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), x = o.x - fx * back + fz * side, z = o.z - fz * back - fx * side, y = Math.max(height(x, z), H.p.y) + 2.3; let l = new T.Vector3(o.x + fx * 12, H.p.y - 1.2, o.z + fz * 12); if (o.name === 'moon') { /* round 4: turn the view so the moon sits in the frame over the cloud sea, the horse below it */ const m = U.uMoonDir.value, hx = o.x - x, hz = o.z - z, hl = Math.hypot(hx, hz), ml = Math.hypot(m.x, m.z), mx = hx / hl + m.x / ml, mz = hz / hl + m.z / ml, k = Math.hypot(mx, mz); l = new T.Vector3(x + mx / k * 20, y + .4, z + mz / k * 20) }
+      S.shot(() => ({ p: new T.Vector3(x, y, z), l, f: 50, sway: 0 }), 0); return o },
   });
 }

@@ -50,8 +50,8 @@ const heap = (o) => `varying vec3 wp;${NOISE}${WORLD}${AIR}
     float ao=pow(tp,.8);vec3 c=uFog*${o.dark.toFixed(2)}*(.30+.70*ao)+vec3(.30,.36,.48)*uMoonI*((.06+.62*lit*lit)*(.15+.85*ao)*(1.+fd)+ms*.30*ao)+uFogW*ws*.12*ao;
     c+=vec3(.36,.42,.54)*uMoonI*ms*(1.-tp)*.25*hit;
     ${o.shadow ? `{vec3 sm=normalize(uMoonDir+vec3(0.,.05,0.));float tt=(-45.-p.y)/max(sm.y,.12);vec2 sx=p.xz+sm.xz*tt-vec2(20.,-12.);float sd=length(sx)+(vn(p.xz*.012)-.5)*60.;c*=1.-.42*smoothstep(175.,85.,sd);}` : ''} // the island's soft shadow on the cloud below
-    vec3 hz=mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms;float f=1.-exp(-D*${o.haze.toFixed(5)});f=max(f,smoothstep(${(o.far * .5).toFixed(1)},${o.far.toFixed(1)},D));c=mix(c,hz*1.02,f);
-    float a=ring*${o.op.toFixed(2)}*${o.floor ? '1.' : 'smoothstep(0.,.18,h)'};a*=uDis.z>.01?smoothstep(0.,-70.,k):1.;if(a<.004)discard;gl_FragColor=vec4(c,a);}`;
+    vec3 hz=mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms;float f=1.-exp(-D*${o.haze.toFixed(5)});f=max(f,smoothstep(${(o.far * .5).toFixed(1)},${o.far.toFixed(1)},D));f=max(f,smoothstep(.45,.97,distance(p,wp)/${(o.reach ?? 700).toFixed(1)}));f=max(f,smoothstep(-.12,-.03,vy)*.8); /* round 4: where the march runs out (far, grazing) the cloud melts into the haze instead of breaking into streaks */c=mix(c,hz*1.02,f);
+    float a=ring*${o.op.toFixed(2)}*${o.floor ? '1.' : 'smoothstep(0.,.18,h)'};a*=uDis.z>.01?smoothstep(0.,-70.,k):1.;${o.floor ? '' : `a*=smoothstep(.92,.45,distance(p,wp)/${(o.reach ?? 700).toFixed(1)})*smoothstep(-.025,-.09,vy);`} /* round 4: loose banks fade out where the march runs thin (far, grazing), so they never break into dashes */if(a<.004)discard;gl_FragColor=vec4(c,a);}`;
 function heaps(scene, o) {
   const top = o.mid + o.hc, g = new T.RingGeometry(Math.max(o.ring[0], .1), o.ring[1], 128, 8); g.rotateX(-Math.PI / 2);
   const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pick(...AIRU), vertexShader: `varying vec3 wp;void main(){wp=position+vec3(0.,${top.toFixed(1)},0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`, fragmentShader: heap(o) });

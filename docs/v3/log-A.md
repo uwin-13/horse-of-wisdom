@@ -102,3 +102,41 @@ Checks:
 - Speed (SwiftShader 960x540; base = c7db888 build run alternately with mine; the machine is shared with other tracks and single runs move by 15% or more):
   - fir wood and rim: base 671/589, 691/702, 773/611 vs mine 608/545, 642/444, 653/536: both under the base.
   - start (best of 8 batches of 3 frames, 3 pairs): base 528, 575, 854 vs mine 597, 604, 761: mean 652 vs 654, two of the three pairs 5 to 13% over. Far islands' rock skips its fine bump (3 noise lookups) beyond 240 m.
+
+## Round 4
+
+Fixes for the grader's round 3 notes, most visible first.
+
+- **Glide clipping through the lip (4.3 to 5.1 s)**: the path now rises clear of the spur. At 4.3 s the camera is 58 m out and level with the lip (5 m up), at 5.4 s it is 13 m out and 11 m up, then it sinks gently (8.5 m at 20 m inside, 5 m over the meadow, 3.6 m beside the horse). It comes at the dark lookout's spur 0.1 to 0.2 rad from the side, so the spur reads as a headland and not as a V notch, and it stays inside the treeless opening. The look target dips under the lip and then levels out. No frame shows the turf from below or from inside any more (checked at 2.4, 3.4, 3.6, 4.0, 4.3, 4.5, 4.8, 5.0, 5.3, 5.6, 6.0, 6.2, 7.0 s).
+- **Buttress pinch under the spurs**: the buttress under each spur now broadens as it goes down (its angular width grows by 1 + d/14 while its reach shrinks), so there is no V-shaped crease beside it. The sod roll-over at the top of the rock is less than half as thick (0.005 of the radius, was 0.012), so the lip no longer sits on a pale bolster.
+- **Underside washed flat by fog**: the rock now has a darker, cooler shadow side (ambient 0.19 + 0.22 up, tinted blue) and a brighter moonlit side (2.8 x moon, was 2.4), and seen from out over the cloud its haze is halved (the same `oc` idea the meadow uses). It reads as solid moonlit stone with shadowed folds, not a translucent cut-out.
+- **Streaks at the cloud horizon**: they were the loose cloud banks (hiding `S.mist.layers2[1]` removed them), whose short march alternately hits and misses at grazing angles. The banks now fade out with the ray's march distance and at grazing angles, and both the sea and the banks melt into the horizon haze where the march runs out. The streaks in the view from below the rim (`cam(-170,-50,-280,0,-60,0)`) are gone.
+- **The lip as one brown band**: the strip where the turf rolls over the rim now changes along the rim: grass hanging over (lit like the turf) in places, raw dark earth in others, grey rock in others, in stretches of about 10 to 30 m.
+- **Small islands**: all now float clearly above the meadow's horizon (near one y 30, was 5; arch isle 16, was -12; the one at -58 deg 38, was 18; spire 62, was 6; dark isle 16, was 3). The big far island moved from beside the moon (-138 deg, y 62) to -126 deg, y 90, so it no longer sits cut off at the left of the start view. The near island moved from -112 to -100 deg for the same reason. Every island's underside has four bites broken out of it at its own angles and depths, beds vary more in thickness (no more layer-cake stripes) and the jointed blocks stand out more. The spire is shorter and more broken (deep 5.5, lob 1.5, skew .3), not an ice-cream cone. The far loose shards are fewer (9, was 12) and further out (560 to 1080 m), so fewer little cones crowd the sky.
+- **The dark horse's island**: its own material (`DIM`): 0.62 as bright and 1.35 x the haze of the others, so it is quiet and distant.
+- **Moon lookout framing**: `lookout('moon')` now turns the camera halfway between the horse and the moon's bearing, level, so the moon sits in the upper right over the cloud sea with the horse below it.
+- **Black boulders on the meadow**: the meadow boulders have their own material with a moonlit rim and a little sky fill (`RIM` define in `solid()`, `src/props.js`); the gate wall, arch and stones are unchanged.
+- **Waterfall**: the ribbon widens more as it falls (about 12 m at 80 m down, was 7), and the mist now gathers into a plume: 96 puffs (was 56) from 22 m to 140 m down, larger lower down, up to 0.17 opacity at the foot and fading only at 125 to 165 m, so the fall turns into a veil that sinks into the cloud sea.
+- **Rim trees**: fewer gaps between clumps and slightly bigger clumps (3 to 15 firs, tall ones 9 to 17 m; 380 firs in all, was 276), so the open lookouts stand out as the deliberate gaps.
+
+Choices, and why:
+
+- I approached the spur from the side rather than raising the whole glide: head-on, any spur with a lowered tip looks like a notch; from three-quarters it looks like a headland.
+- I did not add broadleaf trees to the rim: each tree has a fixed vertex cost and the rim view was already the closest to the 10% limit. Firs only, in denser clumps.
+- I left the plain rim views (rim1, rim3) without a visible drop: on a convex island the lip always hides the drop from 20 m inside; the three lookouts are where the drop shows. Lowering the whole lip would make the edge feel unsafe and change every rim view.
+
+Not yet done / next round:
+
+- The main keel and the lesser keels seen from straight below still have regular ridges.
+- The roots are still single strands (not branching clusters); the moss curtains are unchanged.
+
+Speed (SwiftShader 960x540, best of 3 batches of 3 frames; base = c7db888 build, r3 = round 3 build, run alternately under the same load), ms/frame start / fir wood / rim7:
+  - pair 1: base 569/608/492, r3 561/598/488, mine 582/629/503 (+2%, +3%, +2% over base).
+  - pair 2: base 563/598/517, r3 578/605/483, mine 556/590/487 (all under base).
+  - Within 10% of the base in every view. (A single `test/baseline.sh` run during other tracks' load gave 617/655/568.)
+
+Checks:
+
+- `npm run build` clean; no console errors in dev (`test/cap.py`) or on the shipped page.
+- `test/real_input.py 640 360 mouse`: passes, errors [] (the machine was loaded by other tracks, so the run was slow but complete).
+- `height()`, `rimR()` and `src/lead.js` are unchanged this round, so the rim stop is as in round 3.

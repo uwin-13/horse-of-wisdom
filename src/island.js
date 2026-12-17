@@ -1,6 +1,6 @@
 // The island floats. Under the meadow: layered rock narrowing into the cloud sea, roots and moss hanging from the sod,
 // loose stones drifting below, the brook and its thin waterfall from the cove, and small islands out in the haze.
-import { NOISE, WORLD, AIR, height, rimR, spurR, lookK, brook, brookL, BROOK, COVE, LOOKOUTS, POND } from './glsl.js';
+import { NOISE, WORLD, AIR, height, rimR, spurR, lookK, brook, brookL, BROOK, COVE, LOOKOUTS, POND, SPUR } from './glsl.js';
 import { U, pick } from './shared.js';
 import { EDGE, AN, SEA, ringA } from './world.js';
 const T = THREE, TAU = Math.PI * 2, AIRU = ['uT', 'uG0', 'uG1', 'uDis', 'uFog', 'uFogW', 'uMoonDir', 'uMoonI', 'uTint', 'uWisp', 'uSnow'];
@@ -33,7 +33,7 @@ export function side(a, d) {
   // two profiles: the broad mass, which ends at D (different all round), and a long leaning keel that all of it narrows to
   const v = Math.min(d / D, 1), w = Math.min(d / Dk, 1);
   const k1 = Math.pow(1 - Math.pow(v, 1.35), 1.25), k2 = .30 * Math.pow(1 - w * w, .7); let k = Math.pow((k1 * k1 * k1 + k2 * k2 * k2) / 1.027, 1 / 3); /* exactly 1 at the top ring: no shelf between the ground and the rock */ // a soft join, no crease
-  k += .012 * Math.sin(Math.min(d / 3, 1) * Math.PI) * (1 - cove); // the sod rolls over before the rock begins
+  k += .005 * Math.sin(Math.min(d / 3, 1) * Math.PI) * (1 - cove); // the sod rolls over before the rock begins
   k -= .035 * Math.sin(Math.min(d / 26, 1) * Math.PI) * sst(.45, .75, N2(sx * 2.3 + 5, cz * 2.3, 14)) * (1 - cove) * (1 - sp / 9); // undercut below the sod in places, so the lip overhangs
   const rr0 = R0 * k, px = sx * rr0, pz = cz * rr0, lob = N3(px / 90 + d * .004, d / 80, pz / 90, 11) * .6 + N3(px / 40, d / 40, pz / 40, 12) * .4;
   k *= 1 + (.07 + .18 * Math.pow(w, 1.2)) * (lob - .5) * 2 * sst(0, 10, d); // buttresses, turning slowly with depth (none at the very top: the rock meets the ground's last ring exactly, no gap)
@@ -43,7 +43,7 @@ export function side(a, d) {
   const bx = u * (50 + 40 * hsh(bk, 1, 48)) + bk * .37, bi = Math.floor(bx), bw = sst(.75, 1, bx - bi), blk = (hsh(bi, bk, 49) + (hsh(bi + 1, bk, 49) - hsh(bi, bk, 49)) * bw - .5) * Math.min(th, 12) * .30 * Math.min(1, d / 4) * sc; // jointed blocks, each standing out its own way
   const crack = Math.pow(1 - Math.abs(2 * NP(u * 64 + bk * 5.3, d / 30, 64, 46) - 1), 6) * Math.min(1, d / 4) * 2.2 * sc; // a few deep clefts between blocks
   let rel = relief(px, d, pz) * sst(0, 22, d) * (1 - .5 * cove) * sst(8, 50, rr0), r = Math.max(R0 * k + rel + (ledge + blk - crack) * Math.min(1, k * 5), 1.2);
-  r += sp * Math.exp(-d / 28) * (1 + .25 * Math.sin(d * .3)); // under a lookout's spur the rock runs down as a buttress
+  { let sb = 0; for (const L of LOOKOUTS) if (L.name !== 'arch') { const w = SPUR.w * (1 + d / 14), q = (1 - Math.cos(a - L.a)) / (1 - Math.cos(w)); sb += SPUR.d * Math.exp(-q * q) / (1 + d / 14) } r += sp * Math.exp(-d / 6) + sb * (1 - Math.exp(-d / 6)) * Math.exp(-d / 40) * (1 + .2 * Math.sin(d * .3)) } // round 4: the buttress broadens as it goes down (no pinch beside it) // under a lookout's spur the rock runs down as a buttress
   const lean = Math.pow(sst(0, Dk, d), .8); // the mass leans toward the keel as it goes down
   return [sx * r + KEEL.x * lean, y0 - d, cz * r + KEEL.z * lean, lob * .6 + sst(-6, 9, rel) * .4, bk, f];
 }
@@ -52,7 +52,7 @@ export const reachAt = (a, d) => { const p = side(a, d), l = Math.pow(sst(0, KEE
 
 // one material for all rock: beds of grey stone with darker partings, moss on shelves and on what faces up near the top,
 // lit by the moon with a cool rim on the far side and a faint glow from the cloud below, so no side goes flat black
-const ROCK = (isle) => new T.ShaderMaterial({ uniforms: { ...pick(...AIRU), uAir: { value: isle ? .0036 : .0062 } }, defines: isle ? { ISLE: 1 } : {},
+const ROCK = (isle, dim) => new T.ShaderMaterial({ uniforms: { ...pick(...AIRU), uAir: { value: isle ? .0036 : .0062 } }, defines: isle ? (dim ? { ISLE: 1, DIM: 1 } : { ISLE: 1 }) : {},
   vertexShader: `attribute vec2 dg,sf;attribute float cv;varying vec3 wp,vN;varying vec2 vG,vS;varying float vC;void main(){vC=cv;vS=sf;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vG=dg;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying vec3 wp,vN;varying vec2 vG,vS;varying float vC;uniform float uAir,uSnow;${NOISE}${WORLD}${AIR}void main(){
     #ifdef ISLE
@@ -81,20 +81,28 @@ const ROCK = (isle) => new T.ShaderMaterial({ uniforms: { ...pick(...AIRU), uAir
     lit*=1.-.75*gr; // the sod rolling over the lip stays as dark as the ground's last strip above it
     #endif
 
-    c=c*(.30+.25*max(n.y,0.)+.10*f1)+c*vec3(.72,.84,1.)*lit*2.4*uMoonI+vec3(.030,.040,.060)*rimL*uMoonI*RIMK+uFog*.45*bel*vec3(.7,.8,1.)+vec3(.006,.008,.012);
+    c=c*vec3(.84,.92,1.08)*(.19+.22*max(n.y,0.)+.08*f1)+c*vec3(.78,.88,1.)*lit*2.8*uMoonI+vec3(.030,.040,.060)*rimL*uMoonI*RIMK+uFog*.45*bel*vec3(.7,.8,1.)+vec3(.006,.008,.012);
     c=mix(c,vec3(.20,.25,.32)*(.3+.7*max(n.y,0.)),uSnow*.7*smoothstep(.3,.7,n.y));
     float cl=smoothstep(SEA_+30.,SEA_-30.,wp.y+(vn(wp.xz*.05+uT*.02)-.5)*18.);vec3 cc=mix(uFog*.95,uFog*1.25,vn(wp.xz*.04+uT*.01))+vec3(.20,.26,.36)*.25*uMoonI;c=mix(c,cc,cl*.92);
-    c=air(c,wp,uAir);c+=ember(k);gl_FragColor=vec4(c,1.);}`.replace(/SEA_/g, '(' + SEA.toFixed(1) + ')').replace(/RIMK/g, isle ? '2.2' : '1.') });
+    float oc=smoothstep(170.,300.,length(cameraPosition.xz));
+    #ifdef DIM
+    c*=.62;c=air(c,wp,uAir*1.35); // the dark horse's island: quiet, further into the haze
+    #else
+    c=air(c,wp,uAir*mix(1.,.5,oc)); // round 4: seen from out over the cloud the air is clearer, so the rock keeps its moonlit and shadowed sides
+    #endif
+    c+=ember(k);gl_FragColor=vec4(c,1.);}`.replace(/SEA_/g, '(' + SEA.toFixed(1) + ')').replace(/RIMK/g, isle ? '2.2' : '1.') });
 
 // a little island: a dome of turf on beds of rock that step inward to a ragged foot. o: deep (depth / R), lob (how far the foot
 // breaks into spires), skew (the foot leans), na/nt/nj (resolution)
 function isleGeo(R, seed, o = {}) {
   const NA = o.na || 96, NT = o.nt || 7, NJ = o.nj || 48, Dp = R * (o.deep || 1.9), LB = o.lob ?? 1, SK = o.skew || 0, BE = o.belly || 1.2, v = [], dg = [], ix = [], sf = [], cv = [];
-  const bedsR = []; { let y = 0, k = 0; while (y < Dp + R) { bedsR.push(y); { const h = hsh(k++, seed, 71); y += R * (.05 + .30 * h * h) } } bedsR.push(1e9) }
+  const bedsR = []; { let y = 0, k = 0; while (y < Dp + R) { bedsR.push(y); { const h = hsh(k++, seed, 71); y += R * (.04 + .55 * h * h * h) } } bedsR.push(1e9) }
+  const NOT = [0, 1, 2, 3].map(n => [hsh(n, seed, 81) * TAU, (.15 + .7 * hsh(n, seed, 82)) * Dp, .25 + .35 * hsh(n, seed, 83), Dp * (.08 + .12 * hsh(n, seed, 84))]); // round 4: bites broken out of each island's underside, its own silhouette
   const rad = (a, d) => { const sx = Math.sin(a), cz = Math.cos(a), u = Math.min(d / Dp, 1), au = a / TAU; let k = Math.pow(1 - Math.pow(u, BE), 1.15);
     k *= 1 + (.08 + .45 * LB * Math.pow(u, 1.4)) * (N2(sx * 1.9 + d / R * .3 + seed, cz * 1.9, seed) * .7 + N2(sx * 4.5, cz * 4.5 + d / R * .5, seed + 9) * .3 - .5) * 2;
+    for (const [na, nd, nq, nh] of NOT) { const da = (1 - Math.cos(a - na)) * 6, dz = (d - nd) / nh; k *= 1 - nq * Math.exp(-da - dz * dz) }
     const dd = d + R * .08 * (N2(sx * 1.5 + seed, cz * 1.5, seed + 4) - .5) * 2 + R * k * (.28 * sx * Math.sin(seed) + .2 * cz * Math.cos(seed * 1.7)); /* tilted beds */ let b = 0; while (bedsR[b + 1] <= dd) b++; const f = (dd - bedsR[b]) / (bedsR[b + 1] - bedsR[b]), th = bedsR[b + 1] - bedsR[b];
-    const A = th * (.12 + .28 * NP(au * 12 + b * 2.3, b, 12, seed + 5)) * (1 - .5 * u), bx = au * 26 + b * .37, bi = Math.floor(bx), bw = sst(.8, 1, bx - bi), blk = (hsh(bi, b + seed, 49) + (hsh(bi + 1, b + seed, 49) - hsh(bi, b + seed, 49)) * bw - .5) * th * .2 * Math.min(1, k * 3);
+    const A = th * (.12 + .28 * NP(au * 12 + b * 2.3, b, 12, seed + 5)) * (1 - .5 * u), bx = au * 26 + b * .37, bi = Math.floor(bx), bw = sst(.8, 1, bx - bi), blk = (hsh(bi, b + seed, 49) + (hsh(bi + 1, b + seed, 49) - hsh(bi, b + seed, 49)) * bw - .5) * th * .34 * Math.min(1, k * 3);
     const r = R * k + (A * (sst(0, .15, f) - sst(.78, 1, f)) + blk * Math.min(1, d / (R * .1))) * Math.min(1, k * 4); return [Math.max(r, R * .02), b, f] };
   const rim0 = a => .88 + .24 * N2(Math.sin(a) * 1.7 + seed, Math.cos(a) * 1.7, seed + 1);
   for (let i = 0; i <= NT + NJ; i++) for (let j = 0; j < NA; j++) {
@@ -119,14 +127,14 @@ function boulderGeo(R, seed) {
 // the small islands. a: direction from the middle, r: distance, y: height of the turf, R: size. The one marked dark waits for section F.
 const DK = LOOKOUTS.find(l => l.name === 'dark'), DKR = 185;
 export const ISLES = [
-  { a: -112, r: 250, y: 5, R: 16, trees: 5, deep: 2.3, lob: 1.1, fall: 1, belly: 2.2 }, // near, with its own thread of waterfall
-  { a: -138, r: 680, y: 62, R: 30, trees: 7, deep: 1.5, lob: .7, belly: 1.6 }, // far and high, beside the moon
-  { a: 146, r: 340, y: -12, R: 13, trees: 2, deep: 2.4, lob: 1.2, skew: .25, arch: 1 }, // a little stone arch on it
+  { a: -100, r: 250, y: 30, R: 16, trees: 5, deep: 2.3, lob: 1.1, fall: 1, belly: 2.2 }, // near, with its own thread of waterfall
+  { a: -126, r: 680, y: 90, R: 30, trees: 7, deep: 1.5, lob: .7, belly: 1.6 }, // far and high, beside the moon
+  { a: 146, r: 340, y: 16, R: 13, trees: 2, deep: 2.4, lob: 1.2, skew: .25, arch: 1 }, // a little stone arch on it
   { a: 100, r: 640, y: 40, R: 36, trees: 11, deep: .9, lob: 1.3, belly: 3 }, // far, broad and wooded
-  { a: -58, r: 450, y: 18, R: 20, trees: 4, deep: 2.0, lob: 1.6, skew: -.2, belly: 2.6 },
-  { a: 12, r: 330, y: 6, R: 7, trees: 0, deep: 6.5, lob: .5, belly: 1.0 }, // a rocky spire
+  { a: -58, r: 450, y: 38, R: 20, trees: 4, deep: 2.0, lob: 1.6, skew: -.2, belly: 2.6 },
+  { a: 12, r: 330, y: 62, R: 7, trees: 0, deep: 5.5, lob: 1.5, belly: .8, skew: .3 }, // a rocky spire
   { a: 177, r: 470, y: 34, R: 11, trees: 1, deep: 2.6, lob: 1.0, belly: 1.8, lone: 1 }, // one great tree, framed by the arch on the rim
-  { x: DK.x + Math.sin(DK.a - .17) * DKR, z: DK.z + Math.cos(DK.a - .17) * DKR, y: 3, R: 10, trees: 1, deep: 1.7, lob: 1.5, belly: 2.4, dark: 1 }, // a little to the left of straight out, so the horse at the lookout does not hide it
+  { x: DK.x + Math.sin(DK.a - .17) * DKR, z: DK.z + Math.cos(DK.a - .17) * DKR, y: 16, R: 10, trees: 1, deep: 1.7, lob: 1.5, belly: 2.4, dark: 1 }, // a little to the left of straight out, so the horse at the lookout does not hide it
 ].map((s, i) => { if (s.x === undefined) { const a = s.a * Math.PI / 180; s.x = Math.sin(a) * s.r; s.z = Math.cos(a) * s.r } s.seed = 3 + i * 7; return s });
 { const s = ISLES.find(s => s.dark), dx = DK.x - s.x, dz = DK.z - s.z, l = Math.hypot(dx, dz); DK.isle = s; s.horse = { x: s.x + dx / l * s.R * .40, y: s.y + s.R * .08, z: s.z + dz / l * s.R * .40, yaw: Math.atan2(dx, dz) } } // where the dark horse would stand, facing the lookout
 
@@ -155,12 +163,12 @@ export function island(S) {
   { const mat = ROCK(0); for (let i = 0; i < 11; i++) { const R = 1.2 + Math.pow(rl(), 1.8) * 7, a = (i + rl() * .7) / 11 * TAU + .4, d = 12 + rl() * 55, p = side(a, d), rr = Math.hypot(p[0], p[2]) + 12 + R * 2 + rl() * 36; const me = new T.Mesh(boulderGeo(R, 50 + i * 13), mat); me.position.set(Math.sin(a) * rr, p[1], Math.cos(a) * rr); me.rotation.y = rl() * TAU; me.userData = { y: p[1], ph: rl() * TAU, sp: .05 + rl() * .06, spin: (rl() - .5) * .02, r0: me.rotation.y }; scene.add(me); parts.push(me); rocks.push(me);
     const nr = 6 + (R * 3 | 0), o = new Float32Array(nr * 4), r = new Float32Array(nr * 4); for (let k = 0; k < nr; k++) { const t = rl() * TAU, q = R * (.45 + .3 * rl()); o.set([Math.sin(t) * q, R * (.05 + .2 * rl()), Math.cos(t) * q, .6 + rl() * R * .8], k * 4); r.set([0, rl(), rl() * 6.28, t], k * 4) } const rm = new T.Mesh(rootG(o, r, nr), rootM); rm.frustumCulled = false; me.add(rm) } }
   // ---- small islands out in the haze, a few firs on each
-  { const mat = ROCK(1), M = new T.Matrix4(), Q = new T.Quaternion(), Sv = new T.Vector3(), E = new T.Euler(); for (const s of ISLES) { const me = new T.Mesh(isleGeo(s.R, s.seed, { na: 112, nt: 7, nj: 54, deep: s.deep, lob: s.lob, skew: s.skew, belly: s.belly }), mat); me.position.set(s.x, s.y, s.z); me.rotation.y = s.seed; scene.add(me); me.updateMatrixWorld(true); me.matrixAutoUpdate = false; me.userData.isle = 1; parts.push(me); s.mesh = me;
+  { const mat = ROCK(1), matD = ROCK(1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), Sv = new T.Vector3(), E = new T.Euler(); for (const s of ISLES) { const me = new T.Mesh(isleGeo(s.R, s.seed, { na: 112, nt: 7, nj: 54, deep: s.deep, lob: s.lob, skew: s.skew, belly: s.belly }), s.dark ? matD : mat); me.position.set(s.x, s.y, s.z); me.rotation.y = s.seed; scene.add(me); me.updateMatrixWorld(true); me.matrixAutoUpdate = false; me.userData.isle = 1; parts.push(me); s.mesh = me;
     if (s.trees && S.forest.geo) { const im = new T.InstancedMesh(S.forest.geo, S.forest.mat, s.trees); const ca = rl() * TAU; for (let k = 0; k < s.trees; k++) { let a = ca + (rl() - .5) * 2.2, r = s.R * (.12 + .6 * rl()), h = s.R * (.25 + .35 * rl()) + 2 + (k === 0 ? s.R * .25 : 0); if (s.horse) { a = Math.atan2(s.x - s.horse.x, s.z - s.horse.z) + .5; r = s.R * .32; h = 13 } if (s.lone) { r = s.R * .1; h = s.R * 1.5 + 6 } const x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; im.setMatrixAt(k, M.compose(new T.Vector3(x, s.y + s.R * .08 * (1 - r * r / (s.R * s.R)) - .4, z), Q.setFromEuler(E.set(0, rl() * 6, 0)), Sv.set(h * .74, h, h * .74))) } im.boundingSphere = new T.Sphere(new T.Vector3(s.x, s.y + 8, s.z), s.R + 20); im.userData.isle = 1; scene.add(im); parts.push(im) }
     if (s.arch) { const g = new T.TorusGeometry(s.R * .34, s.R * .075, 7, 22, Math.PI), P = g.attributes.position, n = P.count, dg = [], sf = [], cv = []; for (let k = 0; k < n; k++) { P.setX(k, P.getX(k) * (1 + .12 * (N2(k * .7, 1, 5) - .5))); dg.push(4, 0); sf.push(s.seed + 2, .5); cv.push(.6) } g.setAttribute('dg', new T.Float32BufferAttribute(dg, 2)); g.setAttribute('sf', new T.Float32BufferAttribute(sf, 2)); g.setAttribute('cv', new T.Float32BufferAttribute(cv, 1)); g.computeVertexNormals();
       const am = new T.Mesh(g, mat); am.position.set(s.x - s.R * .15, s.y + s.R * .02, s.z); am.rotation.y = Math.atan2(s.x, s.z) + Math.PI / 2 + .5; am.userData.isle = 1; scene.add(am); parts.push(am) } } }
   // ---- far loose rocks, shards drifting out in the haze all round, so every heading has something floating in it
-  { const mat = ROCK(1); for (let i = 0; i < 12; i++) { const a = (i + .5 * hsh(i, 1, 61)) / 12 * TAU, r = 420 + 480 * hsh(i, 2, 61), R = 2.5 + 6 * hsh(i, 3, 61), y = -50 + 110 * hsh(i, 4, 61), me = new T.Mesh(boulderGeo(R, 700 + i * 11), mat); me.position.set(Math.sin(a) * r, y, Math.cos(a) * r); me.rotation.y = hsh(i, 5, 61) * TAU; me.userData = { y, ph: i, sp: .03, spin: .004 * (hsh(i, 6, 61) - .5), r0: me.rotation.y, isle: 1 }; scene.add(me); parts.push(me); rocks.push(me) } }
+  { const mat = ROCK(1); for (let i = 0; i < 9; i++) { const a = (i + .5 * hsh(i, 1, 61)) / 9 * TAU, r = 560 + 520 * hsh(i, 2, 61), R = 2.5 + 5 * hsh(i, 3, 61), y = -50 + 110 * hsh(i, 4, 61), me = new T.Mesh(boulderGeo(R, 700 + i * 11), mat); me.position.set(Math.sin(a) * r, y, Math.cos(a) * r); me.rotation.y = hsh(i, 5, 61) * TAU; me.userData = { y, ph: i, sp: .03, spin: .004 * (hsh(i, 6, 61) - .5), r0: me.rotation.y, isle: 1 }; scene.add(me); parts.push(me); rocks.push(me) } }
   // ---- the brook: a ribbon of water from the pond to the cove, a little above its bed
   const B = BROOK, at = (u, c) => [B.ax + B.dx * B.L * u + B.dz * (B.mea(u) + c), B.az + B.dz * B.L * u - B.dx * (B.mea(u) + c)];
   { const NU = 300, v = [], uv = [], ix = []; for (let i = 0; i <= NU; i++) { const u = -.03 + 1.03 * i / NU, w = B.w(Math.max(u, 0)) + .35; for (const c of [-w, 0, w]) { const [x, z] = at(u, c); v.push(x, brookL(Math.max(0, Math.min(u, 1))), z); uv.push(c / w, u * B.L) } if (i < NU) { const k = i * 3; ix.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5) } }
@@ -182,7 +190,7 @@ export function island(S) {
   // ---- the waterfall: a bright lip of foam at the spit, a sheet with streaks that widens, thins and breaks into spray,
   // and slow puffs of mist that grow and dissolve long before the cloud sea
   const fall = { x: 0, z: 0 }; let fallM; { const [x0, z0] = at(1, 0), y0 = brookL(1), ox = B.dx, oz = B.dz, rB = Math.hypot(x0, z0), aB = Math.atan2(x0, z0), N = 120, v = [], uv = [], ix = [], DR = 120, v0 = 4.2; fall.x = x0; fall.z = z0;
-    const W = d => 1.0 + .04 * d + .0005 * d * d, path = []; let last = 0; for (let i = 0; i <= N; i++) { const dw = DR * Math.pow(i / N, 1.6), t = Math.sqrt(dw / 4.9); let x = v0 * t; const y = y0 - dw; if (y < -5) { const dd = top(aB)[1] - y; for (const da of [-.012, 0, .012]) { const p = side(aB + da, Math.max(dd, 0)); x = Math.max(x, Math.hypot(p[0], p[2]) - rB + 2.6 + W(dw) * .15) } } x = Math.max(x, last); last = x; path.push([x, y, dw]); const w = W(dw) * (1 + .12 * Math.sin(dw * .07));
+    const W = d => 1.0 + .05 * d + .0010 * d * d, path = []; /* round 4: widens more as it falls */ let last = 0; for (let i = 0; i <= N; i++) { const dw = DR * Math.pow(i / N, 1.6), t = Math.sqrt(dw / 4.9); let x = v0 * t; const y = y0 - dw; if (y < -5) { const dd = top(aB)[1] - y; for (const da of [-.012, 0, .012]) { const p = side(aB + da, Math.max(dd, 0)); x = Math.max(x, Math.hypot(p[0], p[2]) - rB + 2.6 + W(dw) * .15) } } x = Math.max(x, last); last = x; path.push([x, y, dw]); const w = W(dw) * (1 + .12 * Math.sin(dw * .07));
       for (let c = 0; c <= 4; c++) { const s = c / 2 - 1, cc = s * w, bow = .35 * (1 - s * s) * Math.min(1, dw / 6); v.push(x0 + ox * (x + bow) + oz * cc, y, z0 + oz * (x + bow) - ox * cc); uv.push(s, dw) } if (i < N) for (let c = 0; c < 4; c++) { const k = i * 5 + c; ix.push(k, k + 5, k + 1, k + 1, k + 5, k + 6) } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
     const m = fallM = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: pick(...AIRU), vertexShader: `uniform float uT;varying vec3 wp;varying vec2 vU;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;vU=uv;float d=uv.y;wp.xz+=vec2(${oz.toFixed(4)},${(-ox).toFixed(4)})*(sin(uT*.45+d*.035)*.022+sin(uT*1.2+d*.09+1.)*.007)*d+vec2(${ox.toFixed(4)},${oz.toFixed(4)})*sin(uT*.3+d*.02)*.01*d;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`, // the ribbon sways a little as it falls
@@ -198,14 +206,14 @@ export function island(S) {
     const me = new T.Mesh(g, m); me.renderOrder = 2; me.frustumCulled = false; scene.add(me); parts.push(me);
     // mist: big soft puffs drifting out and down, growing as they go; spray: small bright drops in the lower half; foam at the lip
     const P = (dw0, dw1) => { const t = Math.min(1, Math.max(0, dw0 / DR)), k = Math.min(path.length - 1, Math.round(Math.pow(t, 1 / 1.6) * N)); return path[k] };
-    const NM = 56, NSP = 200, NF = 46, NP = NM + NSP + NF, p = new Float32Array(NP * 3), q = new Float32Array(NP * 4); let n = 0;
-    const put = (dw, side, out, kind, size) => { const [x, y] = P(dw); p.set([x0 + ox * (x + out) + oz * side, y, z0 + oz * (x + out) - ox * side], n * 3); q.set([rl() * 99, size, kind, dw], n * 4); n++ };
-    for (let i = 0; i < NM; i++) { const dw = 22 + Math.pow(rl(), .8) * 80, w = W(dw); put(dw, (rl() - .5) * w * 2.2, (rl() - .2) * w * .7, 0, (.6 + .8 * rl()) * (4 + dw * .13)) }
+    const NM = 96, NSP = 200, NF = 46, NP = NM + NSP + NF, p = new Float32Array(NP * 3), q = new Float32Array(NP * 4); let n = 0;
+    const put = (dw, side, out, kind, size) => { const [x, y1] = P(dw), y = dw > DR ? y0 - dw : y1; p.set([x0 + ox * (x + out) + oz * side, y, z0 + oz * (x + out) - ox * side], n * 3); q.set([rl() * 99, size, kind, dw], n * 4); n++ };
+    for (let i = 0; i < NM; i++) { const dw = 22 + Math.pow(rl(), .6) * 118, w = W(Math.min(dw, DR)); put(dw, (rl() - .5) * w * 2.2, (rl() - .2) * w * .7, 0, (.6 + .8 * rl()) * (4 + dw * .19)) } // round 4: the mist gathers into a plume at the foot that sinks into the cloud sea
     for (let i = 0; i < NSP; i++) { const dw = 10 + rl() * 70, w = W(dw); put(dw, (rl() - .5) * w * 2.4, (rl() - .3) * w * .5, 1, .08 + .12 * rl()) }
     for (let i = 0; i < NF; i++) put(rl() * 3, (rl() - .5) * 3.4, rl() * 1.4 - .3, 2, .35 + rl() * .7);
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(p, 3)); pg.setAttribute('q', new T.BufferAttribute(q, 4));
     const pm = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...pick(...AIRU, 'uPx') }, vertexShader: `attribute vec4 q;uniform float uPx;varying float vA,vK;varying vec3 vC;varying vec2 vR;${NOISE}${WORLD}${AIR}void main(){vK=q.z;vec3 p=position;float ph,a;vR=vec2(1.,0.);
-        if(q.z<.5){ph=fract(uT*.020*(.7+.5*fract(q.x))+q.x);vec2 dr=vec2(sin(q.x*7.),cos(q.x*7.));p+=vec3(dr.x*ph*(5.+q.w*.08)+sin(uT*.1+q.x)*2.,-ph*12.,dr.y*ph*(5.+q.w*.08)+cos(uT*.08+q.x)*2.);a=sin(ph*3.1416)*.10*(1.-smoothstep(65.,105.,q.w+ph*12.))*mix(.6,1.,smoothstep(20.,60.,q.w));float an=q.x*3.+uT*.05;vR=vec2(cos(an),sin(an));}
+        if(q.z<.5){ph=fract(uT*.020*(.7+.5*fract(q.x))+q.x);vec2 dr=vec2(sin(q.x*7.),cos(q.x*7.));p+=vec3(dr.x*ph*(5.+q.w*.08)+sin(uT*.1+q.x)*2.,-ph*12.,dr.y*ph*(5.+q.w*.08)+cos(uT*.08+q.x)*2.);a=sin(ph*3.1416)*mix(.10,.17,smoothstep(50.,110.,q.w))*(1.-smoothstep(125.,165.,q.w+ph*12.))*mix(.6,1.,smoothstep(20.,60.,q.w));float an=q.x*3.+uT*.05;vR=vec2(cos(an),sin(an));}
         else if(q.z<1.5){ph=fract(uT*.55*(.7+.6*fract(q.x*7.))+q.x);p+=vec3(sin(q.x*5.)*ph*2.,-ph*14.,cos(q.x*3.)*ph*2.);a=(1.-ph)*.30*(1.-smoothstep(55.,85.,q.w));}
         else{ph=fract(uT*.6+q.x);p+=vec3(sin(q.x*9.)*(.3+ph*.9),-ph*2.2+ph*(1.-ph)*1.2,cos(q.x*7.)*(.3+ph*.9));a=sin(ph*3.1416)*.30;}
         vec4 mv=viewMatrix*vec4(p,1.);vA=a*step(gone(p.xz),0.);vec3 mc=q.z<.5?mix(uFog,uFogW,.25)*1.35+vec3(.16,.2,.26)*uMoonI:vec3(.70,.80,.95)*uMoonI*.75;vC=air(mc,p,.0045);gl_Position=projectionMatrix*mv;gl_PointSize=min(uPx*900.*q.y*(q.z<.5?1.+ph*.8:1.)/max(-mv.z,1.),512.);}`,
