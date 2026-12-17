@@ -52,13 +52,13 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 | `src/glsl.js` | The shape of the land, written once for both the graphics card and the horse's feet |
 | `src/sky.js`, `src/stage.js` | Stars, nebula, planets, moon; lights, camera and rendering |
 | `src/herd.js`, `src/wings.js` | The ghost herd and the flight |
-| `src/audio.js` | Wind, leaves, water, hooves and music, all generated live |
+| `src/audio.js`, `src/music.js` | Wind, leaves, water, hooves, and a slow generated piece for felt piano and strings, all made live |
 | `src/quotes.js` | The lines of wisdom and their sources |
 | `mesh.py`, `tools/`, `pack.py` | The sculpting that turns the base model into `site/horse-data.js` |
 
 To rebuild the horse itself: `python3 mesh.py 1 && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
 
-`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, and `places.sh` and `film.sh` take pictures. They need Chrome and Playwright for Python.
+`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, `places.sh` and `film.sh` take pictures, and `render_audio.py` with `analyze_audio.py` renders ten minutes of sound offline and measures it. They need Chrome and Playwright for Python.
 
 ## If it runs slowly
 
