@@ -83,3 +83,10 @@ Hair while getting up: `H.calm` (0..1, set by rest.js: 1 while getting up, fadin
 - Droop: `L.rest.droop=1` then `run(1)`: muzzle about 10 cm above the ground.
 - Getting up: rock forward at 1.7-1.86 s, neck thrown down 1.88 s, heave 1.9-2.4 s. When it ends, the horse has moved about 0.18 m forward (`H.p`; resetTest from lying reports "moved 0.18", expected). If no key/film asked for something, a small head shake follows (`H.gest` non-empty for ~1.2 s).
 - Grass: pressed blades and those between the camera and the lying horse are laid over and lighter, not cut to stubble.
+
+## Round 10 (what changed for testing)
+- Lie-down times (`BC.scrub('down', t)`, total still 4.93 s): ~1.0 paw strike (near fore lifted high), 1.55-2.2 forelegs step in and the hind feet come under the belly, 2.55-2.83 drop onto both knees, 2.83-3.28 kneeling and held (head up and forward), 3.28-4.08 quarters coming down, 4.40-4.55 last quick drop onto the left hip, 4.55-4.93 settle.
+- `BC.cam(...)` now snaps the horse's exposure, so the first frame after a camera cut has the same light as later ones (before, it eased over 1.5 s and the first frame looked grey). If you move the camera any other way, run about 1.5 s before judging the horse's colour.
+- `BC.lie(1)` now advances two tiny frames itself (1/60 s each), so the mane and tail are settled on the first capture.
+- Lying, `BC.ground().lowest` reads about -0.04 to -0.06 m (the belly may press 5 cm into the turf by design, was 2 cm); legs are kept on top of the ground as before.
+- Getting up: 0.4-0.6 s the near foreleg reaches well out ahead of the chest; 1.4-1.9 s hind legs bunched under the belly (hocks over the hooves), heave 1.9-2.4 s.

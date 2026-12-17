@@ -250,3 +250,28 @@
 
 ### Checks (round 9)
 - npm run build ok. site/index.html loads with no console errors. test/keys.py 28/28. resetTest(all 13 films, (-30,3,0), lie=1): all clean; "moved 0.18" is the forward step of getting up (was 0.00). BC.ground() along the lie-down and rise: lowest -0.03 m; lying with full droop 0.00.
+
+## Round 10
+
+B (controls) is frozen: no changes to the hints, keys or camera. The keys-hint readability and the A/D head turn the grader raised were left as they are (B has used its rounds).
+
+### C. Lying down (grader: no clear kneel, hind legs straight with croup high, slide onto the hip, paw not visible, head buried in front view)
+- Kneel as a beat: the chest drops quickly onto both knees (new clock 2.55-2.83 s, with a 4 cm dip below the kneel and back), then holds on the knees until 3.28 s before the quarters start down. The kneeling trunk is lower behind with a rounded back (`TK`: y -0.235, pitch 0.14, arch 0.10, was y -0.17, pitch 0.21, no arch), so the hind legs are bent and gathered under the belly while the forelegs fold, not straight with the croup high.
+- Hind feet step in under the belly by 2.23 s and stay there through the kneel (held to 3.28 s instead of 2.9 s).
+- Head on the knees: the graze pose is only 20% mixed in while kneeling (was 55%), and the neck is carried up and forward for balance (reach 0.2, a -0.12, turned 0.22 aside), so the front view shows a kneeling horse with its head up, not a grazing one.
+- Last drop with weight: the quarters come down in two steps: slowly to half way (4.08 s), then a quick drop over 0.15 s (4.40-4.55 s) a little below the lying height, rolling onto the hip, then a settle up into the lying pose by 4.93 s.
+- Paw: the near fore lifts 7 cm higher on the strike (knee 0.27 up, hoof 0.35 up), so it shows above the grass in the side view at about 1.0 s.
+- Total time unchanged, 4.93 s (`BC.times.down`).
+
+### C. Resting (grader: grey first frame, body sitting high, belly)
+- The grey first frame was not the horse: the horse's exposure (`S.bk`, which depends on where the camera stands relative to the moon) eased over about 1.5 s after a camera cut. `BC.cam(...)` now snaps it. `BC.lie(1)` also runs two tiny frames so the mane and tail are already settled on the first capture (they hung over the body for a moment).
+- Lying lower: the trunk is 3 cm lower (`TL.y` -0.83, was -0.80) and the skinned belly may now press up to 5 cm into the turf while lying (2 cm before), so the weight rests on the ground. The barrel spreads 6% wider while lying (`ribcage_middle` x scale).
+- Not done: the mane and tail locks (src/hair.js) and the hind cannon shape are unchanged. Choice: no risky hair changes in the last round.
+
+### C. Getting up (grader: strap or loop at the shoulder/forearm in the reach, hind cannons trailing back, sideways tip in front view)
+- The reaching foreleg goes well out ahead of the chest (hoof 0.22 ahead of the shoulder, was 0.10; knee 0.27 ahead): the elbow opens and the leg reads as a step forward, with no folded loop at the shoulder.
+- Hind legs loaded before the heave: hocks above the hooves (0.2 behind, was 0.3) and higher (0.25-0.26, was 0.19-0.22), so the quarters bunch over the legs and then push, instead of the cannons trailing back along the grass.
+- Front view: the body tips 0.13 rad at the start (was 0.20) and the head is turned 0.16 aside (was 0.30) and a little less low, so it no longer reads as a stumble.
+
+### Checks (round 10)
+- npm run build ok. site/index.html loads with no console errors. test/keys.py 28/28 PASS. resetTest(all 13 films, (-30,3,0), lie=1): all 13 clean ("moved 0.18" is the forward step of getting up, as in round 9). BC.ground() along the lie-down: -0.01 to -0.06 m (the belly pressing the turf while lying); along the getting-up -0.02 to -0.06 m.
