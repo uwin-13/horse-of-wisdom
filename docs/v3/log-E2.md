@@ -28,3 +28,38 @@ Checks
 - Reduced motion (Playwright `reduced_motion='reduce'`): no button animation, quote fades in whole, light 0.6 s fade, Tab reaches `#wisdom` second (after the hidden “Call the horse” button).
 - `node test/check_quotes.mjs` OK; `src/quotes.js` is unchanged.
 - Speed: nothing is added to the frame while no quote is gathering and no light is flying (both steps return at once), and the 3D scene is untouched, so start/firwood/rim are unaffected.
+
+## Round 2 (builder)
+
+Fixes from the grader and tester, in order.
+
+Button
+- Accessible name: `aria-label="Wisdom"` on `#wisdom`, the visible label is `aria-hidden`, so CSS capitals no longer turn the name into “WISDOM”.
+- The moon is 22 px (was 14) in a 68 px halo with a wider, softer falloff; the ring is nine real stars of 1.7–2.6 px at full brightness, 60 px across, turning once in 160 s (slow enough to feel, never to watch). Breathing is now clear: halo scale 0.76 → 1.04 and opacity 0.58 → 1 over 5.5 s, stars 0.55 → 1, moon 0.8 → 1.
+- A faint pool of dark (a 190 × 150 px radial gradient, 0.42 at the centre, no edge) sits behind the button, so it floats over the grass instead of reading as a speck in it.
+- Label 13 px Cormorant 500 (its capitals read like ~12 px in other faces), near-white, stronger dark text-shadow.
+- Hover: the halo swells to 1.24×, the moon’s glow widens, the label brightens to white with a faint glow (0.9 s ease).
+- Focus: a thin 1 px rose oval that hugs moon and label (outline with a 44/40 px radius) plus the label turning rose; replaces the boxy rectangle.
+- The hint gets 18 px of air above the button (gap was 12 px).
+
+The light
+- The head is now the button’s moon itself (a 72 px glow with a ~20 px pearl core), growing to ~1.25× as it nears the horse. Sixteen grains of star dust trail it along the arc (0.05 s apart, small fixed offsets, twinkle, fading with distance), so the arc is drawn on the sky and the eye has something to follow from the first frame. Flight 1.25 s (was 1.15), the arc a little more open.
+- Arrival: the coat takes the light. The rim light already in the horse shader (`uHover`, the same fresnel rim used for mouse hover, on coat and mane) pulses up to 1.6 over ~0.3 s and fades over ~1.5 s, while the head sinks into the coat (shrinks and fades in 0.8 s) instead of swelling. No shader change, so no frame cost.
+- The transformation now begins 0.3 s after the light arrives (a breath while the coat takes it), about 1.55 s after the press; the `hold` phase is therefore always observable.
+- The old bloom (head scaled to 2.6×, cool white) is gone. In its place a warm (255,236,212), dim (0.3 at the centre) glow 260 px across with a multi-stop falloff to nothing, rising with the arrival and gone within ~1.8 s. It is screen-space, so it can never become an ellipse on the grass.
+
+Quote text
+- Verse is set as real lines: each ` / ` segment is its own balanced block (`#qt .ln`), no slashes on screen. The data in `src/quotes.js` is untouched; the screen-reader line just drops the slashes.
+- Measure capped at 700 px (about 50 characters at desktop size); the longest prose quote now sets in three balanced lines.
+- Dimming: the main vignette is a little stronger (0.74 centre). New: `#qmoon`, a second local radial dimming that follows the moon on screen (projected from `S.moonDir`, sized from `uMoonR` and the camera’s field of view, 9× the moon radius, 0.7 centre) and fades in only while a quote is showing and the moon sits behind or near the text block. Together they take the moon to roughly a fifth of its brightness behind the words, while the rest of the sky keeps its depth. Cheaper and calmer than a backdrop blur (which would cost every frame in SwiftShader).
+- Phones: the vignette footprint is smaller (80 px wider and 170 px taller than the text instead of 340/300), so the sky keeps more depth; quotes over 22 words are set at 22.5 px (25 px otherwise), so the longest fits in five lines; the attribution is 19.5 px and brighter (#e2e8f0); hyphenated names never break at the hyphen.
+- Reduced motion: `#quote.calm.on{transition:opacity 1s ease}` (the old rule only changed the duration of `transition:none`, so the words popped in). Words fade in over 1.2 s, the dimming inside them over 1 s, together.
+
+Choices
+- I kept the light in the DOM (not the 3D scene) and used the existing rim uniform for the coat: the calmest way to make light and horse join without touching shaders or frame time.
+- The ring turns at 160 s per turn rather than faster: at 1x it should feel alive, never like a spinner.
+
+Checks (round 2)
+- `npm run build` OK; `node test/check_quotes.mjs` OK; `src/quotes.js` unchanged. `test/cap.py` on `site/index.html` (390×844) and `test/app.html`: no console output beyond the old three.js `UniformsUtils` line.
+- `test/wisdom_input.py a11y size light reduced`: all pass (AX name now “Wisdom”; 93×86 px hit box at 960×540 and 390×844; light starts 9 px from the button centre, arrives 0 px from the withers point at 1.30 s, transformation at 1.60 s) except “reduced: the fade is gradual (≥3 in-between frames)”: the page under SwiftShader only gets a frame every ~0.6 s, so a 1.2 s fade (the 0.8–1.2 s the grader asked for) yields 1–2 sampled frames (logged 0.69, 0.97, 1). The transition itself is `opacity 1.2s ease` and runs on the compositor; at real frame rates it has ~70 in-between frames. I kept the grader’s duration rather than lengthening it for the sampler.
+- Speed: start 566 ms/frame (DOM-only changes; the 3D scene and shaders are untouched).

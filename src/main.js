@@ -8,13 +8,13 @@ import { opening, devHooks } from './glide.js';
 import { settle } from './settle.js';
 import { Rest } from './rest.js';
 import { mouseMay } from './keys.js';
-import { Gather, Mote } from './wisdom.js';
+import { Gather, Mote, moonShade } from './wisdom.js';
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(hover:none)').matches;
 const snd = new Sound(); let S, H, L, app;
 const qtext = id => { const q = Q[id]; return [q[3] ? q[0] : '“' + q[0] + '”', (q[3] ? 'after ' : '') + q[1] + ', ' + q[2]] };
 
 class Director {
-  constructor() { this.S = S; this.H = H; this.L = L; this.snd = snd; this.state = 'intro'; this.mode = 'free'; this.bag = []; this.tok = {}; this.vy = L.yaw; this.home = () => L.camShot(); this.idle = 0; this.lastArch = -99; this.moodTo = 0; this.qg = new Gather(calm); this.mote = new Mote(calm) }
+  constructor() { this.S = S; this.H = H; this.L = L; this.snd = snd; this.state = 'intro'; this.mode = 'free'; this.bag = []; this.tok = {}; this.vy = L.yaw; this.home = () => L.camShot(); this.idle = 0; this.lastArch = -99; this.moodTo = 0; this.qg = new Gather(calm); this.mote = new Mote(calm, v => H.u.uHover.value = v) }
   face(yaw, d = 1.2) { const a = H.yaw, e = wrap(yaw - a); if (Math.abs(e) < .05) return Promise.resolve(); H.play('walk', .35, .55); return S.tween(Math.max(d, Math.abs(e) * .9), k => { H.yaw = a + e * k; if (k > .82 && H.clip.c === 'walk') H.play('idle', .7) }) }
   // ---- left to itself, the horse grazes, looks up, and wanders a little
   async graze(tok) {
@@ -34,16 +34,16 @@ class Director {
   async wisdom(force) {
     if (this.state !== 'on') return; this.state = 'vision'; document.body.dataset.s = 'vision'; this.say(''); this.hush(); if (this.recline) await this.recline.up(); const was = this.mode; this.tok = {}; L.mv && L.mv.r(false); L.mv = null; L.on = false; L.rate = 0; $('#c').style.cursor = ''; L.setGait('idle', .8); for (let i = 0; i < 50 && H.sp > .25; i++) await S.wait(.1); H.off.ear = 0;
     if (!this.bag.length) { const all = Object.keys(FILMS).filter(k => !calm || FILMS[k]); for (let i = all.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[all[i], all[j]] = [all[j], all[i]] } if (!this.last) { const i = all.findIndex(k => ['eye', 'mirror', 'giant', 'gallop'].includes(k)); if (i >= 0) all.push(all.splice(i, 1)[0]) } else if (all[all.length - 1] === this.last) all.unshift(all.pop()); this.bag = all }
-    const v = force || this.force || this.bag.pop(); this.last = v; this.film = v; this.vy = L.yaw; const p0 = H.p.clone(), y0 = H.yaw; this.began = { x: p0.x, z: p0.z, y: y0 }; snd.breath(.3); H.gesture('bow', 1, 1.9); await S.wait(1.2); if (this.arrive) await this.arrive; this.arrive = null; this.mote.release();
+    const v = force || this.force || this.bag.pop(); this.last = v; this.film = v; this.vy = L.yaw; const p0 = H.p.clone(), y0 = H.yaw; this.began = { x: p0.x, z: p0.z, y: y0 }; snd.breath(.3); H.gesture('bow', 1, 1.9); await S.wait(1.2); if (this.arrive) { await this.arrive; await S.wait(.3) /* a breath while the coat takes the light */ } this.arrive = null; this.mote.release();
     const pre = new Set(S.tasks); await this[v](); await settle(S, pre); this.film = null; S.skyV = .0065; L.drive = false; this.star = this.mute = false; H.lookW *= .5; L.gait = '?'; L.setGait('idle', .8); snd.chord(); this.state = 'on'; document.body.dataset.s = 'on'; if (was === 'lead') { this.mode = 'free'; this.lead(true) } else { const tok = this.tok = {}; S.wait(2.5).then(() => this.tok === tok && this.graze(tok)) } this.quote() /* after lead(), which clears a showing quote */
   }
   quote(film) { let st = { seen: [] }; try { const v = JSON.parse(localStorage.getItem('horse.quotes.seen')); if (v && Array.isArray(v.seen)) st = v } catch (e) { } const id = pickQuote(film || this.film || this.last, st); try { localStorage.setItem('horse.quotes.seen', JSON.stringify(st)) } catch (e) { } this.words(...qtext(id)) }
   // the words stay until the player clicks, moves the horse, or presses Wisdom again (no timer)
-  words(txt, by, skip) { this.qmv = 0; this.qg.show(txt, by, skip); $('#sr').textContent = txt + ' ' + by }
+  words(txt, by, skip) { this.qmv = 0; this.qg.show(txt, by, skip); $('#sr').textContent = txt.replace(/ \/ /g, ' ') + ' ' + by }
   hush() { this.qg.hide() }
   // ---- each frame
   update(dt) {
-    const px = H.p.x, pz = H.p.z; this.qg.step(dt); this.mote.step(dt); L.move(dt); this.recline && this.recline.update(dt); L.camera(dt); this.tick && this.tick(dt);
+    const px = H.p.x, pz = H.p.z; this.qg.step(dt); this.mote.step(dt); if (this.qg.on || moonShade.o) moonShade(S, U, TH, this.qg.on, dt); L.move(dt); this.recline && this.recline.update(dt); L.camera(dt); this.tick && this.tick(dt);
     if (L.resting > 0) L.resting -= dt;
     // the light you carry
     const w = S.wisp, lead = this.mode === 'lead' && this.state === 'on'; let show = false; if (lead && !(L.kd && !L.moved)) { const t = L.ptr && (L.tp.x || L.tp.z) ? L.tp : null; if (t) { const c = S.cam.position, dx = t.x - H.p.x, dz = t.z - H.p.z, d = Math.hypot(dx, dz), m = Math.min(d, L.sky > 0 ? 17 : 24); const x = H.p.x + dx / (d || 1) * m, z = H.p.z + dz / (d || 1) * m; w.update(dt, x, Math.max(height(x, z), POND) + .95 + (L.sky > 0 ? L.sky * 15 : 0) + (d < 2.2 ? .5 : 0), z, true); show = true } } if (!show) w.update(dt, 0, 0, 0, false);
@@ -60,12 +60,12 @@ Object.assign(Director.prototype, visions);
 // dev hooks for section E (docs/v3/hooks-E2.md)
 const hooksE2 = () => { const pick = (a, by) => a === 'longest' ? E2.longest() : a === 'shortest' ? E2.shortest() : Q[a] ? qtext(a) : [a, by || ''], all = Object.keys(Q).map(qtext), len = q => q[0].split(' ').length;
   window.E2 = {
-    show: (a, by) => { app.words(...pick(a, by), true); return app.qg.on },
-    gather: (t, a, by) => { if (a !== undefined || !app.qg.on) app.words(...pick(a === undefined ? 'longest' : a, by)); app.qg.at(t); return +app.qg.end.toFixed(2) },
+    show: (a, by) => { app.words(...pick(a, by), true); moonShade(S, U, TH, true, -1); return app.qg.on },
+    gather: (t, a, by) => { if (a !== undefined || !app.qg.on) app.words(...pick(a === undefined ? 'longest' : a, by)); app.qg.at(t); moonShade(S, U, TH, true, -1, +$('#qdim').style.opacity); return +app.qg.end.toFixed(2) },
     breathe: p => { const b = $('#wisdom'); if (p == null) { b.classList.remove('still'); return } b.style.setProperty('--ph', p % 1); b.classList.add('still') },
     light: t => { const m = app.mote; if (!m.ph || m.ph === 'fade' || !m.dev) { const o = $('#wisdom .orb').getBoundingClientRect(); m.fly({ x: o.left + o.width / 2, y: o.top + o.height / 2 }, () => app.spot()); m.dev = 1 } m.ph = t >= m.D ? 'hold' : 'fly'; m.t = t; m.render(); return { x: m.pos(t).x | 0, y: m.pos(t).y | 0, D: m.D } },
-    bloom: f => { const m = app.mote; if (!m.ph) E2.light(m.D); m.ph = 'fade'; m.f = f; m.render(); if (f > 1) m.dev = 0 },
-    press: () => app.press(), hide: now => { if (now) $('#quote').style.transition = 'none'; app.hush() }, showing: () => app.qg.on, gathering: () => app.qg.on && !app.qg.done,
+    bloom: f => { const m = app.mote; if (!m.ph) E2.light(m.D); m.ph = 'fade'; m.f = f; m.t = m.D + .1 + f; m.render(); if (f > 1.9) m.dev = 0; return +H.u.uHover.value.toFixed(3) },
+    press: () => app.press(), hide: now => { if (now) $('#quote').style.transition = 'none'; app.hush(); if (now) moonShade(S, U, TH, false, -1) }, moon: () => +$('#qmoon').style.opacity || 0, showing: () => app.qg.on, gathering: () => app.qg.on && !app.qg.done,
     longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a), shortest: () => all.reduce((a, b) => b[0].length < a[0].length ? b : a), all: () => all
   } };
 // name: gentle enough for people who asked for less motion

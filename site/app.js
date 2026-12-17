@@ -9130,14 +9130,32 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.txt = txt;
       q.textContent = "";
       this.W = [];
-      for (const w of txt.split(" ")) {
-        const s = document.createElement("span");
-        s.className = "w";
-        s.textContent = w;
-        q.append(s, " ");
-        this.W.push({ el: s });
-      }
-      a.textContent = by;
+      const L2 = txt.split(" / ");
+      L2.forEach((ln) => {
+        const d = L2.length > 1 ? document.createElement("span") : q;
+        if (d !== q) {
+          d.className = "ln";
+          q.append(d);
+        }
+        for (const w of ln.split(" ")) {
+          const s = document.createElement("span");
+          s.className = "w";
+          s.textContent = w;
+          d.append(s, " ");
+          this.W.push({ el: s });
+        }
+      });
+      b.classList.toggle("long", this.W.length > 22);
+      a.textContent = "";
+      by.split(" ").forEach((w, i) => {
+        if (i) a.append(" ");
+        if (w.includes("-")) {
+          const n2 = document.createElement("span");
+          n2.style.whiteSpace = "nowrap";
+          n2.textContent = w;
+          a.append(n2);
+        } else a.append(w);
+      });
       b.style.transition = "";
       b.classList.remove("on", "calm");
       void b.offsetWidth;
@@ -9250,12 +9268,19 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
   var Mote = class {
-    constructor(calm2) {
+    constructor(calm2, onRim) {
       this.calm = calm2;
+      this.onRim = onRim || (() => {
+      });
       this.ph = "";
-      this.D = calm2 ? 0.6 : 1.15;
+      this.D = calm2 ? 0.6 : 1.25;
       this.el = $("#mote");
-      this.g = this.el ? [...this.el.children] : [];
+      if (this.el) {
+        this.g = [...this.el.querySelectorAll("i")];
+        this.b = this.el.querySelector("b");
+      } else this.g = [];
+      const R2 = seeded(911);
+      this.j = this.g.map(() => [(R2() - 0.5) * 2, (R2() - 0.5) * 2, R2() * 6.283]);
     }
     fly(from, to) {
       this.p0 = from;
@@ -9263,7 +9288,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.t = 0;
       this.f = 0;
       this.ph = "fly";
-      const c = this.p1 = to();
+      this.p1 = to();
       this.el && this.el.classList.add("on");
       this.arrived = new Promise((r) => this.ok = r);
       this.render();
@@ -9282,7 +9307,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.render();
     }
     pos(t) {
-      const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, sg = b.x > a.x ? -1 : 1, cx = (a.x + b.x) / 2 + sg * (b.y - a.y) * 0.32, cy = (a.y + b.y) / 2 - sg * (b.x - a.x) * 0.32 - 12;
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, sg = b.x > a.x ? -1 : 1, cx = (a.x + b.x) / 2 + sg * (b.y - a.y) * 0.42, cy = (a.y + b.y) / 2 - sg * (b.x - a.x) * 0.3 - 30;
       return { x: (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * cx + e * e * b.x, y: (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * cy + e * e * b.y };
     }
     render() {
@@ -9297,29 +9322,56 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         this.ok();
       }
       if (this.ph === "hold" && t > this.D + 14) this.release();
+      const h = t - this.D, fd = this.ph === "fade" ? this.f : 0, P = this.p1;
+      const take = ss5(-0.1, 0.3, h) * (1 - ss5(0.55, 1.8, h));
+      this.onRim(take * (this.calm ? 0.9 : 1.6));
+      if (this.b) set(this.b, P.x, P.y + 6, 0.75 + 0.5 * ss5(0, 1.8, h), take * (this.calm ? 0.6 : 0.85));
       if (this.calm) {
-        const o = this.ph === "fade" ? 1 - ss5(0, 0.9, this.f) : ss5(0, this.D, t);
-        set(g[0], this.p1.x, this.p1.y, 1, o * 0.9);
+        const o = this.ph === "fade" ? 1 - ss5(0, 0.9, fd) : ss5(0, this.D, t);
+        set(g[0], P.x, P.y, 1, o * 0.9);
         for (let i = 1; i < g.length; i++) set(g[i], 0, 0, 1, 0);
-        if (this.ph === "fade" && this.f > 0.9) this.stop();
+        if (this.ph === "fade" && fd > 1.9) this.stop();
         return;
       }
-      const fly = this.ph === "fly", p = this.pos(t), held = t - this.D, pulse = 1 + 0.1 * Math.sin(held * 3.2), fo = this.ph === "fade" ? 1 - ss5(0, 1, this.f) : 1, bs = this.ph === "fade" ? 1 + 1.6 * ss5(0, 1, this.f) : 1;
-      set(g[0], p.x, p.y, (fly ? 0.85 + 0.15 * ss5(0, 0.3, t) : pulse) * bs, fo * (fly ? 0.5 + 0.5 * ss5(0, 0.25, t) : 0.95));
-      for (let i = 1; i < g.length; i++) {
-        const q = this.pos(t - i * 0.05), o = (1 - i / g.length) * 0.55 * ss5(0, 0.2, t - i * 0.05) * (fly ? 1 : 1 - ss5(0, 0.45, held));
-        set(g[i], q.x, q.y, 1 - i / (g.length + 2), o * fo);
+      const fly = this.ph === "fly", p = this.pos(t), grow = 0.8 + 0.45 * ss5(0.35, 1, t / this.D), pulse = fly ? 1 : 1 + 0.06 * Math.sin(h * 3.2), fo = 1 - ss5(0, 0.8, fd);
+      set(g[0], p.x, p.y, grow * pulse * (1 - 0.35 * ss5(0, 0.8, fd)), fo * (0.55 + 0.45 * ss5(0, 0.3, t)));
+      const n = g.length;
+      for (let i = 1; i < n; i++) {
+        const u = t - i * 0.05, q = this.pos(u), [jx, jy, tw] = this.j[i], k = i / n, sp = 3 + 9 * k, o = Math.pow(1 - k, 1.1) * 0.95 * ss5(0, 0.15, u) * (0.65 + 0.35 * Math.sin(tw + t * 7)) * (1 - ss5(0, 0.5, h));
+        set(g[i], q.x + jx * sp, q.y + jy * sp + 10 * k * k, (1.15 - 0.6 * k) * grow, o * fo);
       }
-      if (this.ph === "fade" && this.f > 1) this.stop();
+      if (this.ph === "fade" && fd > 1.9) this.stop();
     }
     stop() {
       this.ph = "";
+      this.onRim(0);
       if (this.el) {
         this.el.classList.remove("on");
         this.g.forEach((e) => e.style.opacity = 0);
+        if (this.b) this.b.style.opacity = 0;
       }
     }
   };
+  function moonShade(S2, U2, TH, on, dt, k = 1) {
+    const el = $("#qmoon");
+    if (!el) return;
+    const st = moonShade, v = st.v || (st.v = new TH.Vector3()), c = S2.cam;
+    let want = 0;
+    if (on) {
+      v.copy(S2.moonDir).multiplyScalar(500).add(c.position).project(c);
+      if (v.z < 1 && Math.abs(v.x) < 1.3 && Math.abs(v.y) < 1.3) {
+        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, b = $("#quote").getBoundingClientRect(), m = r * 3;
+        want = x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m ? 1 : 0;
+        const d = Math.max(90, r * 9);
+        el.style.width = el.style.height = d.toFixed(0) + "px";
+        el.style.margin = (-d / 2).toFixed(0) + "px 0 0 " + (-d / 2).toFixed(0) + "px";
+        el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
+      }
+    }
+    st.o = dt < 0 ? want : (st.o || 0) + (want - (st.o || 0)) * Math.min(1, dt * 0.9);
+    if (!on && st.o < 0.01) st.o = 0;
+    el.style.opacity = (st.o * k).toFixed(3);
+  }
 
   // src/main.js
   var $2 = (s) => document.querySelector(s);
@@ -9350,7 +9402,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.lastArch = -99;
       this.moodTo = 0;
       this.qg = new Gather(calm);
-      this.mote = new Mote(calm);
+      this.mote = new Mote(calm, (v) => H.u.uHover.value = v);
     }
     face(yaw, d = 1.2) {
       const a = H.yaw, e = wrap(yaw - a);
@@ -9500,7 +9552,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.breath(0.3);
       H.gesture("bow", 1, 1.9);
       await S.wait(1.2);
-      if (this.arrive) await this.arrive;
+      if (this.arrive) {
+        await this.arrive;
+        await S.wait(0.3);
+      }
       this.arrive = null;
       this.mote.release();
       const pre = new Set(S.tasks);
@@ -9543,7 +9598,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     words(txt, by, skip) {
       this.qmv = 0;
       this.qg.show(txt, by, skip);
-      $2("#sr").textContent = txt + " " + by;
+      $2("#sr").textContent = txt.replace(/ \/ /g, " ") + " " + by;
     }
     hush() {
       this.qg.hide();
@@ -9553,6 +9608,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const px = H.p.x, pz = H.p.z;
       this.qg.step(dt);
       this.mote.step(dt);
+      if (this.qg.on || moonShade.o) moonShade(S, U, T14, this.qg.on, dt);
       L.move(dt);
       this.recline && this.recline.update(dt);
       L.camera(dt);
@@ -9638,11 +9694,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     window.E2 = {
       show: (a, by) => {
         app.words(...pick2(a, by), true);
+        moonShade(S, U, T14, true, -1);
         return app.qg.on;
       },
       gather: (t, a, by) => {
         if (a !== void 0 || !app.qg.on) app.words(...pick2(a === void 0 ? "longest" : a, by));
         app.qg.at(t);
+        moonShade(S, U, T14, true, -1, +$2("#qdim").style.opacity);
         return +app.qg.end.toFixed(2);
       },
       breathe: (p) => {
@@ -9671,14 +9729,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (!m.ph) E2.light(m.D);
         m.ph = "fade";
         m.f = f;
+        m.t = m.D + 0.1 + f;
         m.render();
-        if (f > 1) m.dev = 0;
+        if (f > 1.9) m.dev = 0;
+        return +H.u.uHover.value.toFixed(3);
       },
       press: () => app.press(),
       hide: (now) => {
         if (now) $2("#quote").style.transition = "none";
         app.hush();
+        if (now) moonShade(S, U, T14, false, -1);
       },
+      moon: () => +$2("#qmoon").style.opacity || 0,
       showing: () => app.qg.on,
       gathering: () => app.qg.on && !app.qg.done,
       longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a),
