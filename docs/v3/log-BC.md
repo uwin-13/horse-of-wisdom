@@ -107,3 +107,31 @@
 
 ### Checks
 - npm run build ok. test/keys.py 28/28 pass. resetTest(all 13, start, lie=1): all clean, moved 0.00. BC.ground() lying: lowest -0.02 to -0.026 m, 3-7 vertices (belly pressing the turf); getting up while sitting -0.034 (48 vertices, belly and hind on the turf).
+
+## Round 5
+
+### B. Controls (grader: hint floating over the horse, horse drifting to the frame edge on A, trot hard to see)
+- Computer hint moved back into the footer, just above Wisdom, as on phones; 18 px instead of 20, no halo (soft text shadow only). Choice: the quieter of the two options the grader offered; it now sits with the rest of the UI and never crosses the sky over the horse. Same CSS in `test/app.html`.
+- Follow camera while the keys lead: the yaw catch-up is about twice as strong and reacts faster (rate smoothing 1.6 -> 3.8 /s), and the camera stands nearly straight behind (side offset 0.06 of the distance instead of 0.12), so the horse stays near the middle of the frame through an A/D circle (checked: 5 frames over 6 s of A, horse never past the left third).
+- Trot: not changed in speed (3.3 m/s after 1.2 s held, test/keys.py measures 3.06 m/s at the check). Choice: kept, a faster trot would make the start feel rushed; with the camera straight behind the legs now show more evenly. Known limit: from directly behind a trot is still harder to tell from a walk than from the side.
+
+### C. Lying down (grader: dog-sit hind legs, stiff kneel, front view showing no drop until late)
+- Hind legs while lying re-authored: hock folded on the ground beside and under the quarters, cannon short and angled in under the body, hoof back near the stifle (round 4 threw the cannon forward along the ground with the hoof mid-belly: the "dog" leg and the long dark tube). The under (left) hind hoof is now under the belly near the stifle, out of sight (no hoof hovering beside the elbow).
+- While the quarters sink the hind hooves stay where they were gathered (gather point moved back 0.09 m so it matches the lying hoof position): no forward slide of the cannons.
+- Kneel: the body now drops 0.17 m while kneeling (was 0.10) with less nose-down pitch (0.21 instead of 0.27), so the hind legs flex instead of standing straight; the descent then goes evenly 3.5 s -0.17, 4.15 s -0.34, 4.8 s -0.55, 5.4 s -0.77 (front view: the body sinks through frames 07-11 rather than in one drop). Lean onto the left hip starts at 4.15 s (0.07), 0.16 at 4.8 s, settles at 0.22 (slightly less than round 4's 0.25, which made the lying body read as a twisted lump).
+- Bug fixed in the bake: when a pastern pointed straight down and had to be lifted above the ground, it took an arbitrary heading (sometimes the toe turned backwards). It now takes the heading of the cannon above it.
+
+### C. Resting life (grader: six frames over 20 s nearly identical)
+- Head droop now reaches about 0.83 of full at 20 s (was 70 s for full) and full is larger (neck root 0.26 rad + neck and head 0.34 rad), still clamped 7 cm above the grass. Checked: 6 frames over 24 s show the head clearly lower at 12 s and 24 s, with a look round in between.
+- Breathing: the barrel swells (the ribcage_middle bone, a leaf bone, scales 1 +/- 2%), and the ribcage roll is stronger. Ear flicks larger (1.05 rad back) and more often (every 1.4-4.6 s). Look rounds every 7-14 s after the first.
+
+### C. Getting up (grader: mane spike, dog crouch, steep pitch)
+- Mane and forelock: new `H.calm` (hair.js). While getting up (and late in lying down) each mane strand is carried along with its root's movement, with a little more damping, and the forelock follows the head more stiffly, so a swing of the neck no longer leaves the mane standing up like a flame. Checked side and front at 0.5-0.7 s: the mane hangs.
+- Hind legs: the hooves are planted under the belly with the hocks bent from 1.22 s (left) / 1.28 s (right), before the quarters lift (1.62 s); the hocks rise as the quarters go up. The sitting-on-forelegs phase is shorter (1.12-1.28 s) and the body is pitched less (front-up 0.22 instead of 0.27 while sitting, 0.17 instead of 0.26 as the quarters heave). Still 2.4 s.
+
+### Not done / limits
+- The lying torso's shape (hip and stifle under the skin) is still the skinned standing mesh rolled and bent; no blend shapes. Reducing the roll a little helps the front-left view; the left thigh still reads as a smooth round from that side.
+- The lower legs are dark by design (the coat shader's stockings on all four legs); the right hind cannon is now shorter in view and mostly under the body instead of lying out as a long tube.
+
+### Checks (round 5)
+- npm run build ok; site/index.html loads with no console errors. test/keys.py 28/28 pass. resetTest(all 13, (-30,3), lie=1): all clean, moved 0.00, none stuck. BC.ground() lying: lowest -0.016 to -0.03 m, under 10 vertices.

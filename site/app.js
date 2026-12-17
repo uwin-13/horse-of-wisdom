@@ -2519,7 +2519,7 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
         if (K === 1) {
           const E = M2.elements, A = q.A, Bk = q.Bk, w0 = t * 2.3 + q.u * 9, life = 0.02 + 0.05 * Math.min(1.6, wob);
           let x = r.x, y = r.y, z = r.z;
-          const lr2 = q.lr || (q.lr = new Float32Array(3)), cxx = this._hi ? (r.x - lr2[0]) * 0.94 : 0, cyy = this._hi ? (r.y - lr2[1]) * 0.8 : 0, czz = this._hi ? (r.z - lr2[2]) * 0.94 : 0;
+          const lr2 = q.lr || (q.lr = new Float32Array(3)), cm = this.calm || 0, cxx = this._hi ? (r.x - lr2[0]) * (0.94 + 0.06 * cm) : 0, cyy = this._hi ? (r.y - lr2[1]) * (0.8 + 0.2 * cm) : 0, czz = this._hi ? (r.z - lr2[2]) * (0.94 + 0.06 * cm) : 0;
           lr2[0] = r.x;
           lr2[1] = r.y;
           lr2[2] = r.z;
@@ -2543,7 +2543,7 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
             O[i] += cxx;
             O[i + 1] += cyy;
             O[i + 2] += czz;
-            const vx = (P[i] - O[i]) * 0.9, vy = (P[i + 1] - O[i + 1]) * 0.9, vz = (P[i + 2] - O[i + 2]) * 0.9, c = Math.min(0.5, lerp(420, 120, u) * f2);
+            const vx = (P[i] - O[i]) * 0.9, vy = (P[i + 1] - O[i + 1]) * 0.9, vz = (P[i + 2] - O[i + 2]) * 0.9, c = Math.min(0.5, lerp(420, 120, u) * f2 * (1 + 2.5 * cm));
             O[i] = P[i];
             O[i + 1] = P[i + 1];
             O[i + 2] = P[i + 2];
@@ -2561,9 +2561,27 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
           }
           continue;
         }
+        if (K === 0) {
+          const cm = this.calm || 0, lr2 = q.lr || (q.lr = new Float32Array([r.x, r.y, r.z]));
+          if (cm > 0 && this._hi) {
+            const ex = (r.x - lr2[0]) * cm, ey = (r.y - lr2[1]) * cm, ez = (r.z - lr2[2]) * cm;
+            for (let k = 1; k < NN; k++) {
+              const i = o + k * 3, w = 1 - 0.25 * k / NN;
+              P[i] += ex * w;
+              P[i + 1] += ey * w;
+              P[i + 2] += ez * w;
+              O[i] += ex * w;
+              O[i + 1] += ey * w;
+              O[i + 2] += ez * w;
+            }
+          }
+          lr2[0] = r.x;
+          lr2[1] = r.y;
+          lr2[2] = r.z;
+        }
         const dr = K === 3 ? 1.9 : K === 1 ? 1.1 : 1.15, tu = t * 2.1 + q.u * 2.4 + (q.side > 0 ? 2 : 0);
         for (let k = k0; k < NN; k++) {
-          const i = o + k * 3, u = k / (NN - 1), dm = K === 3 ? 0.975 : 0.99, vx = (P[i] - O[i]) * dm, vy = (P[i + 1] - O[i + 1]) * dm, vz = (P[i + 2] - O[i + 2]) * dm, D = dr * (K === 3 ? 0.85 + 0.25 * u : 0.35 + u) * f2;
+          const i = o + k * 3, u = k / (NN - 1), dm = K === 3 ? 0.975 : 0.99 - 0.05 * (this.calm || 0), vx = (P[i] - O[i]) * dm, vy = (P[i + 1] - O[i + 1]) * dm, vz = (P[i + 2] - O[i + 2]) * dm, D = dr * (K === 3 ? 0.85 + 0.25 * u : 0.35 + u) * f2;
           O[i] = P[i];
           O[i + 1] = P[i + 1];
           O[i + 2] = P[i + 2];
@@ -5091,13 +5109,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       let r = 0;
       if (this.on && this.auto && this.hold < 0 && sp > 0.25 && !this.keys.down) {
         const e = wrap(H2.yaw - this.yaw);
-        r = Math.sin(e) * (Math.abs(e) > 2.6 ? 0.25 : 1) * Math.min(1, sp / 1.6) * 0.95;
+        r = Math.sin(e) * (Math.abs(e) > 2.6 ? 0.25 : 1) * Math.min(1, sp / 1.6) * (0.95 + 1 * this.kc);
       } else if (!this.on && this.auto && this.hold < -6) r = 0.018;
-      this.rate += (r - this.rate) * Math.min(1, dt * 1.6);
+      this.rate += (r - this.rate) * Math.min(1, dt * (1.6 + 2.2 * this.kc));
       this.yaw += this.rate * dt;
       this.dist += (this.want * (1 - 0.22 * kc) + (sp > 5 ? 1.6 : sp > 2.4 ? 0.6 : 0) * (1 - 0.5 * kc) - this.dist) * (1 - Math.exp(-dt * 1.6));
       const d = this.dist, sx = Math.sin(this.yaw), cz = Math.cos(this.yaw), el = this.pitch;
-      const so = S2.cam.aspect < 1 ? 0.06 : this.on ? 0.3 - 0.18 * kc : 0.12;
+      const so = S2.cam.aspect < 1 ? 0.06 : this.on ? 0.3 - 0.24 * kc : 0.12;
       this.side = (this.side ?? so) + (so - (this.side ?? so)) * Math.min(1, dt * 0.7);
       const ox = -cz * this.side * d, oz = sx * this.side * d;
       const x = this.F.x - sx * d * Math.cos(el) + ox, z = this.F.z - cz * d * Math.cos(el) + oz;
@@ -6325,10 +6343,17 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E2.dot(D)));
       upd();
     };
-    const raise = (a, e, y) => {
+    const raise = (a, e, y, p) => {
       const A = mp(a), E2 = mp(e);
       if (E2.y >= y) return;
-      const l = A.distanceTo(E2), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy)), hx = E2.x - A.x, hz = E2.z - A.z, hl = Math.hypot(hx, hz) || 1;
+      const l = A.distanceTo(E2), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy));
+      let hx = E2.x - A.x, hz = E2.z - A.z;
+      if (p != null) {
+        const P0 = mp(p), w = Math.max(0, 0.5 - Math.hypot(hx, hz) / l) * 2;
+        hx += (A.x - P0.x) * w;
+        hz += (A.z - P0.z) * w;
+      }
+      const hl = Math.hypot(hx, hz) || 1;
       aim(a, e, V6(A.x + hx / hl * h, A.y + dy, A.z + hz / hl * h));
     };
     const leg = (s) => ({ sc: B["front_scapula_" + s], hu: B["front_humerus_" + s], up: B["front_leg_upper_" + s], lo: B["front_leg_lower_" + s], an: B["front_leg_ankle_" + s], fo: B["front_leg_foot_" + s], lf: B["front_leg_leaf_" + s] });
@@ -6440,27 +6465,27 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     const st = tg();
     const lo0 = skinLow()[0];
     const L3 = (x, y, z) => V6(x, y, z), cp = (o) => ({ k: o.k.clone(), f: o.f.clone(), h: o.h.clone(), pole: o.pole });
-    const TK = { y: -0.1, z: 0.02, pitch: 0.27, eat: 0.55 }, aK = at(TK);
+    const TK = { y: -0.17, z: 0.02, pitch: 0.21, eat: 0.55 }, aK = at(TK);
     const kneelF = (s) => {
       const x = s === "l" ? 0.17 : -0.17, k = L3(x, 0.085, aK["s" + s].z + 0.04), f = L3(x, 0.065, k.z - 0.28);
       return { k, f, h: L3(x, 0.1, f.z - 0.18) };
     };
-    const TG = { y: -0.26, z: 0.02, pitch: 0.24, arch: 0.16, eat: 0.45, roll: -0.03 }, aG = at(TG);
+    const TG = { y: -0.34, z: 0.02, pitch: 0.19, arch: 0.14, eat: 0.45, roll: -0.07 }, aG = at(TG);
     const gatherB = (s) => {
-      const x = s === "l" ? 0.2 : -0.2, h = L3(x, 0.01, aG["h" + s].z + (s === "r" ? 0.3 : 0.22));
+      const x = s === "l" ? 0.2 : -0.2, h = L3(x, 0.01, aG["h" + s].z + (s === "r" ? 0.21 : 0.18));
       return { h, f: h.clone().add(V6(0, 0.14, -0.05)), k: h.clone().add(V6(0, 0.36, -0.24)) };
     };
-    const TL = { y: -0.8, z: 0.08, pitch: 0.02, roll: -0.25, croll: -0.14 }, aL = at(TL), NL = { a: 0.1, r: 0.12, nroll: -0.06, yaw: -0.12, tilt: 0.03 };
+    const TL = { y: -0.8, z: 0.08, pitch: 0.02, roll: -0.22, croll: -0.11 }, aL = at(TL), NL = { a: 0.1, r: 0.12, nroll: -0.06, yaw: -0.12, tilt: 0.03 };
     const lieF = (s) => {
       const sh = aL["s" + s], r = s === "r", x = r ? -0.19 : 0.12, k = L3(x, 0.1, sh.z + (r ? 0.3 : 0.21)), f = L3(x * (r ? 1.08 : 0.9), 0.065, k.z - 0.27);
       return { k, f, h: L3(x * (r ? 1.1 : 0.8), 0.07, f.z - 0.15) };
     };
     const lieB = (s) => {
       const hp = aL["h" + s];
-      return s === "r" ? { k: L3(hp.x - 0.3, 0.1, hp.z - 0.1), f: L3(hp.x - 0.34, 0.06, hp.z + 0.25), h: L3(hp.x - 0.33, 0.05, hp.z + 0.42), pole: V6(-0.35, 0.15, 0.9) } : { k: L3(hp.x - 0.08, 0.07, hp.z - 0.08), f: L3(hp.x - 0.22, 0.055, hp.z + 0.24), h: L3(hp.x - 0.3, 0.05, hp.z + 0.4), pole: V6(-0.45, -0.05, 0.9) };
+      return s === "r" ? { k: L3(hp.x - 0.26, 0.1, hp.z - 0.1), f: L3(hp.x - 0.09, 0.06, hp.z + 0.2), h: L3(hp.x - 0.11, 0.05, hp.z + 0.33), pole: V6(-0.35, 0.15, 0.9) } : { k: L3(hp.x - 0.03, 0.07, hp.z - 0.08), f: L3(hp.x - 0.15, 0.055, hp.z + 0.24), h: L3(hp.x - 0.19, 0.05, hp.z + 0.37), pole: V6(-0.45, -0.05, 0.9) };
     };
     const TP = { y: -0.62, z: 0.06, pitch: -0.12, roll: -0.12, croll: -0.06 }, aP = at(TP);
-    const TS = { y: -0.66, z: 0.07, pitch: -0.27, roll: -0.07, croll: -0.03 }, aS2 = at(TS);
+    const TS = { y: -0.66, z: 0.07, pitch: -0.22, roll: -0.07, croll: -0.03 }, aS2 = at(TS);
     const plantF = (s) => {
       const sh = aP["s" + s], x = s === "l" ? 0.16 : -0.16, h = L3(x, 0.02, sh.z + (s === "r" ? 0.21 : 0.18)), f = h.clone().add(V6(0, 0.19, -0.06));
       return { h, f, k: f.clone().add(V6(0, 0.27, -0.05)) };
@@ -6473,10 +6498,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const kn = kneelF(s), x = kn.k.x, k = L3(x, 0.29, kn.k.z + 0.06), f = L3(x, 0.11, k.z - 0.23);
       return { k, f, h: L3(x, 0.03, f.z - 0.13) };
     };
-    const TU = { y: -0.55, z: 0.02, pitch: -0.26, roll: -0.02, arch: 0.06 }, aU = at(TU);
-    const underB = (s, dz = 0) => {
-      const x = s === "l" ? 0.19 : -0.19, h = L3(x, 0.01, aU["h" + s].z + 0.32 + dz);
-      return { h, f: h.clone().add(V6(0, 0.12, -0.06)), k: L3(x, 0.16, h.z - 0.34) };
+    const TU = { y: -0.47, z: 0.02, pitch: -0.17, roll: -0.02, arch: 0.06 }, aU = at(TU);
+    const underB = (s, dz = 0, ky = 0.4) => {
+      const x = s === "l" ? 0.19 : -0.19, h = L3(x, 0.01, aU["h" + s].z + 0.3 + dz);
+      return { h, f: h.clone().add(V6(0, 0.12, -0.06)), k: L3(x, ky, h.z - 0.3) };
     };
     const lerpT = (a, b, u) => {
       const o = {};
@@ -6527,8 +6552,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         [3.5, { ...TK, turn: 0.02 }],
         [3.65, { ...TK, turn: 0.02 }],
         [4.15, TG],
-        [4.8, { y: -0.5, z: 0.03, pitch: 0.2, roll: -0.11, croll: -0.03, arch: 0.12, eat: 0.3 }],
-        [5.4, { y: -0.76, z: 0.07, pitch: 0.06, roll: -0.22, croll: -0.11, arch: 0.03 }],
+        [4.8, { y: -0.55, z: 0.04, pitch: 0.15, roll: -0.16, croll: -0.05, arch: 0.1, eat: 0.3 }],
+        [5.4, { y: -0.77, z: 0.07, pitch: 0.05, roll: -0.21, croll: -0.1, arch: 0.03 }],
         [5.8, TL]
       ], lerpT),
       N: track([[0, {}], [2.2, {}], [3.1, { r: 0.45 }], [4.1, { r: 0.55, a: -0.05 }], [4.9, { r: 0.45, a: -0.05 }], [5.8, NL]], lerpT),
@@ -6538,12 +6563,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       br: track([[0.5, st.br], [1.1, stE.br, 0.05], [3.45, stE.br], [3.9, gatherB("r"), 0.08], [4.15, gatherB("r")], [5.35, lieB("r")]], lerpL)
     };
     const RT = RISE, UpC = {
-      T: track([[0, TL], [0.3, { ...TL, pitch: 0.05, z: 0.1 }], [0.75, TP], [1.15, TS], [1.35, TS], [1.65, TU], [2.15, { y: -0.02, pitch: -0.03 }], [2.4, {}]], lerpT),
+      T: track([[0, TL], [0.3, { ...TL, pitch: 0.05, z: 0.1 }], [0.75, TP], [1.12, TS], [1.28, TS], [1.62, TU], [2.12, { y: -0.02, pitch: -0.03 }], [2.4, {}]], lerpT),
       N: track([[0, NL], [0.5, { a: 0.3, r: 0.9 }], [0.7, { a: 0.28, r: 0.8 }], [1.1, { a: -0.12, r: 0.15 }], [1.35, { a: -0.06, r: 0.2 }], [1.7, { a: 0.1, r: 1.15 }], [2, { a: 0.05, r: 0.5 }], [2.4, {}]], lerpT),
       fr: track([[0.15, lieF("r")], [0.6, plantF("r"), 0.06], [1.15, sitF("r")], [1.9, sitF("r")], [2.35, st.fr, 0.05]], lerpL),
       fl: track([[0.38, lieF("l")], [0.82, plantF("l"), 0.06], [1.15, sitF("l")], [1.95, sitF("l")], [2.4, st.fl, 0.05]], lerpL),
-      bl: track([[0.95, lieB("l")], [1.45, underB("l"), 0.06], [1.62, underB("l", 0.07), 0.04], [2.25, st.bl, 0.03]], lerpL),
-      br: track([[1, lieB("r")], [1.5, underB("r"), 0.06], [1.7, underB("r", 0.06), 0.04], [2.3, st.br, 0.03]], lerpL)
+      bl: track([[0.8, lieB("l")], [1.22, underB("l", 0, 0.22), 0.05], [1.5, underB("l", 0.05, 0.36), 0.03], [2.25, st.bl, 0.03]], lerpL),
+      br: track([[0.86, lieB("r")], [1.28, underB("r", 0, 0.22), 0.05], [1.56, underB("r", 0.04, 0.36), 0.03], [2.3, st.br, 0.03]], lerpL)
     };
     const LieC = { T: () => TL, N: () => NL, fl: () => lieF("l"), fr: () => lieF("r"), bl: () => lieB("l"), br: () => lieB("r") };
     const noseUp = (min = 0.09) => {
@@ -6557,9 +6582,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       noseUp();
       for (const s of SD) {
         raise(F[s].lo, F[s].an, 0.05);
-        raise(F[s].an, F[s].lf, 0.03);
-        raise(R2[s].an, R2[s].fo, 0.04);
-        raise(R2[s].fo, R2[s].lf, 0.02);
+        raise(F[s].an, F[s].lf, 0.03, F[s].lo);
+        raise(R2[s].an, R2[s].fo, 0.04, R2[s].lo);
+        raise(R2[s].fo, R2[s].lf, 0.02, R2[s].an);
       }
       let lo = 0;
       for (let i = 0; i < n; i++) {
@@ -6689,6 +6714,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.lie = lie;
       H2.lie = lie;
       L2.low = lie * 0.5;
+      H2.calm = this.state === "rise" ? 1 - ss2(2.3, 3.2, this.t) : this.state === "down" ? ss2(3.8, 4.6, this.t) * 0.7 : this.state === "lying" ? 0.5 : 0;
       if (lie > 0) {
         const p2 = H2.p, sx = Math.sin(H2.yaw), cz = Math.cos(H2.yaw), q = 0.7, fw = height(p2.x + sx * q, p2.z + cz * q) - height(p2.x - sx * q, p2.z - cz * q), sd = height(p2.x + cz * q * 0.7, p2.z - sx * q * 0.7) - height(p2.x - cz * q * 0.7, p2.z + sx * q * 0.7);
         H2.pitch = lerp2(H2.pitch || 0, -Math.atan2(fw, 2 * q), lie);
@@ -6767,6 +6793,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
     // put it on its feet at once (tests, teleports)
     stand() {
+      this.H.calm = 0;
       this.hold = false;
       this._sk = null;
       if (this.state === "up") return;
@@ -6786,10 +6813,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const H2 = this.H, B = H2.B, X = this._X || (this._X = V6(1, 0, 0)), Y = this._Y || (this._Y = V6(0, 1, 0)), k = this.state === "lying" ? 1 : this.state === "down" ? ss2(4.8, 5.8, this.t) : this.state === "rise" && !this.early && !this.rev ? 1 - ss2(0, 0.35, this.t) : 0;
       this.k = k;
       this.tail();
+      H2.bones[B.ribcage_middle].scale.set(1, 1, 1);
       if (k <= 0) return;
       const br = Math.sin(t * 1.25) * 0.5 + 0.5;
-      H2.rotM(B.ribcage_middle, X, -(br - 0.5) * 0.05 * k);
-      H2.rotM(B.spine_3, X, -(br - 0.5) * 0.012 * k);
+      H2.rotM(B.ribcage_middle, X, -(br - 0.5) * 0.09 * k);
+      H2.rotM(B.spine_3, X, -(br - 0.5) * 0.02 * k);
+      H2.bones[B.ribcage_middle].scale.set(1 + (br - 0.5) * 0.045 * k, 1 + (br - 0.5) * 0.03 * k, 1);
       if (this.state === "lying") {
         this.glance -= dt;
         if (this.glance < 0 && !this.gt) {
@@ -6805,7 +6834,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         gw = ss2(0, 1.1, u) * ss2(0, 1.3, this.gt);
         if (this.gt <= 0) {
           this.gt = 0;
-          this.glance = 9 + rnd() * 9;
+          this.glance = 7 + rnd() * 7;
         }
       }
       this.gw = gw;
@@ -6814,14 +6843,14 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       H2.rotM(B.spine_6, Y, ga * 0.34);
       H2.rotM(B.head, Y, ga * 0.28);
       H2.rotM(B.head, V6(0, 0, 1), -ga * 0.08);
-      if (this.state === "lying") this.droop = Math.min(1, this.droop + dt / 70);
+      if (this.state === "lying") this.droop = Math.min(1, this.droop + dt / 24);
       const d = this.droop * (1 - gw) * k;
-      const dr = d * 0.2;
+      const dr = d * 0.26;
       H2.rotM(B.spine_4, X, dr);
       for (const q of ["front_scapula_l", "front_scapula_r", "ribcage_front"]) H2.rotM(B[q], X, -dr);
-      H2.rotM(B.spine_5, X, d * 0.1 - gw * 0.12 * k);
-      H2.rotM(B.spine_6, X, d * 0.06);
-      H2.rotM(B.head, X, d * 0.1 + Math.sin(t * 0.37) * 0.02 * k);
+      H2.rotM(B.spine_5, X, d * 0.12 - gw * 0.12 * k);
+      H2.rotM(B.spine_6, X, d * 0.08);
+      H2.rotM(B.head, X, d * 0.14 + Math.sin(t * 0.37) * 0.02 * k);
       H2.off.lids = this.state === "lying" ? d * 0.62 : 0;
       if (d > 0) {
         const g = H2.group, m = this._mv || (this._mv = V6()), bs = H2.bones;
@@ -6850,10 +6879,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         E.k -= dt / 0.6;
         const f = Math.sin((1 - Math.max(E.k, 0)) * Math.PI) * k;
         for (const s of E.b ? [1, -1] : [E.s]) {
-          H2.rotM(B[s > 0 ? "ear_1_l" : "ear_1_r"], Y, f * 0.75 * s);
-          H2.rotM(B[s > 0 ? "ear_1_l" : "ear_1_r"], X, -f * 0.35);
+          H2.rotM(B[s > 0 ? "ear_1_l" : "ear_1_r"], Y, f * 1.05 * s);
+          H2.rotM(B[s > 0 ? "ear_1_l" : "ear_1_r"], X, -f * 0.45);
         }
-        if (E.k <= 0) E.t = 1.8 + rnd() * 4;
+        if (E.k <= 0) E.t = 1.4 + rnd() * 3.2;
       }
     }
     // the tail falls soft and curved along the ground while it lies and while it rises: it curls a little to the right, and each

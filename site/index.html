@@ -50,7 +50,7 @@ claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude
 
 #fail{display:none;position:fixed;inset:0;place-items:center;padding:32px;text-align:center;font-size:22px}
 [data-s=fail] #fail{display:grid}[data-s=fail] h1,[data-s=fail] #bar,[data-s=fail] #foot{display:none}
-@media (hover:hover) and (pointer:fine){#hint{position:fixed;left:0;right:0;top:31vh;width:max-content;max-width:calc(100vw - 48px);margin:0 auto;padding:14px 44px;background:radial-gradient(closest-side,rgba(3,7,14,.34),rgba(3,7,14,.16) 60%,rgba(3,7,14,0));text-shadow:0 0 18px rgba(3,7,14,.95),0 0 6px rgba(3,7,14,.85),0 1px 2px rgba(3,7,14,.7)}} /* on a computer the hint sits in the sky, clear of the horse and below the brightest stars, on a faint soft halo */
+@media (hover:hover) and (pointer:fine){#hint{font-size:18px;letter-spacing:.01em;text-shadow:0 0 16px rgba(3,7,14,.95),0 0 5px rgba(3,7,14,.85)}} /* on a computer too the hint sits just above Wisdom, a little smaller and quieter (round 5: it no longer floats in the sky over the horse) */
 @media (max-width:480px){#sound span{display:none}#quote{top:12vh}#hint{font-size:18.5px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
