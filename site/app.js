@@ -880,7 +880,7 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
     return a + (b - a) * f + (c - a) * g + (a - b - c + d) * f * g;
   };
   function hills(scene) {
-    const L2 = [{ R0: 470, R1: 820, H: 158, f: 88e-4, seed: 23, haze: 0.68, NA: 860, NR: 48, pk: 0.62 }];
+    const L2 = [{ R0: 520, R1: 900, H: 300, f: 52e-4, seed: 23, haze: 0.52, NA: 860, NR: 48, pk: 0.62 }];
     return L2.flatMap((l, li) => {
       const { R0, R1, H: H2, f, seed, haze, NA, NR } = l, v = new Float32Array((NA + 1) * (NR + 1) * 3), ix = [];
       const ridge = (x, z) => {
@@ -901,12 +901,12 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         return t;
       };
       for (let i = 0; i <= NA; i++) {
-        const a = i % NA / NA * 6.283185, sx = Math.sin(a), cz = -Math.cos(a), mass = noise2(sx * 1.9 + 9, cz * 1.9 + 9, seed + 60) * 0.65 + noise2(sx * 4.3 + 9, cz * 4.3 + 9, seed + 61) * 0.35;
+        const a = i % NA / NA * 6.283185, sd = (a > Math.PI ? a - 6.283185 : a) * 57.2958, dd = (sd - 90 + 540) % 360 - 180, M = sd >= 0 ? smooth(0, 28, sd) : smooth(60, 105, -sd), TL = 0.45 + 0.55 * Math.exp(-(dd / 80) * (dd / 80)), sx = Math.sin(a), cz = -Math.cos(a), mass = noise2(sx * 1.9 + 9, cz * 1.9 + 9, seed + 60) * 0.65 + noise2(sx * 4.3 + 9, cz * 4.3 + 9, seed + 61) * 0.35;
         for (let j = 0; j <= NR; j++) {
           const jj = j / NR, u = jj < 0.84 ? jj / 0.84 * l.pk * 1.06 : l.pk * 1.06 + (jj - 0.84) / 0.16 * (1 - l.pk * 1.06), r = R0 + (R1 - R0) * u, x = sx * r, z = cz * r;
           const env2 = u < l.pk ? Math.pow(u / l.pk, 1.15) : Math.pow(1 - (u - l.pk) / (1 - l.pk), 0.8);
           const md = U.uMoonDir.value, mh = Math.hypot(md.x, md.z) || 1, nm = Math.max(0, (sx * md.x + cz * md.z) / mh), e = env2 * env2 * (3 - 2 * env2) * (1 - 0.46 * Math.pow(nm, 9));
-          const y = -22 + H2 * e * (0.18 + 0.95 * smooth(0.18, 0.86, mass)) * (0.34 + 0.92 * ridge(x, z)) + (ridge(x * 2.3 + 90, z * 2.3) - 0.35) * (li ? 13 : 5.5) * Math.min(1, u * 4);
+          const y = -44 + M * (22 + H2 * TL * e * (0.68 + 0.5 * smooth(0.18, 0.86, mass)) * (0.42 + 0.85 * ridge(x, z)) + (ridge(x * 2.3 + 90, z * 2.3) - 0.35) * (li ? 13 : 5.5) * Math.min(1, u * 4));
           v.set([x, j === 0 ? -60 : y, z], (i * (NR + 1) + j) * 3);
           if (i < NA && j < NR) {
             const k = i * (NR + 1) + j;
@@ -941,12 +941,12 @@ float moonShade(vec3 wp){if(uSMon<.5)return 1.;vec4 c=uSMat*vec4(wp,1.);vec3 q=c
         float a0=FOLD(q1),b0=FOLD(q1*2.7+9.),c0=FOLD(q1*7.1+31.);float dx=(FOLD(q1+e1)-a0)*1.5+(FOLD(q1*2.7+9.+e1)-b0)*1.2+(FOLD(q1*7.1+31.+e1)-c0)*.7,dy=(FOLD(q1+e2)-a0)*.9+(FOLD(q1*2.7+9.+e2)-b0)*.7;
         float rib=1.-(a0*.5+b0*.3+c0*.2),led=b0;n=normalize(n+tg*dx*1.12+vec3(0.,1.,0.)*dy*.62);
         vec3 L=normalize(vec3(-.86,.40,-.10)+uMoonDir*.45);float d=dot(n,L),lit=smoothstep(-.05,.85,d);lit*=lit*.4+.6;
-        float snow=smoothstep(.34,.60,normalize(vN).y*.62+n.y*.38+(vn(st*2.+20.)-.5)*.30-(rib-.5)*.55)*smoothstep(4.,34.,wp.y*S*1.3+(rib-.5)*22.);
+        float snow=smoothstep(.26,.52,normalize(vN).y*.62+n.y*.38+(vn(st*2.+20.)-.5)*.30-(rib-.5)*.55)*smoothstep(4.,34.,wp.y*S*1.3+(rib-.5)*22.);
         vec3 c=mix(vec3(.008,.013,.026),vec3(.034,.044,.066),rib);c=c*(.30+2.3*lit)+vec3(.006,.011,.023)*(.5+.5*n.y);
         c=mix(c,vec3(.120,.155,.220)*(.14+1.65*lit),snow*.80);
         vec2 dr=normalize(wp.xz);float ws=warmSide(wp.xz),ms=pow(max(dot(dr,normalize(uMoonDir.xz)),0.),4.);c+=vec3(.10,.035,.045)*ws*lit*.35;
         vec3 hz=mix(uFog,uFogW,ws*.8)+vec3(.05,.07,.10)*ms;float mist=exp(-max(wp.y+9.,0.)*mix(.085,.045,step(.3,uHz)))*(.82+.36*fbm(vec2(an*14.-uT*.004,wp.y*.05)));
-        c=mix(c,vec3(.20,.25,.33)*(.25+1.2*lit),uSnow*.7*smoothstep(.2,.7,n.y));c=mix(c,hz*1.02,clamp(uHz+.17*ws+mist*.92,0.,1.));gl_FragColor=vec4(c,a);}`
+        c=mix(c,vec3(.20,.25,.33)*(.25+1.2*lit),uSnow*.7*smoothstep(.2,.7,n.y));c=mix(c,hz*1.02,clamp(uHz+.22*smoothstep(430.,820.,R)+.17*ws+mist*.92,0.,1.));gl_FragColor=vec4(c,a);}`
       });
       const SN = 10, per = NR * 6, out = [];
       for (let k = 0; k < SN; k++) {
@@ -5419,7 +5419,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.F = V8();
       this.rate = 0;
       this.hold = 0;
-      this.ptr = null;
+      this.stick = null;
       this.keys = {};
       this.run = false;
       this.gait = "idle";
@@ -5427,8 +5427,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.P = V8();
       this.L = V8();
       this.shot = { p: this.P, l: this.L, f: 46, sway: 0.7 };
-      this.ray = new T14.Raycaster();
-      this.tp = V8();
       this.avoid = 0;
       this.auto = true;
     }
@@ -5456,69 +5454,33 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.gait = g;
       this.H.play(g === "rest" ? "eating" : g, f ?? (g === "run" ? 0.5 : g === "idle" ? 0.8 : 0.6), 0.8);
     }
-    // the pointer, as a place on the ground. Above the skyline it means "that way, far".
-    target() {
-      const S2 = this.S, p = this.ptr;
-      if (!p) return null;
-      this.ray.setFromCamera({ x: p.x / S2.w * 2 - 1, y: 1 - p.y / S2.h * 2 }, S2.cam);
-      const o = this.ray.ray.origin, d = this.ray.ray.direction;
-      let t = 0.5, hit2 = false;
-      for (let i = 0; i < 60; i++) {
-        const y = o.y + d.y * t, g = Math.max(height(o.x + d.x * t, o.z + d.z * t), POND);
-        if (y < g) {
-          hit2 = true;
-          break;
-        }
-        t += Math.max(0.12, (y - g) * 0.55) + t * 0.012;
-        if (t > 90) break;
-      }
-      if (!hit2) t = 90;
-      const hl = Math.hypot(d.x, d.z) || 1;
-      this.tp.set(o.x + (hit2 ? d.x * t : d.x / hl * 70), 0, o.z + (hit2 ? d.z * t : d.z / hl * 70));
-      this.tp.y = hit2 ? o.y + d.y * t : 3;
-      this.sky = hit2 ? 0 : d.y;
-      return this.tp;
-    }
-    // gentle: near you it walks, toward the skyline it trots, up in the stars it gallops
+    // what you ask for, as a heading and a speed. Both ways are relative to the camera: W, or a finger pushed up, is "away from me".
+    // Keys: a short press walks, holding on trots, Shift gallops. Touch: the further the finger goes from where it came down, the faster.
     steer(dt) {
-      const H2 = this.H, S2 = this.S;
-      let hx = 0, hz = 0, v = 0;
-      const k = this.keys, f = (k.up ? 1 : 0) - (k.down ? 1 : 0), s = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+      const k = this.keys, st = this.stick;
+      let f = (k.up ? 1 : 0) - (k.down ? 1 : 0), s = (k.right ? 1 : 0) - (k.left ? 1 : 0), v = 0;
       if (f || s) {
-        if (!this.kd || f !== this.kf) {
-          this.kyaw = f > 0 ? this.yaw : f < 0 ? this.yaw + Math.PI : H2.yaw;
-          this.kf = f;
-          this.kt = 0;
-        }
+        if (!this.kd) this.kt = 0;
         this.kd = true;
-        this.moved = false;
         this.kt += dt;
-        this.kyaw -= s * (f ? 1.25 : 1.6) * dt * (f < 0 ? -1 : 1);
-        hx = Math.sin(this.kyaw);
-        hz = Math.cos(this.kyaw);
-        v = k.run && f ? 8 : f && this.kt > 1.1 ? 3.3 : 1.35;
-      } else if (this.kd) {
-        v = 0;
-        this.kf = 0;
+        v = k.run ? 8 : this.kt > 1.1 ? 3.3 : 1.35;
       } else {
-        const t = this.target();
-        if (t) {
-          const dx = t.x - H2.p.x, dz = t.z - H2.p.z, d = Math.hypot(dx, dz);
-          hx = dx / d;
-          hz = dz / d;
-          const was = this.gait;
-          const far = this.sky > 0;
-          if (far && this.sky > (was === "run" ? 0.2 : 0.26)) v = 8;
-          else if (d > (was === "trot" || was === "run" ? 11 : 14)) v = 3.4;
-          else if (d > (was === "idle" ? 2.5 : 1.5)) v = 1.35;
-          else v = 0;
-          this.close = d;
+        this.kd = false;
+        if (st && st.m > 0) {
+          const g = this.gait;
+          f = st.f;
+          s = st.s;
+          v = st.m > (g === "run" ? 0.7 : 0.8) ? 8 : st.m > (g === "trot" || g === "run" ? 0.3 : 0.38) ? 3.4 : 1.35;
         }
       }
+      if (v) {
+        const sx = Math.sin(this.yaw), cz = Math.cos(this.yaw), hx = f * sx - s * cz, hz = f * cz + s * sx, n = Math.hypot(hx, hz) || 1;
+        this.hx = hx / n;
+        this.hz = hz / n;
+      }
+      this.back = v > 0 && f < -0.5;
       this.wantV = v;
       if (this.resting > 0) v = 0;
-      this.hx = hx;
-      this.hz = hz;
       this.vt = v;
     }
     // keep clear of trunks, stones and the rim
@@ -5543,6 +5505,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       H2.sp = H2.sp || 0;
       let want = H2.yaw, tv = 0, turn = 1.5;
       const m = this.mv;
+      this.back = false;
       if (m) {
         const dx = m.x - H2.p.x, dz = m.z - H2.p.z, d = Math.hypot(dx, dz);
         want = Math.atan2(dx, dz);
@@ -5572,6 +5535,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (this.vt) {
           want = Math.atan2(this.hx, this.hz);
           const e2 = Math.abs(wrap(want - H2.yaw));
+          if (e2 > 1.2) turn = 2.3;
           tv = this.vt * Math.max(this.vt > 3 ? 0.42 : 0.35, Math.cos(e2 * 0.8));
           const g = this.vt > 6 ? "run" : this.vt > 2 ? "trot" : "walk";
           const gg = g === "run" && H2.sp < 2.6 ? "trot" : g;
@@ -5587,7 +5551,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const acc = tv > H2.sp ? tv > 5 ? 1.1 : 1.6 : 2.2;
       H2.sp += (tv - H2.sp) * Math.min(1, dt * acc);
       if (tv > 0.05) {
-        const k = clamp2(e * 2.1, -turn, turn) * Math.min(1, H2.sp / 0.7 + 0.25);
+        const k = clamp2(e * 2.1, -turn, turn) * Math.min(1, H2.sp / 0.7 + (Math.abs(e) > 1.2 ? 0.55 : 0.25));
         this.tr = (this.tr || 0) + (k - (this.tr || 0)) * Math.min(1, dt * 4);
       } else this.tr = (this.tr || 0) * Math.exp(-dt * 5);
       H2.yaw += (this.tr || 0) * dt;
@@ -5657,7 +5621,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.F.y += (Math.max(H2.p.y, POND - 0.5) + H2.lift - this.F.y) * (1 - Math.exp(-dt * 2.2));
       this.hold -= dt;
       let r = 0;
-      if (this.on && this.auto && this.hold < 0 && sp > 0.25) {
+      if (this.on && this.auto && this.hold < 0 && sp > 0.25 && !this.back) {
         const e = wrap(H2.yaw - this.yaw);
         r = Math.sin(e) * (Math.abs(e) > 2.6 ? 0.25 : 1) * Math.min(1, sp / 1.6) * 0.95;
       } else if (!this.on && this.auto && this.hold < -6) r = 0.018;
@@ -7365,9 +7329,156 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
 
-  // src/button.js
+  // src/quotefx.js
+  var SERIF = '"Times New Roman", Tinos, Times, serif';
   var R4 = Math.random;
-  var FONT = 'italic 400 38px Alegreya, "Iowan Old Style", Georgia, serif';
+  var SPR = null;
+  var sprite = () => {
+    if (SPR) return SPR;
+    const n = 32, c = document.createElement("canvas");
+    c.width = c.height = n;
+    const g = c.getContext("2d"), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    r.addColorStop(0, "rgba(255,255,255,1)");
+    r.addColorStop(0.12, "rgba(236,242,255,.95)");
+    r.addColorStop(0.3, "rgba(190,210,255,.35)");
+    r.addColorStop(1, "rgba(160,190,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, n, n);
+    return SPR = c;
+  };
+  function glyphPoints(text, font, w, h, base, step) {
+    const s = 2, c = document.createElement("canvas");
+    c.width = Math.ceil(w * s) + 4;
+    c.height = Math.ceil(h * s) + 4;
+    const g = c.getContext("2d");
+    g.scale(s, s);
+    g.font = font;
+    g.fillStyle = "#fff";
+    g.textBaseline = "alphabetic";
+    g.fillText(text, 0, base);
+    const d = g.getImageData(0, 0, c.width, c.height).data, out = [], st = step * s;
+    for (let y = 0; y < c.height; y += st) for (let x = 0; x < c.width; x += st) {
+      const jx = x + R4() * st * 0.8, jy = y + R4() * st * 0.8, i = ((jy | 0) * c.width + (jx | 0)) * 4 + 3;
+      if (d[i] > 140) out.push([jx / s, jy / s]);
+    }
+    return out;
+  }
+  function fontOf(el) {
+    const cs = getComputedStyle(el), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, g = document.createElement("canvas").getContext("2d");
+    g.font = font;
+    const m = g.measureText(el.textContent), asc = m.fontBoundingBoxAscent ?? parseFloat(cs.fontSize) * 0.89, desc = m.fontBoundingBoxDescent ?? parseFloat(cs.fontSize) * 0.22, lh = parseFloat(cs.lineHeight) || asc + desc;
+    return { font, base: (lh - asc - desc) / 2 + asc, size: parseFloat(cs.fontSize) };
+  }
+  function quoteStars(calm2, o = {}) {
+    const c = document.createElement("canvas");
+    c.className = "stars";
+    if (o.id) c.id = o.id;
+    c.setAttribute("aria-hidden", "true");
+    document.body.append(c);
+    const g = c.getContext("2d"), spr = sprite();
+    let P = [], t0 = 0, run = false, end = 0, box3 = null;
+    const budget = o.budget || 1500;
+    const frame = (now) => {
+      if (!run) return;
+      requestAnimationFrame(frame);
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) {
+        c.width = Math.round(innerWidth * dpr);
+        c.height = Math.round(innerHeight * dpr);
+      }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (box3) g.clearRect(box3[0] - box3[4], box3[1] - box3[4], box3[2] - box3[0] + box3[4] * 2, box3[3] - box3[1] + box3[4] * 2);
+      else g.clearRect(0, 0, innerWidth, innerHeight);
+      const t = (now - t0) / 1e3, out = end ? Math.max(0, 1 - (now - end) / 900) : 1;
+      let live = 0;
+      g.globalCompositeOperation = "lighter";
+      for (const p of P) {
+        const u = (t - p.d) / p.l;
+        if (u < 0) {
+          live++;
+          continue;
+        }
+        let a, x, y, s = p.s;
+        if (u < 1) {
+          const e = 1 - Math.pow(1 - u, 3), sw = (1 - e) * 5;
+          x = p.x0 + (p.x1 - p.x0) * e + Math.sin(t * p.w + p.ph) * sw;
+          y = p.y0 + (p.y1 - p.y0) * e + Math.cos(t * p.w * 0.8 + p.ph) * sw;
+          a = Math.min(1, u * 2.5) * p.a;
+          s *= 1 + (1 - e) * 0.6;
+        } else {
+          x = p.x1;
+          y = p.y1;
+          const v = u - 1;
+          if (p.glint) {
+            const tw = 0.5 + 0.5 * Math.sin(t * p.w * 1.1 + p.ph);
+            a = p.a * (0.5 * Math.exp(-v * 2.2) + 0.16 + 0.5 * tw * tw * tw);
+            s *= 1.25 + 0.5 * tw;
+          } else {
+            a = p.a * Math.max(0, 1 - v / 0.7);
+            if (a <= 0) continue;
+          }
+        }
+        a *= out;
+        if (a < 0.01) {
+          if (!p.glint || end) continue;
+        }
+        live++;
+        const z = s * 7;
+        g.globalAlpha = Math.min(1, a);
+        g.drawImage(spr, x - z / 2, y - z / 2, z, z);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = "source-over";
+      if (!live || end && out <= 0) {
+        run = false;
+        g.clearRect(0, 0, innerWidth, innerHeight);
+      }
+    };
+    return {
+      // els: the word elements, already laid out; each carries its own animation delay (when its letters light up)
+      gather(els) {
+        if (calm2) return;
+        P = [];
+        end = 0;
+        t0 = performance.now();
+        box3 = [1e9, 1e9, -1e9, -1e9, 40];
+        const W = [];
+        for (const el of els) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const f = fontOf(el), pts = glyphPoints(el.textContent, f.font, r.width + f.size * 0.3, r.height, f.base, Math.max(1.1, f.size / 21));
+          W.push({ el, r, pts, d: parseFloat(el.style.animationDelay) || 0, size: f.size });
+          box3[0] = Math.min(box3[0], r.left);
+          box3[1] = Math.min(box3[1], r.top);
+          box3[2] = Math.max(box3[2], r.right);
+          box3[3] = Math.max(box3[3], r.bottom);
+          box3[4] = Math.max(box3[4], f.size * 4.4 + 20);
+        }
+        const all = W.reduce((n, w) => n + w.pts.length, 0), keep = Math.min(1, budget / (all || 1));
+        for (const w of W) for (const [px, py] of w.pts) {
+          if (R4() > keep) continue;
+          const x1 = w.r.left + px, y1 = w.r.top + py, a = R4() * 6.283, far = w.size * (1.2 + R4() * 2.4), l = 1 + R4() * 0.7;
+          P.push({ x1, y1, x0: x1 + Math.cos(a) * far, y0: y1 + Math.sin(a) * far * 0.55 - w.size * 0.4, d: Math.max(0, w.d - l + 0.25 + (R4() - 0.5) * 0.25), l, s: 0.55 + Math.pow(R4(), 6) * 1.1, a: 0.5 + 0.5 * R4(), w: 0.8 + R4() * 1.6, ph: R4() * 6.283, glint: R4() < (o.glints ?? 0.07) });
+        }
+        if (!run) {
+          run = true;
+          requestAnimationFrame(frame);
+        }
+      },
+      // the text is going: the light goes with it
+      stop() {
+        if (!run) {
+          P = [];
+          return;
+        }
+        end = performance.now();
+      }
+    };
+  }
+
+  // src/button.js
+  var R5 = Math.random;
+  var FONT = "400 35px " + SERIF;
   function starButton(btn, opt) {
     const calm2 = opt.calm, W = 190, H2 = 64, dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement("canvas");
     c.width = W * dpr;
@@ -7384,7 +7495,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     fx.setAttribute("aria-hidden", "true");
     document.body.append(fx);
     const f = fx.getContext("2d");
-    let stars2 = [], hover = 0, hv = 0, flying = null, gather = 1, t0 = performance.now();
+    let stars2 = [], hover = 0, hv = 0, flying = null, gather = calm2 ? 1 : 0, t0 = performance.now();
     const build = () => {
       const o = document.createElement("canvas");
       o.width = W;
@@ -7394,20 +7505,20 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       q.textAlign = "center";
       q.textBaseline = "middle";
       q.font = FONT;
-      q.fillText("Wisdom", W / 2, H2 / 2 + 1);
+      q.fillText("Wisdom", W / 2, H2 / 2 + 2);
       const d = q.getImageData(0, 0, W, H2).data, pts = [];
       for (let y = 0; y < H2; y += 1.25) for (let x = 0; x < W; x += 1.25) {
         const a = d[((y | 0) * W + (x | 0)) * 4 + 3];
-        if (a > 120 && R4() < 0.55) pts.push([x + (R4() - 0.5) * 0.9, y + (R4() - 0.5) * 0.9]);
+        if (a > 120 && R5() < 0.62) pts.push([x + (R5() - 0.5) * 0.9, y + (R5() - 0.5) * 0.9]);
       }
-      stars2 = pts.map(([x, y]) => ({ x, y, ph: R4() * 6.28, sp: 0.6 + R4() * 1.8, s: 0.38 + Math.pow(R4(), 5) * 1.3, wx: R4() * 6.28, hue: R4() < 0.12 ? 1 : 0, sx: x + (R4() - 0.5) * 60, sy: y + (R4() - 0.5) * 30 }));
+      stars2 = pts.map(([x, y]) => ({ x, y, ph: R5() * 6.28, sp: 0.6 + R5() * 1.8, s: 0.38 + Math.pow(R5(), 5) * 1.3, wx: R5() * 6.28, hue: R5() < 0.12 ? 1 : 0, sx: x + (R5() - 0.5) * 60, sy: y + (R5() - 0.5) * 30 }));
       for (let i = 0; i < 26; i++) {
-        const x = 8 + R4() * (W - 16), y = 4 + R4() * (H2 - 8);
-        stars2.push({ x, y, ph: R4() * 6.28, sp: 0.3 + R4(), s: 0.3 + R4() * 0.5, wx: R4() * 6.28, loose: 1, sx: x, sy: y });
+        const x = 8 + R5() * (W - 16), y = 4 + R5() * (H2 - 8);
+        stars2.push({ x, y, ph: R5() * 6.28, sp: 0.3 + R5(), s: 0.3 + R5() * 0.5, wx: R5() * 6.28, loose: 1, sx: x, sy: y });
       }
     };
     build();
-    if (document.fonts && document.fonts.load) document.fonts.load("italic 38px Alegreya").then(build, () => {
+    if (document.fonts && document.fonts.load) document.fonts.load(FONT, "Wisdom").then(build, () => {
     });
     btn.addEventListener("pointerenter", () => hover = 1);
     btn.addEventListener("pointerleave", () => hover = 0);
@@ -7418,7 +7529,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const t = (now - t0) / 1e3, on = document.body.dataset.s === "on" || flying;
       if (!on && !flying) return;
       hv += (hover - hv) * 0.08;
-      gather = Math.min(1, gather + (flying ? 0 : 6e-3));
+      gather = Math.min(1, gather + (flying ? 0 : 75e-4));
       const gk = gather * gather * (3 - 2 * gather);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H2);
@@ -7437,10 +7548,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       g.font = FONT;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.shadowColor = "rgba(140,175,255,.55)";
-      g.shadowBlur = 9;
-      g.fillStyle = `rgba(205,222,255,${(0.24 + 0.06 * br + 0.14 * hv) * gk})`;
-      g.fillText("Wisdom", W / 2, H2 / 2 + 1);
+      g.shadowColor = "rgba(140,175,255,.6)";
+      g.shadowBlur = 10;
+      g.fillStyle = `rgba(226,236,255,${(0.62 + 0.06 * br + 0.2 * hv) * gk * gk})`;
+      g.fillText("Wisdom", W / 2, H2 / 2 + 2);
       g.restore();
       g.globalCompositeOperation = "lighter";
       for (const s of stars2) {
@@ -7492,9 +7603,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         const P = [];
         for (const s of stars2) {
           if (s.loose) continue;
-          P.push({ x: b.left + s.x, y: b.top + s.y, s: s.s * 1.2, d: R4() * 0.35, bx: (R4() - 0.5) * 90, by: 30 + R4() * 80 });
-          s.sx = s.x + (R4() - 0.5) * 70;
-          s.sy = s.y + (R4() - 0.5) * 36;
+          P.push({ x: b.left + s.x, y: b.top + s.y, s: s.s * 1.2, d: R5() * 0.35, bx: (R5() - 0.5) * 90, by: 30 + R5() * 80 });
+          s.sx = s.x + (R5() - 0.5) * 70;
+          s.sy = s.y + (R5() - 0.5) * 36;
         }
         if (calm2) {
           gather = 1;
@@ -7911,76 +8022,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
 
-  // src/quotefx.js
-  var R5 = Math.random;
-  function quoteStars(calm2) {
-    const c = document.createElement("canvas");
-    c.id = "qfx";
-    c.setAttribute("aria-hidden", "true");
-    document.body.append(c);
-    const g = c.getContext("2d");
-    let P = [], t0 = 0, run = false;
-    const frame = (now) => {
-      if (!run) return;
-      requestAnimationFrame(frame);
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      if (c.width !== innerWidth * dpr) {
-        c.width = innerWidth * dpr;
-        c.height = innerHeight * dpr;
-      }
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, innerWidth, innerHeight);
-      const t = (now - t0) / 1e3;
-      let live = 0;
-      g.globalCompositeOperation = "lighter";
-      for (const p of P) {
-        const u = (t - p.d) / p.l;
-        if (u < 0) {
-          live++;
-          continue;
-        }
-        if (u > 1.6) continue;
-        live++;
-        const k = Math.min(1, u), e = 1 - Math.pow(1 - k, 3), x = p.x0 + (p.x1 - p.x0) * e + Math.sin(t * p.w + p.ph) * 3 * (1 - e), y = p.y0 + (p.y1 - p.y0) * e + Math.cos(t * p.w + p.ph) * 3 * (1 - e), a = Math.min(1, u * 3) * (u < 1 ? 1 : 1 - (u - 1) / 0.6) * p.a;
-        g.fillStyle = `rgba(214,228,255,${a})`;
-        g.beginPath();
-        g.arc(x, y, p.s, 0, 6.283);
-        g.fill();
-        g.fillStyle = `rgba(170,200,255,${a * 0.16})`;
-        g.beginPath();
-        g.arc(x, y, p.s * 3.5, 0, 6.283);
-        g.fill();
-      }
-      if (!live) {
-        run = false;
-        g.clearRect(0, 0, innerWidth, innerHeight);
-      }
-    };
-    return {
-      // spans: the word elements, already laid out; each carries its own animation delay
-      gather(spans) {
-        if (calm2) return;
-        P = [];
-        t0 = performance.now();
-        for (const s of spans) {
-          const r = s.getBoundingClientRect(), d = parseFloat(s.style.animationDelay) || 0, n = Math.max(4, r.width / 6 | 0);
-          for (let i = 0; i < n; i++) {
-            const a = R5() * 6.283, far = 30 + R5() * 70;
-            const x1 = r.left + R5() * r.width, y1 = r.top + r.height * (0.3 + 0.45 * R5());
-            P.push({ x1, y1, x0: x1 + Math.cos(a) * far, y0: y1 + Math.sin(a) * far * 0.6, d: Math.max(0, d - 0.9) + R5() * 0.3, l: 0.9 + R5() * 0.5, s: 0.5 + Math.pow(R5(), 4) * 1.3, a: 0.55 + 0.45 * R5(), w: 1 + R5() * 2, ph: R5() * 6 });
-          }
-        }
-        if (!run) {
-          run = true;
-          requestAnimationFrame(frame);
-        }
-      },
-      stop() {
-        P = [];
-      }
-    };
-  }
-
   // src/main.js
   var $2 = (s) => document.querySelector(s);
   var calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -7990,6 +8031,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   var H;
   var L;
   var app;
+  var titleFx;
   var Director = class {
     constructor() {
       this.S = S;
@@ -8081,24 +8123,47 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         snd.bell(86, 0.014);
       }
       L.on = true;
-      $2("#c").style.cursor = "none";
-      if (!this.told) {
-        this.told = 1;
-        this.say(touch ? "Touch the field and it follows. Tap it again to let it rest." : "It follows your light. Click it again to let it rest.", 7500);
-      } else this.say("");
+      this.idleT = 0;
     }
-    rest() {
+    rest(quiet) {
       if (this.mode !== "lead") return;
       this.mode = "free";
       document.body.dataset.m = "free";
       L.on = false;
+      L.stick = null;
       L.halt(1);
       H.off.ear = 0;
-      $2("#c").style.cursor = "";
-      H.gesture("nod", 1, 1);
+      if (!quiet) H.gesture("nod", 1, 1);
       const tok = this.tok = {};
       S.tween(1, /* @__PURE__ */ ((a) => (k) => H.lookW = a * (1 - k))(H.lookW));
       S.wait(1.6).then(() => this.tok === tok && this.graze(tok));
+    }
+    // a click or a tap on the horse: it turns its head to you, and nods or flicks an ear
+    pet() {
+      if (this.state !== "on" || S.t - (this.petT || -9) < 1.6) return;
+      this.petT = S.t;
+      const c = S.cam.position;
+      if (this.lying) {
+        H.flick = 1;
+        H.flickL = rnd() < 0.5;
+        return;
+      }
+      this.poke();
+      H.look = V8(c.x, c.y, c.z);
+      S.tween(0.5, (k) => {
+        H.lookW = Math.max(H.lookW, k * 0.8);
+      });
+      H.gesture(rnd() < 0.6 ? "nod" : "toss", 1, 0.9);
+      snd.breath(0.45);
+      const lv = H.look;
+      S.wait(2.4).then(() => {
+        if (H.look === lv) {
+          const w0 = H.lookW;
+          S.tween(1.2, (k) => {
+            if (H.look === lv) H.lookW = w0 * (1 - k);
+          });
+        }
+      });
     }
     // ---- wisdom
     async wisdom(force) {
@@ -8128,13 +8193,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (!this.bag.length) {
         const all = Object.keys(FILMS).filter((k) => !calm || FILMS[k]);
         for (let i = all.length - 1; i > 0; i--) {
-          const j = rnd() * (i + 1) | 0;
+          const j = Math.random() * (i + 1) | 0;
           [all[i], all[j]] = [all[j], all[i]];
         }
-        if (!this.last) {
-          const i = all.findIndex((k) => ["eye", "mirror", "giant", "gallop"].includes(k));
-          if (i >= 0) all.push(all.splice(i, 1)[0]);
-        } else if (all[all.length - 1] === this.last) all.unshift(all.pop());
+        if (!this.last && all.includes("gallop")) all.push(all.splice(all.indexOf("gallop"), 1)[0]);
+        else if (all[all.length - 1] === this.last) all.unshift(all.pop());
         this.bag = all;
       }
       const v = force || this.force || this.bag.pop();
@@ -8191,9 +8254,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         d += calm ? 0 : 0.16;
         t.append(s, " ");
       }
-      $2("#qa").textContent = (q[3] ? "after " : "") + q[1] + ", " + q[2];
+      $2("#qa").textContent = "— " + (q[3] ? "after " : "") + q[1] + ", " + q[2];
       $2("#qa").style.animationDelay = d + 0.5 + "s";
-      $2("#sr").textContent = txt + " " + $2("#qa").textContent;
+      $2("#sr").textContent = txt + " " + $2("#qa").textContent.slice(2);
       b.classList.remove("on");
       void b.offsetWidth;
       b.classList.add("on");
@@ -8218,16 +8281,27 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.restTick(dt);
       const w = S.wisp, lead = this.mode === "lead" && this.state === "on";
       let show = false;
-      if (lead && !(L.kd && !L.moved)) {
-        const t = L.ptr && (L.tp.x || L.tp.z) ? L.tp : null;
-        if (t) {
-          const c = S.cam.position, dx = t.x - H.p.x, dz = t.z - H.p.z, d = Math.hypot(dx, dz), m = Math.min(d, L.sky > 0 ? 17 : 24);
-          const x = H.p.x + dx / (d || 1) * m, z = H.p.z + dz / (d || 1) * m;
-          w.update(dt, x, Math.max(height(x, z), POND) + 0.95 + (L.sky > 0 ? L.sky * 15 : 0) + (d < 2.2 ? 0.5 : 0), z, true);
-          show = true;
-        }
+      if (lead && !L.kd && L.stick && L.stick.m > 0) {
+        const m = 2.6 + Math.min(1, L.stick.m) * 9, x = H.p.x + L.hx * m, z = H.p.z + L.hz * m;
+        w.update(dt, x, Math.max(height(x, z), POND) + 0.95, z, true);
+        show = true;
       }
       if (!show) w.update(dt, 0, 0, 0, false);
+      if (lead) {
+        this.idleT = L.kd || L.stick && L.stick.m > 0 || H.sp > 0.3 ? 0 : (this.idleT || 0) + dt;
+        if (this.idleT > 4) this.rest(true);
+      }
+      if (this.hintUp && L.wantV > 0.3) {
+        this.hintUp = false;
+        setTimeout(() => this.say(""), 2500);
+      }
+      if (lead && !this.toldRun) {
+        if (L.gait === "run") this.toldRun = 1;
+        else if (H.sp > 0.5 && (this.walkT = (this.walkT || 0) + dt) > 9) {
+          this.toldRun = 1;
+          this.say(touch ? "Drag further to gallop" : "Hold Shift to gallop", 5e3);
+        }
+      }
       if (lead && H.sp > 0.5 && !this.way && (this.walked = (this.walked || 0) + dt) > 26) {
         this.way = 1;
         if (H.p.z > GATE.z && this.moodTo === 0) this.say("The path runs to a gate, and past the gate to an arch.", 8e3);
@@ -8317,6 +8391,23 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     window.__extra && window.__extra(S);
     app = new Director();
     app.qfx = quoteStars(calm);
+    {
+      const h1 = $2("h1"), words = h1.textContent.trim().split(/\s+/), line = document.createElement("span");
+      line.className = "ln";
+      h1.textContent = "";
+      h1.append(line);
+      words.forEach((w, i) => {
+        const sp = document.createElement("span");
+        sp.textContent = w;
+        sp.style.animationDelay = (0.9 + i * 0.4).toFixed(2) + "s";
+        line.append(sp, " ");
+      });
+      titleFx = quoteStars(calm, { budget: 1200, glints: 0.16 });
+      if (!window.__DEV) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+        h1.classList.add("go");
+        titleFx.gather([...line.children]);
+      });
+    }
     if (S.herd) FILMS.herd = 0;
     if (S.wings) FILMS.wings = 0;
     if (S.cam.aspect < 0.85) {
@@ -8380,9 +8471,19 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     let down = null, pinch = 0;
     const on = () => app.state === "on";
     const set = (e) => {
-      L.ptr = { x: e.clientX, y: e.clientY };
       S.ptr.x = e.clientX / S.w * 2 - 1;
       S.ptr.y = e.clientY / S.h * 2 - 1;
+    };
+    const stickEl = $2("#stick"), [ring, dot] = stickEl.children, endStick = () => {
+      L.stick = null;
+      stickEl.classList.remove("on");
+    };
+    const lead = (d, e) => {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y, n2 = Math.hypot(dx, dy), R6 = Math.min(S.w, S.h) * 0.24, k = Math.min(1, R6 * 1.15 / (n2 || 1));
+      L.stick = n2 < 12 ? { m: 0, f: 0, s: 0 } : { m: Math.min(1.2, (n2 - 12) / R6), f: -dy / n2, s: dx / n2 };
+      ring.style.transform = `translate(${d.x}px,${d.y}px)`;
+      dot.style.transform = `translate(${d.x + dx * k}px,${d.y + dy * k}px)`;
+      stickEl.classList.add("on");
     };
     const wake = () => {
       snd.start();
@@ -8391,32 +8492,30 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     addEventListener("pointerdown", wake, { capture: true });
     addEventListener("keydown", wake, { capture: true });
     c.addEventListener("pointerdown", (e) => {
-      if (app.qup && performance.now() - app.qup > 1200) app.hush();
-      if (e.pointerType !== "mouse") app.held = true;
+      const mouse = e.pointerType === "mouse";
+      if (!mouse) app.held = true;
       P.set(e.pointerId, e);
-      down = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0, horse: on() && hit(e.clientX, e.clientY), lx: e.clientX, ly: e.clientY };
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), far: 0, horse: on() && hit(e.clientX, e.clientY), lx: e.clientX, ly: e.clientY, mouse };
       if (P.size === 2) {
         const [a, b] = [...P.values()];
         pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        endStick();
       }
       try {
         c.setPointerCapture(e.pointerId);
       } catch (_) {
       }
       if (app.bfly) {
+        set(e);
         down = null;
         return;
       }
-      if (app.bfHit(e.clientX, e.clientY, e.pointerType !== "mouse")) {
+      if (app.bfHit(e.clientX, e.clientY, !mouse)) {
         down = null;
         app.fly();
         return;
       }
-      if (e.pointerType !== "mouse" && app.mode === "lead" && !down.horse) {
-        set(e);
-        L.kd = false;
-        L.moved = true;
-      }
+      if (mouse) c.style.cursor = "grabbing";
     });
     c.addEventListener("pointermove", (e) => {
       if (app.bfly) {
@@ -8436,34 +8535,36 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           return;
         }
       }
-      const mouse = e.pointerType === "mouse";
       if (down && P.size === 1) {
         const dx = e.clientX - down.lx, dy = e.clientY - down.ly;
         down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y));
-        if (down.far > 7 && on() && (mouse || app.mode !== "lead")) {
-          L.turn(dx / S.h * 2.6, dy / S.h * 1.7);
-          if (app.mode !== "lead") c.style.cursor = "grabbing";
-        }
         down.lx = e.clientX;
         down.ly = e.clientY;
-        if (!mouse && app.mode === "lead") set(e);
-        if (mouse) set(e);
+        if (!on()) return;
+        if (down.mouse) {
+          if (down.far > 4) L.turn(dx / S.h * 2.6, dy / S.h * 1.7);
+          set(e);
+          return;
+        }
+        if (down.far > 12 || L.stick) {
+          if (!L.stick) {
+            app.poke();
+            if (app.mode !== "lead") {
+              app.lead(true);
+              L.resting = 0.2;
+            }
+          }
+          if (app.mode !== "lead") app.lead(true);
+          lead(down, e);
+        }
         return;
       }
-      if (mouse && app.qup && app.mode === "lead" && (app.qm += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0)) > 160 && performance.now() - app.qup > 1200) app.hush();
-      if (mouse && L.kd && !keysHeld()) {
-        L.km = (L.km || 0) + Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
-        if (L.km > 90) {
-          L.kd = false;
-          L.moved = true;
-        }
-      }
-      if (mouse) {
+      if (e.pointerType === "mouse") {
         set(e);
         if (on()) {
           const h = hit(e.clientX, e.clientY);
           H.u.uHover.value += ((h ? 1 : 0) - H.u.uHover.value) * 0.5;
-          c.style.cursor = h || app.bfHit(e.clientX, e.clientY) ? "pointer" : app.mode === "lead" ? "none" : "grab";
+          c.style.cursor = h || app.bfHit(e.clientX, e.clientY) ? "pointer" : "grab";
         }
       }
     });
@@ -8478,42 +8579,28 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const d = down;
       if (P.size) return;
       down = null;
-      c.style.cursor = app.mode === "lead" && on() ? "none" : "";
+      endStick();
+      c.style.cursor = on() ? "grab" : "";
       if (!d || !on()) return;
       const tap = d.far < 9 && performance.now() - d.t < 450;
-      if (tap) app.poke();
-      if (tap && !d.horse && e.pointerType === "mouse" && !keysHeld()) {
-        L.kd = false;
-        L.moved = true;
-      }
-      if (tap && d.horse) {
-        app.mode === "lead" ? app.rest() : app.lead();
-        if (app.mode === "lead") L.ptr = null;
-        return;
-      }
-      if (tap && app.mode !== "lead" && !app.told) app.nudge();
-      if (e.pointerType !== "mouse" && app.mode === "lead" && L.ptr) {
-        const t = L.target();
-        if (t) {
-          const x = t.x, z = t.z;
-          L.ptr = null;
-          const dx = x - H.p.x, dz = z - H.p.z, n2 = Math.hypot(dx, dz), m = Math.min(n2, 26);
-          L.go(H.p.x + dx / n2 * m, H.p.z + dz / n2 * m, { v: n2 > 14 ? 3.3 : 1.35, near: 0.9 });
-        }
-      }
+      if (!tap) return;
+      if (d.horse) app.pet();
+      else if (app.qup && performance.now() - app.qup > 1200) app.hush();
+      else if (app.hintUp) app.nudge();
     };
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", (e) => {
       P.delete(e.pointerId);
-      down = null;
+      if (!P.size) {
+        down = null;
+        app.held = false;
+        endStick();
+      }
     });
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
       L.zoom(Math.exp(clamp2(e.deltaY, -120, 120) * 16e-4));
     }, { passive: false });
-    document.addEventListener("pointerleave", () => {
-      if (app.mode === "lead") L.ptr = null;
-    });
     const photo = (quit) => {
       const b = document.body;
       if (!b.dataset.p) {
@@ -8526,7 +8613,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           S.render();
           const a = document.createElement("a");
           a.href = c.toDataURL("image/jpeg", 0.93);
-          a.download = "darios-horse-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".jpg";
+          a.download = "horse-of-wisdom-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".jpg";
           document.body.append(a);
           a.click();
           a.remove();
@@ -8543,7 +8630,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       void p.offsetWidth;
       p.classList.add("on", "hop");
     };
-    const keysHeld = () => ["up", "down", "left", "right"].some((k) => L.keys[k]);
     const K = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ShiftLeft: "run", ShiftRight: "run" };
     addEventListener("keydown", (e) => {
       const k = K[e.code];
@@ -8555,9 +8641,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
         if (k !== "run") {
           e.preventDefault();
+          if (e.repeat) return;
           app.poke();
           if (app.qup && performance.now() - app.qup > 1200) app.hush();
-          L.km = 0;
           if (app.mode !== "lead") {
             app.lead(true);
             L.resting = 0.2;
@@ -8565,7 +8651,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         }
         L.keys[k] = 1;
       } else if (e.code === "KeyP" && !e.metaKey && !e.ctrlKey) photo();
-      else if (e.code === "Escape") document.body.dataset.p ? photo(true) : app.bfly ? app.unfly() : app.rest();
+      else if (e.code === "Escape") document.body.dataset.p ? photo(true) : app.bfly ? app.unfly() : app.hush();
       else if (e.code === "Space" && document.activeElement === document.body) {
         e.preventDefault();
         app.ask();
@@ -8579,7 +8665,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     addEventListener("blur", () => {
       L.keys = {};
     });
-    $2("#call").onclick = () => app.mode === "lead" ? app.rest() : app.lead();
     const star = starButton($2("#wisdom"), { calm });
     app.ask = () => {
       if (app.state !== "on" || app.bfly) return;
@@ -8629,7 +8714,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         app.state = "on";
         document.body.dataset.s = "on";
         document.body.dataset.m = "free";
-        app.say(touch ? "Tap the horse" : "Click the horse, or use WASD");
+        titleFx.stop();
+        app.say(touch ? "Drag anywhere to lead the horse" : "W A S D to walk · drag to look around", 16e3);
+        app.hintUp = true;
         app.graze(app.tok);
       }, skip = () => fin(true);
       if (!D) {

@@ -1,0 +1,2 @@
+# mkpage.sh: makes test/app.html from site/index.html (same page, paths from test/, plus the test helpers in test/app.js).
+cd "$(dirname "$0")/.." && sed -e 's#href="favicon.svg"#href="../site/favicon.svg"#' -e 's#href="fonts/fonts.css"#href="../site/fonts/fonts.css"#' -e 's#<script src="\(three\|horse-data\)\.js">#<script src="../site/\1.js">#' -e 's#<script src="app.js"></script>#<script src="../site/app.js"></script><script src="app.js"></script>#' site/index.html > test/app.html
