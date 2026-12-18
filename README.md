@@ -65,7 +65,7 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 
 To rebuild the horse itself: `python3 mesh.py 1 && node clips.mjs && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
 
-`test/` holds the scripts used to check it: `real_input.py` plays the page with a real mouse or touch, `reset.js` confirms that every transformation puts the meadow back, `controls.js` checks the keys, mouse looking and touch leading, `text.sh` films the starlight text, `lie.js` the lying down, `sound.js` renders ten minutes of sound offline and checks it, and `places.sh` and `film.sh` take pictures. The Python ones need Playwright for Python; `cap.mjs` runs the JavaScript ones with Node Playwright: `node test/cap.mjs test/app.html 960 540 "<script>" -`.
+`test/` holds the scripts used to check it: `real.mjs` plays the shipped page with a real keyboard, mouse or touch, `reset.js` confirms that every transformation puts the meadow back, `controls.js` checks the keys, mouse looking and touch leading, `text.sh` films the starlight text, `lie.js` the lying down, `sound.js` renders ten minutes of sound offline and checks it, and `places.sh` and `film.sh` take pictures. `cap.mjs` runs the JavaScript ones with Node Playwright: `node test/cap.mjs test/app.html 960 540 "<script>" -`.
 
 ## If it runs slowly
 

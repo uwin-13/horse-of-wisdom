@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .vh:focus-visible{width:auto;height:auto;clip-path:none;overflow:visible;left:16px;top:14px;padding:10px 18px;background:rgba(5,10,20,.8);border-radius:6px}
 
-h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding:0 20px 22vh;font-weight:400;font-size:clamp(40px,7.4vw,88px);line-height:1.1;letter-spacing:.01em;color:#f4f6fb;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.6s ease;text-shadow:0 0 60px rgba(5,10,20,.9),0 2px 18px rgba(5,10,20,.6)}
+h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding:0 20px 22vh;font-weight:400;font-size:clamp(40px,7.4vw,88px);line-height:1.1;color:#f4f6fb;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.6s ease;text-shadow:0 0 60px rgba(5,10,20,.9),0 2px 18px rgba(5,10,20,.6)}
 [data-s=load] h1,[data-s=title] h1{opacity:1}
 h1 .ln span{display:inline-block;opacity:0}h1.go .ln span{animation:lit 1.8s cubic-bezier(.3,.7,.3,1) forwards}
 
@@ -45,7 +45,7 @@ h1 .ln span{display:inline-block;opacity:0}h1.go .ln span{animation:lit 1.8s cub
 #wisdom canvas{display:block}
 [data-s=on] #wisdom{opacity:1;pointer-events:auto;transition-delay:.3s}
 [data-f=fly] #foot{opacity:0;transition:opacity 1s;pointer-events:none}[data-f=fly] #wisdom{pointer-events:none}
-[data-p] #bar,[data-p] #foot,[data-p] #quote,[data-p] #fx,[data-p] .stars,[data-p] h1{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
+[data-p] #bar,[data-p] #foot,[data-p] #quote,[data-p] #fx,[data-p] .stars,[data-p] #stick,[data-p] h1{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 
 #bar{position:fixed;top:14px;right:16px;display:flex;gap:6px;align-items:center;font:400 16px/1 "Times New Roman",Tinos,Times,serif;letter-spacing:.02em;transition:opacity 1s;z-index:6}

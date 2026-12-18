@@ -7378,6 +7378,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     const g = c.getContext("2d"), spr = sprite();
     let P = [], t0 = 0, run = false, end = 0, box3 = null;
     const budget = o.budget || 1500;
+    addEventListener("resize", () => {
+      if (run && !end) end = performance.now() - 500;
+    });
     const frame = (now) => {
       if (!run) return;
       requestAnimationFrame(frame);
@@ -7438,6 +7441,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       // els: the word elements, already laid out; each carries its own animation delay (when its letters light up)
       gather(els) {
         if (calm2) return;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, c.width, c.height);
         P = [];
         end = 0;
         t0 = performance.now();
@@ -8169,6 +8174,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     async wisdom(force) {
       if (this.state !== "on") return;
       this.quiet = 0;
+      this.hintUp = false;
       if (this.lying) {
         if (this.rising) return;
         this.rising = 1;
@@ -8293,7 +8299,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       if (this.hintUp && L.wantV > 0.3) {
         this.hintUp = false;
-        setTimeout(() => this.say(""), 2500);
+        const t = $2("#hint").textContent;
+        setTimeout(() => $2("#hint").textContent === t && this.say(""), 2500);
       }
       if (lead && !this.toldRun) {
         if (L.gait === "run") this.toldRun = 1;
@@ -8405,7 +8412,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       titleFx = quoteStars(calm, { budget: 1200, glints: 0.16 });
       if (!window.__DEV) (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
         h1.classList.add("go");
-        titleFx.gather([...line.children]);
+        if (["load", "title"].includes(document.body.dataset.s)) titleFx.gather([...line.children]);
       });
     }
     if (S.herd) FILMS.herd = 0;
@@ -8577,9 +8584,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         return;
       }
       const d = down;
-      if (P.size) return;
       down = null;
       endStick();
+      if (P.size) return;
       c.style.cursor = on() ? "grab" : "";
       if (!d || !on()) return;
       const tap = d.far < 9 && performance.now() - d.t < 450;
@@ -8591,11 +8598,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", (e) => {
       P.delete(e.pointerId);
-      if (!P.size) {
-        down = null;
-        app.held = false;
-        endStick();
-      }
+      down = null;
+      endStick();
+      if (P.size < 2) pinch = 0;
+      if (!P.size) app.held = false;
     });
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -8626,6 +8632,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     };
     app.nudge = () => {
       const p = $2("#hint");
+      if (!p.textContent) return;
       p.classList.remove("hop");
       void p.offsetWidth;
       p.classList.add("on", "hop");
@@ -8639,9 +8646,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           L.keys[k] = 1;
           return;
         }
-        if (k !== "run") {
+        if (k !== "run" && e.repeat) {
           e.preventDefault();
-          if (e.repeat) return;
+          if (!app.bfly && app.state === "on" && app.mode !== "lead") app.lead(true);
+        } else if (k !== "run") {
+          e.preventDefault();
           app.poke();
           if (app.qup && performance.now() - app.qup > 1200) app.hush();
           if (app.mode !== "lead") {

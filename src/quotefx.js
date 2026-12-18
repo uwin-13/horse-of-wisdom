@@ -17,7 +17,7 @@ export function fontOf(el) { const cs = getComputedStyle(el), font = `${cs.fontS
 
 export function quoteStars(calm, o = {}) {
   const c = document.createElement('canvas'); c.className = 'stars'; if (o.id) c.id = o.id; c.setAttribute('aria-hidden', 'true'); document.body.append(c); const g = c.getContext('2d'), spr = sprite();
-  let P = [], t0 = 0, run = false, end = 0, box = null; const budget = o.budget || 1500;
+  let P = [], t0 = 0, run = false, end = 0, box = null; const budget = o.budget || 1500; addEventListener('resize', () => { if (run && !end) end = performance.now() - 500 }); /* the stars would no longer sit on the letters */
   const frame = now => { if (!run) return; requestAnimationFrame(frame); const dpr = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr) } g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (box) g.clearRect(box[0] - box[4], box[1] - box[4], box[2] - box[0] + box[4] * 2, box[3] - box[1] + box[4] * 2); else g.clearRect(0, 0, innerWidth, innerHeight);
     const t = (now - t0) / 1000, out = end ? Math.max(0, 1 - (now - end) / 900) : 1; let live = 0; g.globalCompositeOperation = 'lighter';
@@ -28,7 +28,7 @@ export function quoteStars(calm, o = {}) {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (!live || (end && out <= 0)) { run = false; g.clearRect(0, 0, innerWidth, innerHeight) } };
   return {
     // els: the word elements, already laid out; each carries its own animation delay (when its letters light up)
-    gather(els) { if (calm) return; P = []; end = 0; t0 = performance.now(); box = [1e9, 1e9, -1e9, -1e9, 40]; const W = [];
+    gather(els) { if (calm) return; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); P = []; end = 0; t0 = performance.now(); box = [1e9, 1e9, -1e9, -1e9, 40]; const W = [];
       for (const el of els) { const r = el.getBoundingClientRect(); if (!r.width) continue; const f = fontOf(el), pts = glyphPoints(el.textContent, f.font, r.width + f.size * .3, r.height, f.base, Math.max(1.1, f.size / 21)); W.push({ el, r, pts, d: parseFloat(el.style.animationDelay) || 0, size: f.size }); box[0] = Math.min(box[0], r.left); box[1] = Math.min(box[1], r.top); box[2] = Math.max(box[2], r.right); box[3] = Math.max(box[3], r.bottom); box[4] = Math.max(box[4], f.size * 4.4 + 20) }
       const all = W.reduce((n, w) => n + w.pts.length, 0), keep = Math.min(1, budget / (all || 1));
       for (const w of W) for (const [px, py] of w.pts) { if (R() > keep) continue; const x1 = w.r.left + px, y1 = w.r.top + py, a = R() * 6.283, far = w.size * (1.2 + R() * 2.4), l = 1.0 + R() * .7; P.push({ x1, y1, x0: x1 + Math.cos(a) * far, y0: y1 + Math.sin(a) * far * .55 - w.size * .4, d: Math.max(0, w.d - l + .25 + (R() - .5) * .25), l, s: .55 + Math.pow(R(), 6) * 1.1, a: .5 + .5 * R(), w: .8 + R() * 1.6, ph: R() * 6.283, glint: R() < (o.glints ?? .07) }) }
