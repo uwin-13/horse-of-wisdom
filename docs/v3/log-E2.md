@@ -99,3 +99,40 @@ Checks (round 3)
 - `test/cap.py` on `site/index.html`: no console output beyond the old three.js `UniformsUtils` line.
 - `test/wisdom_input.py a11y size light reduced`: 26 checks, all pass on the final build (a11y and reduced re-run after the last CSS change: 15 passed, 0 failed). That includes “reduced: the fade is gradual” (8 frames between 0.05 and 0.95) and its 20 ms timer version. The focus ring is a real `outline` (1 px rose, following the 30 px radius), so the tester's focus check sees it. With reduced motion the button's fade-in is 1.4 s, so no transition is still running when the check looks.
 - Speed (test/baseline.sh, SwiftShader): start 522, firwood 537, rim 462 ms per frame (baseline 595/718/513). The only per-frame additions are one uniform multiply in the sky and, during a press only, a 2D canvas trail.
+
+## Round 4 (builder)
+
+Fixes from the grader, in order. The tester reported no failing checks.
+
+Button
+- Placement: on screens wider than 600 px Wisdom now rests in the lower right corner (fixed, 22 px from the right, 16 px from the bottom), off the horse, which stands in the middle of the frame in the start view and while grazing. A small moon low on the right answers the sky's moon high on the left, so the hero image keeps one main moon and the horse is alone in the centre. On phones the horse stands higher in the frame and the button was already clear of it, so it stays centred at the bottom, a little larger (orb 92 px, moon 28 px, label 16.5 px) so it reads as something to press.
+- The hint is no longer beside the button: on wide screens it is its own quiet centred line at the foot of the screen (17 px, the same soft dark backing); on phones it sits just above the button (10 px gap) instead of floating far above it.
+- Breath: still 5.5 s, but a narrower swing so the bottom never reads as "off": halo opacity 0.5 → 1 and scale 0.8 → 1.08 (was 0.28 → 1, 0.62 → 1.1), the ring of stars 0.66 → 1 (was 0.3 → 1), moon glow 0.62 → 1.
+- Focus: the rose rounded rectangle is gone. The focus is now a thin rose ring that follows the ring of stars (`.orb::after`, 1 px with a soft rose glow), and the label turns rose. The outline itself is kept but transparent, so the focus still shows in Windows forced-colours mode.
+- Orb a little larger on desktop (80 px, moon 24 px).
+
+The press
+- While the light is out and during the transformation, only the button's moon stays, dimmed to 30% inside its faint ring of stars (34%). The halo, moon glow, dark pool and label all go out, so nothing is left as a separate blur and the gesture ends cleanly. They come back slowly when the scene returns (label and pool over ~2.6 s).
+- The light is now a soft, larger orb (128 px gradient with a small bright core). Its path is a cubic curve: out of the corner it rises up the right of the screen and comes down onto the horse's back from above, so it never crosses a leg or the head. On phones it first swings out to the right. Flight 1.3 s (was 1.25).
+- Trail: the hard streak is gone. It is now a very faint wide glow just behind the head, plus 90 fine motes shed along the curve. Each mote drifts outward and a little down, twinkles and fades over 0.9–1.6 s, so a fading curve of star dust follows the orb.
+- Arrival: a wash of light spreads over the coat from the withers in about 1 s, brightest along the outline (fresnel) and over the mane. New uniform `uWash` in the horse and hair shaders (radius, strength), one branch that is skipped when it is 0. The lower legs are left out so they keep their dark. The coat's moonlit rim glows after it (peak 1.8, was 3.0). The orb opens out and sinks into the coat as the wash begins. The transformation starts 0.5 s after arrival (was 0.3), so the wash is seen before the mirror (or any film) begins.
+- I first tried a stronger wash (the whole horse went white at its peak) and halved it: calmer, and the outline still clearly lights.
+
+Quote
+- Gather: only a few stars per letter (5 per character, was up to 22), so they can never draw a dotted half-letter. They drift in from a loose cloud and go out as they arrive, while the whole word comes up under them: blurred (2.2 px) and with a soft warm glow, then sharp. Each word is always a whole word; it never shows in parts.
+- Moon behind the words: in the sky shader the moon's maria now fade out (the texture is flattened toward its mean), the disc stays at ~92% and the halo at ~80%. It reads as a soft luminous disc behind thin cloud, never a grey or brown stain.
+- Even dimming: the moon's softening is now worked out every frame, as the moon's closeness to the quote block (a smooth falloff, no on/off margin) times the quote's own fade-in. There is no separate easing that could lag behind the camera, so every view of the same scene agrees. `E2.show` and `E2.gather` render the 3D view once, so captures always show the current state.
+- Dimming confined: `#qdim` is now a soft elliptical pool just 220 px wider and 150 px taller than the text, centre 0.56 (was +400/+380 px, 0.78). The horse and the lower meadow keep their full moonlight. The words carry a slightly stronger dark glow of their own (four soft text-shadows), and the attribution's own dark is lighter.
+- Phones: 26 px margins (`calc(100vw - 52px)`, was 16 px). The longest quote sets at 20 px in four unbroken lines. The attribution breaks once, if it must, at the comma that best balances the two halves: "Lady Midnight (Zi Ye)," / "Tzŭ-yeh Songs, 2, trans. Waley". Nothing is orphaned.
+- The grader's "real_touch_quote_390x844_shipped_page shows no quote": I re-ran `test/wisdom_input.py touch` on the shipped page (4 passed: tap Wisdom → film → quote showing, a tap on the field dismisses it). Its screenshot `out/wi_touch_quote.png` is taken 4 s (wall) after the quote starts, and under SwiftShader that is only ~0.4 s of game time (the page's clock is capped at 0.05 s per frame and a 390×844 frame takes ~0.5 s), before the first word has gathered (~1.4 s game). So the quote was there but still a few faint stars. Nothing in the touch path is wrong; a capture must wait on game time. See "Capturing the quote on the shipped page" in docs/v3/hooks-E2.md.
+
+Choices
+- Corner over centre on wide screens: the grader asked for the button off the horse's silhouette, and the horse always starts and grazes in the middle of the frame. The lower right is quiet grass in every lookout I checked, and leaves the sky's moon (upper left) unrivalled.
+- The light stays in the DOM/canvas, and the wash is a uniform in the existing horse and hair shaders. No new pass, no new geometry.
+
+Checks (round 4)
+- `npm run build` OK. `node test/check_quotes.mjs` OK. `src/quotes.js` is unchanged.
+- `test/wisdom_input.py a11y`: 8 passed (focus outline reads `solid 1px` transparent, the rose ring is `.orb::after`). `touch`: 4 passed.
+- `test/wisdom_input.py size light reduced`: 18 passed, 0 failed (box 114×110 px at 960×540, 123×124 px at 390×844; the light starts 13 px from the button centre, arrives 0 px from the withers point at 1.35 s, transformation at 1.90 s).
+- Speed (test/baseline.sh, SwiftShader): start 539, firwood 569, rim 457 ms per frame (baseline 595/718/513).
+- Captures in dev mode: CSS transitions do not advance there (no animation-frame loop), so a screenshot right after a state change could still show the old look. That is very likely why the grader saw the faded WISDOM label after a press. The ember state (`gave` / `vision`) now applies at once, with no transition.

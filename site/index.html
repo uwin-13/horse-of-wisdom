@@ -46,27 +46,33 @@ h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding-botto
 /* Wisdom (round 3): a small lit moon (limb darkening, soft maria, a faint terminator) in a warm-cool halo, inside a ring of twelve stars on a true circle that turns very slowly;
    it breathes over 5.5 s (halo 0.62 -> 1.1 and 0.28 -> 1, stars 0.3 -> 1), over a faint pool of dark; its name in fine capitals beneath, on its own soft dark backing */
 #foot{gap:18px}
-@keyframes breathe{0%,100%{opacity:.28;transform:scale(.62)}50%{opacity:1;transform:scale(1.1)}}
-@keyframes glow{0%,100%{opacity:.42}50%{opacity:1}}
-@keyframes twinkle{0%,100%{opacity:.3;transform:scale(.96)}50%{opacity:1;transform:scale(1)}}
+@keyframes breathe{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes glow{0%,100%{opacity:.62}50%{opacity:1}}
+@keyframes twinkle{0%,100%{opacity:.66;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
 @keyframes turn{to{transform:rotate(360deg)}}
 #wisdom{position:relative;isolation:isolate;pointer-events:none;display:grid;justify-items:center;gap:3px;min-width:96px;min-height:96px;padding:2px 14px 10px;border-radius:28px;opacity:0;transition:opacity 1.4s ease;-webkit-tap-highlight-color:transparent}
 #wisdom::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:210px;height:170px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(3,7,14,.44),rgba(3,7,14,.28) 45%,rgba(3,7,14,.09) 75%,rgba(3,7,14,0));pointer-events:none}
 [data-s=on] #wisdom{opacity:1;pointer-events:auto;transition:opacity 3.2s ease .2s}
-[data-s=vision] #wisdom{opacity:.4;transition:opacity 1.6s ease} /* while the transformation plays, the button keeps an ember and fills again slowly afterwards */
-#wisdom .orb{position:relative;width:76px;height:76px;display:block}
+[data-s=vision] #wisdom{opacity:1;transition:opacity 1.6s ease} /* round 4: while the transformation plays only the moon keeps an ember (dimmed, inside its faint ring); halo, pool and label go out, and all fill again slowly afterwards */
+#wisdom::before,#wisdom .lbl{transition:opacity 2.6s ease .4s}
+#wisdom.gave::before,#wisdom.gave .lbl,[data-s=vision] #wisdom::before,[data-s=vision] #wisdom .lbl{opacity:0;transition:none} /* at once, as the light lifts out of the button */
+#wisdom.gave .halo,#wisdom.gave .mg,[data-s=vision] #wisdom .halo,[data-s=vision] #wisdom .mg{animation:none;opacity:0}
+#wisdom.gave .ring,[data-s=vision] #wisdom .ring{animation:none;opacity:.34}
+#wisdom .orb{position:relative;width:80px;height:80px;display:block}
 #wisdom .orb>*{position:absolute;left:50%;top:50%;translate:-50% -50%;border-radius:50%;display:block}
-#wisdom .halo{width:76px;height:76px;background:radial-gradient(closest-side,rgba(255,246,228,.66),rgba(236,232,236,.42) 22%,rgba(184,202,244,.2) 48%,rgba(160,184,238,.07) 74%,rgba(150,176,236,0));animation:breathe 5.5s ease-in-out infinite;animation-delay:calc(var(--ph,0) * -5.5s);transition:scale .9s ease}
+#wisdom .halo{width:80px;height:80px;background:radial-gradient(closest-side,rgba(255,246,228,.66),rgba(236,232,236,.42) 22%,rgba(184,202,244,.2) 48%,rgba(160,184,238,.07) 74%,rgba(150,176,236,0));animation:breathe 5.5s ease-in-out infinite;animation-delay:calc(var(--ph,0) * -5.5s);transition:scale .9s ease}
 #wisdom .mg{width:40px;height:40px;background:radial-gradient(closest-side,rgba(255,250,238,.5),rgba(226,232,250,.22) 50%,rgba(190,206,246,0));animation:glow 5.5s ease-in-out infinite;animation-delay:calc(var(--ph,0) * -5.5s)}
-#wisdom .moon{width:22px;height:22px;transition:opacity 3.2s ease .6s}
-#wisdom .moon svg{width:22px;height:22px;display:block}
-#wisdom .rot{width:64px;height:64px;animation:turn 120s linear infinite}
-#wisdom .ring{width:64px;height:64px;display:block;fill:#f7f8fd;animation:twinkle 5.5s ease-in-out infinite;animation-delay:calc(var(--ph,0) * -5.5s)}
-#wisdom.gave .moon,[data-s=vision] #wisdom .moon{opacity:.16;transition:opacity .1s linear} /* the moon has lifted out as the light */
-#wisdom .lbl{position:relative;font:600 15px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:rgba(246,246,250,.96);text-shadow:0 0 10px rgba(3,7,14,.95),0 0 3px rgba(3,7,14,.95),0 1px 1px rgba(3,7,14,.6);transition:color .9s ease,text-shadow .9s ease}
+#wisdom .moon{width:24px;height:24px;transition:opacity 3.2s ease .6s}
+#wisdom .moon svg{width:24px;height:24px;display:block}
+#wisdom .rot{width:68px;height:68px;animation:turn 120s linear infinite}
+#wisdom .ring{width:68px;height:68px;display:block;fill:#f7f8fd;animation:twinkle 5.5s ease-in-out infinite;animation-delay:calc(var(--ph,0) * -5.5s)}
+#wisdom.gave .moon,[data-s=vision] #wisdom .moon{opacity:.3;transition:none} /* the moon has lifted out as the light */
+#wisdom .lbl{position:relative;font:600 15px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:rgba(246,246,250,.96);text-shadow:0 0 10px rgba(3,7,14,.95),0 0 3px rgba(3,7,14,.95),0 1px 1px rgba(3,7,14,.6);transition:color .9s ease,text-shadow .9s ease,opacity 2.6s ease .4s}
 #wisdom .lbl::before{content:'';position:absolute;z-index:-1;inset:-10px -18px;border-radius:50%;background:radial-gradient(closest-side,rgba(3,7,14,.6),rgba(3,7,14,.36) 55%,rgba(3,7,14,0))}
 #wisdom.still .orb *{animation-play-state:paused}
-#wisdom:focus-visible{outline:1px solid rgba(240,188,174,.85);outline-offset:0;border-radius:30px;box-shadow:0 0 14px rgba(240,188,174,.22),inset 0 0 14px rgba(240,188,174,.1)} /* a thin rose rounded ring round moon and label */
+#wisdom:focus-visible{outline:1px solid transparent;outline-offset:0;border-radius:30px} /* round 4: the visible focus is a rose ring that follows the ring of stars (.orb::after); the transparent outline stays for forced-colours mode */
+#wisdom .orb::after{content:'';position:absolute;inset:2px;border-radius:50%;border:1px solid rgba(242,190,176,.9);box-shadow:0 0 10px rgba(242,190,176,.4),inset 0 0 8px rgba(242,190,176,.18);opacity:0;transition:opacity .4s ease}
+#wisdom:focus-visible .orb::after{opacity:1}
 #wisdom:focus-visible .lbl{color:#f4bdaf;text-shadow:0 0 10px rgba(3,7,14,.95),0 0 3px rgba(3,7,14,.95),0 0 12px rgba(240,170,150,.35)}
 @media (hover:hover){[data-s=on] #wisdom:hover .halo{scale:1.2}[data-s=on] #wisdom:hover .mg{scale:1.25}[data-s=on] #wisdom:hover .lbl{color:#fff;text-shadow:0 0 10px rgba(3,7,14,.95),0 0 3px rgba(3,7,14,.95),0 0 14px rgba(220,230,255,.45)}}
 [data-s=on] #wisdom:active .moon{scale:.92}
@@ -75,7 +81,7 @@ h1{position:fixed;inset:0;margin:0;display:grid;place-items:center;padding-botto
 #mote canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
 #mote i,#mote b{position:absolute;border-radius:50%;opacity:0;will-change:transform,opacity}
 #mote i{left:-8px;top:-8px;width:16px;height:16px;background:radial-gradient(closest-side,#fffdf4,rgba(250,248,240,.7) 22%,rgba(220,226,246,.26) 50%,rgba(200,210,240,0))}
-#mote i:first-of-type{left:-40px;top:-40px;width:80px;height:80px;background:radial-gradient(closest-side,#fffdf6,rgba(252,250,244,.86) 12%,rgba(240,240,248,.5) 22%,rgba(210,220,246,.22) 36%,rgba(180,198,242,.08) 62%,rgba(160,184,238,0))}
+#mote i:first-of-type{left:-64px;top:-64px;width:128px;height:128px;background:radial-gradient(closest-side,#fffdf6,rgba(253,251,245,.9) 6%,rgba(244,244,251,.6) 13%,rgba(222,230,249,.36) 24%,rgba(200,214,246,.18) 40%,rgba(180,198,242,.07) 62%,rgba(160,184,238,0))} /* round 4: a soft, larger orb with a small bright core */
 #mote b{left:-170px;top:-150px;width:340px;height:300px;background:radial-gradient(closest-side,rgba(240,240,250,.26),rgba(226,232,250,.18) 26%,rgba(214,222,248,.08) 55%,rgba(206,216,246,.025) 78%,rgba(206,216,246,0))}
 
 #bar{position:fixed;top:14px;right:16px;display:flex;gap:6px;align-items:center;font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;transition:opacity 1s}
@@ -89,22 +95,25 @@ claude-share{--claude-color:var(--soft);--claude-background:transparent;--claude
 /* the quote: Cormorant Garamond, gathered out of starlight (src/wisdom.js) over a soft feathered dimming of the sky */
 #quote{position:fixed;left:0;right:0;top:13vh;margin:0 auto;width:min(700px,100vw - 40px);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.6s ease;color:#f3f1ea}
 #quote.on{opacity:1;transition:none}
-#qdim{position:absolute;left:50%;top:50%;width:calc(100% + 400px);height:calc(100% + 380px);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(2,5,12,.78),rgba(2,5,12,.7) 40%,rgba(2,5,12,.46) 64%,rgba(2,5,12,.18) 84%,rgba(2,5,12,0));opacity:0;transition:opacity 1.6s ease} /* round 3: wider and fuller toward the edges, so the attribution and any branches behind it sit inside it too */
+#qdim{position:absolute;left:50%;top:50%;width:calc(100% + 220px);height:calc(100% + 150px);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(3,6,14,.56),rgba(3,6,14,.5) 38%,rgba(3,6,14,.34) 62%,rgba(3,6,14,.13) 82%,rgba(3,6,14,0));opacity:0;transition:opacity 1.6s ease} /* round 4: a soft elliptical pool behind the words only; the horse and the meadow below keep their full moonlight. The text's own dark glow does the rest */
 #qt,#qa{position:relative;margin:0}
-#qt{font:500 clamp(28px,3vw,42px)/1.27 "Cormorant Garamond",Georgia,serif;letter-spacing:.005em;text-wrap:balance;text-shadow:0 0 22px rgba(2,5,12,.9),0 0 4px rgba(2,5,12,.7)}
+#qt{font:500 clamp(28px,3vw,42px)/1.27 "Cormorant Garamond",Georgia,serif;letter-spacing:.005em;text-wrap:balance;text-shadow:0 0 24px rgba(2,5,12,.95),0 0 10px rgba(2,5,12,.8),0 0 3px rgba(2,5,12,.75),0 1px 1px rgba(2,5,12,.5)}
 #qt .w{display:inline-block}
 #qt .ln{display:block;text-wrap:balance}
 #qa{text-wrap:balance}
 #qa{margin-top:16px;font:italic 500 clamp(20.5px,1.9vw,24.5px)/1.35 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em;color:#e1e7ef;text-shadow:0 0 16px rgba(2,5,12,1),0 0 5px rgba(2,5,12,.9),0 0 2px rgba(2,5,12,.7)}
 #qs{position:absolute;pointer-events:none}
-#qa::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:calc(100% + 140px);height:calc(100% + 70px);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(2,5,12,.5),rgba(2,5,12,.32) 50%,rgba(2,5,12,.1) 78%,rgba(2,5,12,0));pointer-events:none} /* the attribution keeps its own soft dark, so it reads over branches and the bright horizon */
+#qa::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:calc(100% + 120px);height:calc(100% + 56px);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(2,5,12,.42),rgba(2,5,12,.26) 50%,rgba(2,5,12,.08) 78%,rgba(2,5,12,0));pointer-events:none} /* the attribution keeps its own soft dark, so it reads over branches and the bright horizon */
 
 #fail{display:none;position:fixed;inset:0;place-items:center;padding:32px;text-align:center;font-size:22px}
 [data-s=fail] #fail{display:grid}[data-s=fail] h1,[data-s=fail] #bar,[data-s=fail] #foot{display:none}
 @media (hover:hover) and (pointer:fine){#hint{font-size:18px;letter-spacing:.01em;text-shadow:0 0 16px rgba(3,7,14,.95),0 0 5px rgba(3,7,14,.85);width:fit-content;margin:0 auto;padding:7px 34px;border-radius:40px;background:radial-gradient(closest-side,rgba(3,7,14,.5),rgba(3,7,14,.32) 55%,rgba(3,7,14,0))}} /* round 6: a very soft dark backing, so the line reads cleanly even where it crosses the horse's legs */ /* on a computer too the hint sits just above Wisdom, a little smaller and quieter (round 5: it no longer floats in the sky over the horse) */
-@media (hover:hover) and (pointer:fine) and (min-width:700px){#hint{position:absolute;left:calc(50% + 70px);bottom:54px;margin:0;width:max-content;max-width:min(380px,50vw - 96px);text-align:left;font-size:16.5px;padding:7px 30px 7px 20px}} /* E2 round 3: beside the button, level with its moon, so it never lies across the horse */
-@media (max-width:480px){#sound span{display:none}#quote{top:10vh;width:calc(100vw - 32px)}#qdim{width:calc(100% + 90px);height:calc(100% + 220px)}#qt{font-size:25px;line-height:1.24}#quote.long #qt{font-size:22.5px}#qa{font-size:20px;margin-top:12px;color:#e6ebf2}#hint{font-size:18.5px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}#wisdom .orb *{animation:none!important}[data-s=on] #wisdom{transition:opacity 1.4s ease}#wisdom .moon{transition-duration:1.2s;transition-delay:0s}#wisdom .halo{opacity:.8;transform:scale(.95)}#wisdom .mg{opacity:.8}#wisdom .ring{opacity:.8}}
+/* E2 round 4: on wider screens Wisdom rests in the lower right corner, off the horse (which stands in the middle of the frame), like a small second moon answering the sky's;
+   the hint keeps its own quiet line, centred at the foot of the screen. On phones the horse stands higher, so the button stays centred below it, a little larger. */
+@media (min-width:601px){#wisdom{position:fixed;right:max(22px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px))}#wisdom::before{width:230px;height:190px}#foot{bottom:max(22px,env(safe-area-inset-bottom,0px))}#hint{font-size:17px}}
+@media (max-width:600px){#foot{gap:10px;bottom:max(18px,env(safe-area-inset-bottom,0px))}#wisdom .orb{width:92px;height:92px}#wisdom .halo{width:92px;height:92px}#wisdom .rot,#wisdom .ring{width:78px;height:78px}#wisdom .mg{width:48px;height:48px}#wisdom .moon,#wisdom .moon svg{width:28px;height:28px}#wisdom .lbl{font-size:16.5px}}
+@media (max-width:480px){#sound span{display:none}#quote{top:10vh;width:calc(100vw - 52px)}#qdim{width:calc(100% + 70px);height:calc(100% + 120px)}#qt{font-size:25px;line-height:1.24}#quote.long #qt{font-size:22.5px}#qa{font-size:20px;margin-top:12px;color:#e6ebf2}#hint{font-size:18.5px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important}#wisdom .orb *{animation:none!important}[data-s=on] #wisdom{transition:opacity 1.4s ease}#wisdom .moon{transition-duration:1.2s;transition-delay:0s}#wisdom .halo{opacity:.85;transform:scale(.96)}#wisdom .mg{opacity:.85}#wisdom .ring{opacity:.88}#wisdom.gave .halo,#wisdom.gave .mg,[data-s=vision] #wisdom .halo,[data-s=vision] #wisdom .mg{opacity:0}#wisdom.gave .ring,[data-s=vision] #wisdom .ring{opacity:.34}#wisdom::before,#wisdom .lbl{transition-duration:1.2s;transition-delay:0s}}
 </style>
 </head>
 <body data-s="load">
