@@ -61,6 +61,20 @@ with sync_playwright() as p:
         fs=g.evaluate("(()=>{const e=document.querySelector('#wisdom'),c=getComputedStyle(e);return {fv:e.matches(':focus-visible'),outline:c.outlineStyle+' '+c.outlineWidth+' '+c.outlineColor,shadow:c.boxShadow}})()")
         check('a11y: Tab reaches #wisdom',st()['act']=='wisdom',f'{n} Tab presses')
         check('a11y: visible focus style on Tab',fs['fv'] and fs['outline'].split()[0]!='none' and fs['outline'].split()[1]!='0px',fs)
+        # round 4 draws the focus as a rose ring on #wisdom .orb::after (the outline is transparent), so also check that ring is shown only on focus
+        # and that the focused button really looks different in pixels (screenshot of the button, focused vs blurred)
+        ring=lambda:float(g.evaluate("+getComputedStyle(document.querySelector('#wisdom .orb'),'::after').opacity"))
+        r_on=ring();g.wait_for_timeout(600);r_on=max(r_on,ring());import io;from PIL import Image,ImageChops
+        bb=g.locator('#wisdom').bounding_box();clip={'x':bb['x']-6,'y':bb['y']-6,'width':bb['width']+12,'height':bb['height']+12}
+        A=Image.open(io.BytesIO(g.screenshot(clip=clip))).convert('RGB');g.evaluate("document.querySelector('#wisdom').blur()");g.wait_for_timeout(900);r_off=ring()
+        B=Image.open(io.BytesIO(g.screenshot(clip=clip))).convert('RGB');d=ImageChops.difference(A,B).convert('L');import numpy as _np;dn=_np.asarray(d);np_=int((dn>40).sum())
+        check('a11y: focus ring (.orb::after) shown on Tab focus, hidden when not focused',r_on>.9 and r_off<.05,f'opacity focused {r_on:.2f}, blurred {r_off:.2f}')
+        check('a11y: focused button visibly differs from unfocused (pixels changing by >40/255)',np_>=150,f'{np_} px differ')
+        g.keyboard.press('Shift+Tab');g.keyboard.press('Tab')
+        if st()['act']!='wisdom':
+            for i in range(8):
+                g.keyboard.press('Tab')
+                if st()['act']=='wisdom': break
         g.screenshot(path='out/wi_focus.png');s0=st();g.keyboard.press('Enter');s=until(lambda s:s['s']=='vision',5,'enter')
         check('a11y: Enter on focused Wisdom starts a transformation',s['s']=='vision',{k:s[k] for k in('s','ph','film')})
         s=until(lambda s:s['s']=='on',900,'film1 end');s=until(lambda s:s['q'],30,'quote1')
