@@ -6,15 +6,17 @@
 # (4) after the film the quote shows and stays 60 s (wall AND game time) with no input while the horse grazes; dismissed by a click
 #     on the field, by W (horse moves), by Wisdom again (separate runs); touch: tap Wisdom, tap the field
 # (5) reduced motion: no breathing, the quote fades in whole (no star points, no blur)
-# usage: python3 test/wisdom_input.py [part ...]   parts: a11y size light stay key again touch reduced (default all)
+# (5b) 'fade': the same reduced-motion fade with CSS animations slowed 10x (DevTools Animation domain), so SwiftShader's ~0.6 s frames can sample it
+# usage: python3 test/wisdom_input.py [part ...]   parts: a11y size light stay key again touch reduced fade (default all)
 import os,sys,time,json,math
 from playwright.sync_api import sync_playwright
-parts=sys.argv[1:] or ['a11y','size','light','stay','key','again','touch','reduced']
+parts=sys.argv[1:] or ['a11y','size','light','stay','key','again','touch','reduced','fade']
 ok=[];bad=[]
 def check(name,cond,info=''):
     (ok if cond else bad).append(name);print(('PASS ' if cond else 'FAIL ')+name,'|',info,flush=True)
 SPY="""window.__OPT={q:.05};window.__extra=s=>{window.__s=s;s.grass.thin(.05)};
 for(const[k,n]of[['recline','__A']])Object.defineProperty(Object.prototype,k,{configurable:true,get(){return undefined},set(v){Object.defineProperty(this,k,{value:v,writable:true,configurable:true,enumerable:true});window[n]=this}});
+window.__qon=[];addEventListener('DOMContentLoaded',()=>{const q=document.querySelector('#quote');let was=false;new MutationObserver(()=>{const on=q.classList.contains('on');if(on&&!was){__qon.push(performance.now());getComputedStyle(q).opacity;window.__qtr=q.getAnimations().map(a=>[a.transitionProperty,a.effect.getComputedTiming().duration])}was=on}).observe(q,{attributes:true,attributeFilter:['class']})});window.__qo=[];setInterval(()=>{const q=document.querySelector('#quote');if(q&&q.classList.contains('on'))__qo.push([performance.now(),+getComputedStyle(q).opacity]);if(__qo.length>3000)__qo.splice(0,1000)},20);
 window.__log=[];(function lg(){requestAnimationFrame(lg);const S=window.__s,A=window.__A;if(!S||!A||!A.mote)return;const H=S.horse,m=A.mote,e=m.g&&m.g[0];let mx=null,my=null,ms=0,mo=0;
  if(e&&e.style.transform){const r=/translate3d\\(([-\\d.]+)px, ?([-\\d.]+)px.*scale\\(([-\\d.]+)\\)/.exec(e.style.transform);if(r){mx=+r[1];my=+r[2];ms=+r[3]}mo=+e.style.opacity||0}
  const v=H.p.clone();v.y+=1.62-.7*(H.lie||0);v.project(S.cam);const q=document.querySelector('#quote');
@@ -129,8 +131,22 @@ with sync_playwright() as p:
         mids=[o for o in ops if .05<o<.95];print('    quote opacity per frame (first 30):',ops[:30],info,flush=True)
         check('reduced: quote fades in whole (calm class, no star points, no per-word blur)',info['calm'] and info['canvasInk']==0 and info['wordStyles']==0,info)
         check('reduced: the fade is gradual (several in-between opacities)',len(mids)>=3,f'{len(mids)} frames between 0.05 and 0.95')
+        QO=g.evaluate('__qo');qm=[o for w,o in QO if .05<o<.95];sp=[w for w,o in QO if .02<o<.98];print('    timer-sampled quote opacity (20 ms):',[round(o,2) for w,o in QO[:40]],flush=True)
+        check('reduced: the fade is gradual, sampled by a 20 ms timer (extra evidence; the per-frame check above stays)',len(qm)>=3,f'{len(qm)} samples between 0.05 and 0.95, fade spans {(sp[-1]-sp[0])/1000 if sp else 0:.2f}s')
         g.screenshot(path='out/wi_reduced_quote.png')
-    T={'a11y':(a11y,{}),'size':(size,{}),'light':(light,{}),'stay':(stay,{}),'key':(key,{}),'again':(again,{}),'touch':(touch,dict(W=390,H=844,touch=True)),'reduced':(reduced,dict(red=True))}
+    def fade(cx,g,st,until):  # reduced motion: CSS animations slowed 10x through the DevTools Animation domain (the game clock is untouched), so a
+        # SwiftShader frame every ~0.6 s can still see the 1.2 s fade; the timings below are scaled back by the 0.1 rate
+        cd=cx.new_cdp_session(g);bb=g.locator('#wisdom').bounding_box();g.mouse.click(bb['x']+bb['width']/2,bb['y']+bb['height']/2);g.mouse.move(480,80)
+        s=until(lambda s:s['s']=='vision',10,'vision');s=until(lambda s:s['s']=='on',900,'film end');cd.send('Animation.enable');cd.send('Animation.setPlaybackRate',{'playbackRate':.1})
+        g.evaluate('__log.length=0;__qo.length=0');s=until(lambda s:s['q'],30,'quote');time.sleep(16);L=g.evaluate('__log');cd.send('Animation.setPlaybackRate',{'playbackRate':1})
+        ops=[(r['w'],r['qo']) for r in L if r['q']];mid=[(w,o) for w,o in ops if .05<o<.95];print('    slowed 10x, quote opacity per frame:',[round(o,2) for w,o in ops[:40]],flush=True)
+        mono=all(b>=a-.01 for (_,a),(_,b) in zip(ops,ops[1:]));on=g.evaluate('__qon');t98=min([w for w,o in ops if o>=.98] or [0]);span=(t98-on[-1])/1000*.1 if ops and on else 0;print(f'    class on at {on[-1] if on else None:.0f} ms, first frame {ops[0][0]-on[-1] if on and ops else 0:.0f} ms later (op {ops[0][1] if ops else 0}), >=0.98 at {t98-on[-1] if on else 0:.0f} ms (wall, slowed)',flush=True)
+        check('fade (reduced, CSS slowed 10x): quote opacity passes through several in-between values',len(mid)>=3,f'{len(mid)} frames between 0.05 and 0.95')
+        check('fade (reduced): opacity rises steadily (never drops) to 1',mono and ops and ops[-1][1]>.99,f'last {ops[-1][1] if ops else None}')
+        tr=g.evaluate('window.__qtr||[]');print(f'    (info) wall span from class change to 0.98, x0.1: {span:.2f}s; transitions on #quote when set on: {tr}',flush=True)
+        check('fade (reduced): #quote fades by a real opacity transition of 0.8-1.8 s',any(a=='opacity' and 800<=d<=1800 for a,d in tr),tr)
+        g.screenshot(path='out/wi_fade_end.png')
+    T={'a11y':(a11y,{}),'size':(size,{}),'light':(light,{}),'stay':(stay,{}),'key':(key,{}),'again':(again,{}),'touch':(touch,dict(W=390,H=844,touch=True)),'reduced':(reduced,dict(red=True)),'fade':(fade,dict(red=True))}
     for n in parts:
         if n=='size':
             for kw in ({},dict(W=390,H=844,touch=True)): run('size',size,**kw)
