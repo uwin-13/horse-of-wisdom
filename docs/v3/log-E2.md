@@ -63,3 +63,39 @@ Checks (round 2)
 - `npm run build` OK; `node test/check_quotes.mjs` OK; `src/quotes.js` unchanged. `test/cap.py` on `site/index.html` (390×844) and `test/app.html`: no console output beyond the old three.js `UniformsUtils` line.
 - `test/wisdom_input.py a11y size light reduced`: all pass (AX name now “Wisdom”; 93×86 px hit box at 960×540 and 390×844; light starts 9 px from the button centre, arrives 0 px from the withers point at 1.30 s, transformation at 1.60 s) except “reduced: the fade is gradual (≥3 in-between frames)”: the page under SwiftShader only gets a frame every ~0.6 s, so a 1.2 s fade (the 0.8–1.2 s the grader asked for) yields 1–2 sampled frames (logged 0.69, 0.97, 1). The transition itself is `opacity 1.2s ease` and runs on the compositor; at real frame rates it has ~70 in-between frames. I kept the grader’s duration rather than lengthening it for the sampler.
 - Speed: start 566 ms/frame (DOM-only changes; the 3D scene and shaders are untouched).
+
+## Round 3 (builder)
+
+Fixes from the grader and tester, in order.
+
+Button
+- The moon is now a small lit sphere (inline SVG): limb darkening from a light source at the upper left, soft irregular maria (blurred, 26%, shaped so they never read as a face), a faint terminator shade toward the lower right, and its own breathing glow (`.mg`). The halo is warm at the centre and cool at the edge, so it echoes the sky moon.
+- Wider breath, same calm 5.5 s cycle: halo scale 0.62 → 1.1 and opacity 0.28 → 1, stars 0.3 → 1, moon glow 0.42 → 1. Twelve stars now sit evenly on a true circle (sizes alternate a little) and the ring turns once in 120 s.
+- `E2.breathe(p)` now sets the breathing animations' own clock. Round 2's version mixed a negative delay with a paused clock, so captures of “brightest” and “dimmest” could come out at the wrong phase. That is likely why the breathing looked so small in the grader's sheet.
+- Label: Cormorant Garamond 600 (newly self-hosted, latin only), 15 px, spaced capitals, on a soft dark backing of its own (`.lbl::before`, radial, no edge) so it holds over grass.
+- Focus: a 1 px rose rounded rectangle (an outline following the button's 30 px radius) that encloses moon and label with padding, with a faint rose glow. The label turns a clearly rose `#f4bdaf`. I chose a rounded rectangle over an oval: an oval round a wide label and a round moon has to be very large to clear the letters.
+- Hint: on a computer it now sits beside the button, level with its moon, smaller (16.5 px), so it never lies across the horse. On touch screens it stays above the button (there it was already clear of the horse). It was already replaced by the leading instructions on first input.
+
+The press
+- No more doubled disc: when the light leaves, the button's moon drops to 16% at once (class `gave`) and the light starts exactly on it.
+- The button no longer vanishes during a transformation: it sits at 40% (an ember of halo and stars) and fills again over about 3 s when the scene returns.
+- The path: a soft luminous trail drawn on a canvas, a dense run of feathered glows along the arc behind the head (0.95 s long, thinning and fading with age), with 16 grains of star dust falling a little behind and below it over about a second. After arrival the trail flows on into the horse.
+- Arrival: the head opens into a wide, faint bloom (scale ×2.1, opacity down to ~40%) and sinks away, so there is no flat disc on the coat. A moon-coloured bloom (340 × 300 px, no edge) spreads over the coat, and the coat's own fresnel rim (`uHover`, round the whole outline of body, neck and mane) rises to 3.0 and fades over ~2 s.
+- The transformation's ground burn (`ember()` in `src/glsl.js`, shared by the grass, the island and the far grass) is held at 30% while its radius is under ~3 m, ramping to full strength by ~28 m. It starts under the horse where the light sank in and never clips to white (mirror, press_7). Larger radii look as before.
+- Not changed: the camera move in the press frames is the film's own establishing shot (mirror eases to a side view over 3.2 s). Changing each film's camera is outside this section.
+
+Quote
+- The moon behind the words is now veiled in the sky shader itself: a new uniform `uMoonQ` (src/shared.js, src/sky.js) takes the disc to ~45% and its halo and cirrus glow to ~40–50% only while the moon sits behind or near the quote. There is no dark ring and no DOM dimming disc (`#qmoon` is removed). Cost: one multiply in the sky shader.
+- The gather: each letter now forms from its own star points (about 2 px apart, up to 22 per letter). They start in a loose cloud round that letter rather than a band beside the line, drift in over 1.6 s, brighten and shrink to fine points as they settle on the strokes, and the word comes up under them only once they are in place (0.7 s, blur 1.6 px → 0) while they fade. There is no grey placeholder text. Under additive blending the settled stars draw the letters in light.
+- The dimming is wider and fuller toward its edges (400 px wider and 380 px taller than the text; 0.78 → 0.70 → 0.46 → 0.18 → 0). The attribution has its own soft dark (`#qa::before`), so it reads over branches and the bright horizon.
+- The attribution is Cormorant Garamond italic 500 (self-hosted, new; the 400 italic files are removed), 20.5–24.5 px (20 px on phones), brighter `#e1e7ef`, with a stronger shadow. It stays on one line if it fits, else breaks only before “trans.”. Names never break.
+- Phones: a verse line that would wrap makes the verse a little smaller (0.5 px steps, never below 20.5 px). The longest quote sets at 21.5 px in its four lines with no line wrapped. For the attribution of the longest quote: “Lady Midnight (Zi Ye), Tzŭ-yeh Songs, 2,” / “trans. Waley”. I chose one unbroken line per verse line over the grader's example break (“Out of Nowhere, Nothing / answered yes”): it keeps the poem's own lines.
+
+Tester
+- Reduced-motion quote fade: now driven on game time like the gather (inline opacity, smoothstep over 1.2 s, dimming over 1 s). Under SwiftShader the frame clock is capped at 0.05 s per frame, so the fade passes through about 24 in-between values, per frame and per timer. At real frame rates it is the same 1.2 s fade. The tester's check “#quote fades by a real opacity transition of 0.8–1.8 s” tests the old mechanism and no longer applies; see docs/v3/hooks-E2.md.
+
+Checks (round 3)
+- `npm run build` OK. `node test/check_quotes.mjs` OK. `src/quotes.js` is unchanged.
+- `test/cap.py` on `site/index.html`: no console output beyond the old three.js `UniformsUtils` line.
+- `test/wisdom_input.py a11y size light reduced`: 26 checks, all pass on the final build (a11y and reduced re-run after the last CSS change: 15 passed, 0 failed). That includes “reduced: the fade is gradual” (8 frames between 0.05 and 0.95) and its 20 ms timer version. The focus ring is a real `outline` (1 px rose, following the 30 px radius), so the tester's focus check sees it. With reduced motion the button's fade-in is 1.4 s, so no transition is still running when the check looks.
+- Speed (test/baseline.sh, SwiftShader): start 522, firwood 537, rim 462 ms per frame (baseline 595/718/513). The only per-frame additions are one uniform multiply in the sky and, during a press only, a 2D canvas trail.

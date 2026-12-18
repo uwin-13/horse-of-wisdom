@@ -67,7 +67,8 @@ float gust1(vec2 p,vec4 g){if(g.z<.001)return 0.;float s=dot(p,WD),l=dot(p,vec2(
 float gust(vec2 p){return gust1(p,uG0)+gust1(p,uG1);}
 // uDis = centre xz, radius, softness. >0 gone, the edge burns into starlight
 float gone(vec2 p){if(uDis.z<.01)return -99.;float d=distance(p,uDis.xy)+(vn(p*.55)-.5)*(2.+uDis.z*.12)+(vn(p*3.1)-.5)*.8;return uDis.z-d;}
-vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*step(.01,uDis.z);}
+// (E2 round 3: the first metres of the burn, under the horse where the light sank in, are held to a soft glow so the grass never clips to white)
+vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*mix(.3,1.,smoothstep(3.,28.,uDis.z))*step(.01,uDis.z);}
 `;
 // distance haze. uFogW is the warm side of the horizon.
 export const AIR = `

@@ -62,10 +62,10 @@ const hooksE2 = () => { const pick = (a, by) => a === 'longest' ? E2.longest() :
   window.E2 = {
     show: (a, by) => { app.words(...pick(a, by), true); moonShade(S, U, TH, true, -1); return app.qg.on },
     gather: (t, a, by) => { if (a !== undefined || !app.qg.on) app.words(...pick(a === undefined ? 'longest' : a, by)); app.qg.at(t); moonShade(S, U, TH, true, -1, +$('#qdim').style.opacity); return +app.qg.end.toFixed(2) },
-    breathe: p => { const b = $('#wisdom'); if (p == null) { b.classList.remove('still'); return } b.style.setProperty('--ph', p % 1); b.classList.add('still') },
+    breathe: p => { const b = $('#wisdom'), an = b.getAnimations({ subtree: true }).filter(a => a.animationName !== 'turn'); if (p == null) { an.forEach(a => a.play()); return } b.style.setProperty('--ph', 0); an.forEach(a => { a.currentTime = (p % 1) * 5500; a.pause() }) }, /* sets the breathing clock itself, so the phase is exact */
     light: t => { const m = app.mote; if (!m.ph || m.ph === 'fade' || !m.dev) { const o = $('#wisdom .orb').getBoundingClientRect(); m.fly({ x: o.left + o.width / 2, y: o.top + o.height / 2 }, () => app.spot()); m.dev = 1 } m.ph = t >= m.D ? 'hold' : 'fly'; m.t = t; m.render(); return { x: m.pos(t).x | 0, y: m.pos(t).y | 0, D: m.D } },
     bloom: f => { const m = app.mote; if (!m.ph) E2.light(m.D); m.ph = 'fade'; m.f = f; m.t = m.D + .1 + f; m.render(); if (f > 1.9) m.dev = 0; return +H.u.uHover.value.toFixed(3) },
-    press: () => app.press(), hide: now => { if (now) $('#quote').style.transition = 'none'; app.hush(); if (now) moonShade(S, U, TH, false, -1) }, moon: () => +$('#qmoon').style.opacity || 0, showing: () => app.qg.on, gathering: () => app.qg.on && !app.qg.done,
+    press: () => app.press(), hide: now => { if (now) $('#quote').style.transition = 'none'; app.hush(); if (now) moonShade(S, U, TH, false, -1) }, moon: () => +U.uMoonQ.value.toFixed(3), showing: () => app.qg.on, gathering: () => app.qg.on && !app.qg.done,
     longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a), shortest: () => all.reduce((a, b) => b[0].length < a[0].length ? b : a), all: () => all
   } };
 // name: gentle enough for people who asked for less motion
@@ -100,7 +100,7 @@ function boot() {
   $('#call').onclick = () => app.mode === 'lead' ? app.rest() : app.lead(); $('#wisdom').onclick = e => { app.press(); if (e.detail) e.currentTarget.blur() /* keep keyboard focus where it was */ };
   const sync = () => { const b = $('#sound'), o = snd.on && snd.ready; b.setAttribute('aria-pressed', o); b.querySelector('span').textContent = !snd.ready ? 'Turn on sound' : o ? 'Sound on' : 'Sound off' }; let first = true; $('#sound').onclick = () => { if (first) first = false; else snd.toggle(); sync() }; addEventListener('pointerdown', e => { if (!e.target.closest('#sound')) first = false }, { capture: true }); sync();
   addEventListener('resize', () => S.resize()); document.addEventListener('visibilitychange', () => { if (snd.ready) document.hidden ? snd.x.suspend() : snd.on && snd.x.resume() });
-  if (document.fonts) for (const f of ['400 20px Alegreya', '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 400 20px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0); // both faces early, so labels never change typeface on screen
+  if (document.fonts) for (const f of ['400 20px Alegreya', '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 500 20px "Cormorant Garamond"', '600 15px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0); // both faces early, so labels never change typeface on screen
   const open = () => { document.body.dataset.s = 'title'; opening(S, app.home, calm, () => { app.state = 'on'; document.body.dataset.s = 'on'; document.body.dataset.m = 'free'; app.say(touch ? 'Tap the horse' : 'Click the horse, or use WASD'); app.graze(app.tok) }) }; /* the glide in from the cloud sea: glide.js */
   if (window.__DEV) { devHooks(S, app, H, L); hooksE2() }
   if (window.__DEV) { app.state = 'on'; document.body.dataset.s = 'on'; document.body.dataset.m = 'free'; return }

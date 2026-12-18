@@ -17,6 +17,7 @@
     uMoonDir: { value: new T.Vector3(-0.355, 0.262, -0.9).normalize() },
     uMoonI: { value: 1 },
     uMoonR: { value: 0.034 },
+    uMoonQ: { value: 0 },
     uSky: { value: new T.Matrix3() },
     uNeb: { value: 0 },
     uAur: { value: 0 },
@@ -160,7 +161,8 @@ float gust1(vec2 p,vec4 g){if(g.z<.001)return 0.;float s=dot(p,WD),l=dot(p,vec2(
 float gust(vec2 p){return gust1(p,uG0)+gust1(p,uG1);}
 // uDis = centre xz, radius, softness. >0 gone, the edge burns into starlight
 float gone(vec2 p){if(uDis.z<.01)return -99.;float d=distance(p,uDis.xy)+(vn(p*.55)-.5)*(2.+uDis.z*.12)+(vn(p*3.1)-.5)*.8;return uDis.z-d;}
-vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*step(.01,uDis.z);}
+// (E2 round 3: the first metres of the burn, under the horse where the light sank in, are held to a soft glow so the grass never clips to white)
+vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*mix(.3,1.,smoothstep(3.,28.,uDis.z))*step(.01,uDis.z);}
 `;
   var AIR = `
 uniform vec3 uFog,uFogW,uMoonDir;uniform float uMoonI;
@@ -329,9 +331,9 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
       side: T2.DoubleSide,
       depthWrite: false,
       depthTest: false,
-      uniforms: pick("uDis", "uT", "uMoonDir", "uMoonR", "uMoonI", "uSky", "uNeb", "uAur", "uSpace", "uMW", "uNB", "uMoonT", "uPal", "uGain", "uTrail", "uAirV", "uN1", "uN2", "uN3", "uEclipse", "uGiant", "uGC"),
+      uniforms: pick("uDis", "uT", "uMoonDir", "uMoonR", "uMoonI", "uSky", "uNeb", "uAur", "uSpace", "uMW", "uNB", "uMoonT", "uPal", "uGain", "uTrail", "uAirV", "uN1", "uN2", "uN3", "uEclipse", "uGiant", "uGC", "uMoonQ"),
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}`,
-      fragmentShader: `varying vec3 vD;uniform samplerCube uMW,uNB;uniform sampler2D uMoonT;uniform vec4 uDis;uniform float uT,uMoonR,uMoonI,uNeb,uAur,uSpace,uEclipse,uTrail;uniform vec3 uMoonDir,uPal[16];uniform vec4 uGain;uniform mat3 uSky,uN1,uN2,uN3;
+      fragmentShader: `varying vec3 vD;uniform samplerCube uMW,uNB;uniform sampler2D uMoonT;uniform vec4 uDis;uniform float uT,uMoonR,uMoonI,uNeb,uAur,uSpace,uEclipse,uTrail,uMoonQ;uniform vec3 uMoonDir,uPal[16];uniform vec4 uGain;uniform mat3 uSky,uN1,uN2,uN3;
     ${NOISE}${CLOUD}${MOONR}${GIANT}
     // light of the air itself. Every heading has its own: afterglow, moon side, airglow side, quiet side.
     vec3 airlight(vec3 d,float h){
@@ -425,7 +427,7 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
       // moon
       float md=dot(d,uMoonDir),ang=acos(clamp(md,-1.,1.)),R=mR();
       float ha=.030/(ang*ang*34.+.10)*.20+exp(-ang*5.)*.045;
-      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a);
+      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.62*uMoonQ); // behind a quote the moon is veiled, not blacked out: halo to ~40%
       if(uAirV.y>.002&&ang<.62){float x=(ang-.384)/.030;c+=mix(vec3(.60,.42,.36),vec3(.40,.52,.72),smoothstep(-.6,1.2,x))*exp(-x*x*(x<0.?3.2:.42))*uAirV.y*.019*smoothstep(0.,.2,e)*uMoonI*(1.-ec)*(1.-sp);}
       vec3 mx=normalize(cross(uMoonDir,vec3(0,1,0))),my=cross(mx,uMoonDir);vec2 m=vec2(dot(d,mx),dot(d,my))/sin(R);float ml=length(m);
       if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R||ec>.001)){
@@ -435,13 +437,13 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
           bead=smoothstep(.72,.97,ec);}
         float cv=smoothstep(1.+pxa/R*.8,1.-pxa/R*.8,ml);
         if(cv>0.){float b=textureLod(uMoonT,m*.5/1.02+.5,max(0.,log2(376.*pxa/R))).r;float bg=smoothstep(.04,.10,R)*(1.-smoothstep(0.,.3,ec));b=pow(b,mix(1.45,1.6,bg));
-          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);c=mix(c,k,cv*(1.-g.a));}
+          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-.55*uMoonQ;c=mix(c,k,cv*(1.-g.a));}
         if(bead>0.){vec2 q=m-bd*1.0;float k=dot(q,q);float rim=exp(-abs(ml-1.)*70.)*pow(max(dot(m/max(ml,1e-3),bd),0.),26.);
           c+=(vec3(1.,.95,.88)*(exp(-k*260.)*3.2+exp(-k*26.)*.36+.010/(k+.05)*exp(-k*1.6))+vec3(1.,.93,.85)*rim*1.4)*bead*(1.-g.a);}
       }
       // cloud
       if(e>.015&&sp<.99){float k=cirrus(d)*smoothstep(.015,.13,e)*(1.-sp)*(1.-.7*smoothstep(.03,.2,uMoonR-.034))*(1.-.65*ec);float gl=max(dot(d.xz,${GLOW}),0.);
-        vec3 cc=uPal[12]*(.75+.35*exp(-h*4.))+uPal[13]*uMoonI*(exp(-ang*3.2)*.30+exp(-ang*11.)*.28)*(1.-.9*ec)+uPal[15]*pow(gl,3.)*exp(-h*4.5)*.62;c=mix(c,cc,k*.58);}
+        vec3 cc=uPal[12]*(.75+.35*exp(-h*4.))+uPal[13]*uMoonI*(exp(-ang*3.2)*.30+exp(-ang*11.)*.28)*(1.-.9*ec)*(1.-.5*uMoonQ)+uPal[15]*pow(gl,3.)*exp(-h*4.5)*.62;c=mix(c,cc,k*.58);}
       gl_FragColor=vec4(max(c,0.),1.);}`
     });
     const o = new T2.Mesh(new T2.SphereGeometry(1, 48, 32), m);
@@ -9130,6 +9132,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.txt = txt;
       q.textContent = "";
       this.W = [];
+      q.style.fontSize = "";
       const L2 = txt.split(" / ");
       L2.forEach((ln) => {
         const d = L2.length > 1 ? document.createElement("span") : q;
@@ -9147,19 +9150,29 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       });
       b.classList.toggle("long", this.W.length > 22);
       a.textContent = "";
-      by.split(" ").forEach((w, i) => {
-        if (i) a.append(" ");
-        if (w.includes("-")) {
-          const n2 = document.createElement("span");
-          n2.style.whiteSpace = "nowrap";
-          n2.textContent = w;
-          a.append(n2);
-        } else a.append(w);
+      const parts = by.split(/, (?=trans\.)/);
+      parts.forEach((pt, i) => {
+        if (i) a.append(", ");
+        const n2 = document.createElement("span");
+        if (pt.length <= 40) n2.style.whiteSpace = "nowrap";
+        else pt.split(" ").forEach((w, k) => {
+          if (k) n2.append(" ");
+          if (w.includes("-")) {
+            const m = document.createElement("span");
+            m.style.whiteSpace = "nowrap";
+            m.textContent = w;
+            n2.append(m);
+          } else n2.append(w);
+        });
+        if (pt.length <= 40) n2.textContent = pt;
+        a.append(n2);
       });
       b.style.transition = "";
+      b.style.opacity = "";
       b.classList.remove("on", "calm");
       void b.offsetWidth;
       b.classList.add("on");
+      this.fit(q);
       this.t = 0;
       this.P = [];
       this.done = false;
@@ -9167,9 +9180,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         b.classList.add("calm");
         this.W.forEach((w) => w.el.style.cssText = "");
         a.style.cssText = "";
-        $("#qdim").style.opacity = "";
-        this.done = true;
         this.clear();
+        this.draw();
+        if (skip) this.at(99);
         return;
       }
       const n = this.W.length, g = Math.min(0.17, 3.4 / n), R2 = seeded(hash(txt)), br = b.getBoundingClientRect(), M2 = 90, dpr = Math.min(2, devicePixelRatio || 1);
@@ -9181,12 +9194,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.dpr = dpr;
       this.ox = br.left - M2;
       this.oy = br.top - M2;
-      const cs = getComputedStyle(q), fs = parseFloat(cs.fontSize), font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, st = Math.max(3, fs / 9), oc = document.createElement("canvas"), x = oc.getContext("2d", { willReadFrequently: true });
+      const cs = getComputedStyle(q), fs = parseFloat(cs.fontSize), font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, st = Math.max(2, fs / 13), oc = document.createElement("canvas"), x = oc.getContext("2d", { willReadFrequently: true });
       this.W.forEach((w, i) => {
         const r = w.el.getBoundingClientRect();
         w.s = 0.35 + i * g + R2() * 0.08;
         w.el.style.opacity = 0;
-        w.el.style.filter = "blur(3px)";
+        w.el.style.filter = "blur(1.6px)";
         const W2 = Math.ceil(r.width) + 6, Hh = Math.ceil(r.height) + 6;
         oc.width = W2;
         oc.height = Hh;
@@ -9198,21 +9211,32 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         const d = x.getImageData(0, 0, W2, Hh).data;
         const pts = [];
         for (let yy = st / 2; yy < Hh; yy += st) for (let xx = st / 2; xx < W2; xx += st) {
-          const jx = xx + (R2() - 0.5) * st * 0.7, jy = yy + (R2() - 0.5) * st * 0.7, k = ((jy | 0) * W2 + (jx | 0)) * 4 + 3;
-          if (d[k] > 110) pts.push([jx, jy]);
+          const jx = xx + (R2() - 0.5) * st * 0.6, jy = yy + (R2() - 0.5) * st * 0.6, k = ((jy | 0) * W2 + (jx | 0)) * 4 + 3;
+          if (d[k] > 120) pts.push([jx, jy]);
         }
-        while (pts.length > Math.max(6, w.el.textContent.length * 5)) pts.splice(R2() * pts.length | 0, 1);
-        const dx = (R2() - 0.5) * 60, dy = (R2() - 0.5) * 30 - 10;
+        while (pts.length > Math.max(8, w.el.textContent.length * 22)) pts.splice(R2() * pts.length | 0, 1);
+        const cx = W2 / 2;
         for (const [px, py] of pts) {
-          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 16 + R2() * 40;
-          this.P.push({ tx, ty, x0: tx + dx + Math.cos(an) * rr, y0: ty + dy + Math.sin(an) * rr * 0.7, bx: (R2() - 0.5) * 26, by: (R2() - 0.5) * 18, s: w.s + R2() * 0.35, z: 0.7 + R2() * 0.7, tw: R2() * 6.283 });
+          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 10 + Math.pow(R2(), 0.7) * 46, lx = (px - cx) * 0.35;
+          this.P.push({ tx, ty, x0: tx + lx + Math.cos(an) * rr, y0: ty + Math.sin(an) * rr * 0.9 - 4, bx: (R2() - 0.5) * 16, by: (R2() - 0.5) * 12, s: w.s + R2() * 0.3, z: 0.7 + R2() * 0.5, tw: R2() * 6.283 });
         }
       });
-      this.end = this.W[n - 1].s + 2.3;
+      this.end = this.W[n - 1].s + 2.35;
       a.style.opacity = 0;
-      a.style.filter = "blur(3px)";
+      a.style.filter = "blur(1.6px)";
       if (skip) this.at(99);
       else this.draw();
+    }
+    // phones: a verse line that would wrap is set a little smaller (down to 20 px) so each line of the poem stays one line where it can
+    fit(q) {
+      const ln = [...q.querySelectorAll(".ln")];
+      if (!ln.length || innerWidth > 600) return;
+      let f = parseFloat(getComputedStyle(q).fontSize);
+      const wraps = () => ln.some((l) => l.getBoundingClientRect().height > (parseFloat(getComputedStyle(q).lineHeight) || f * 1.25) * 1.5);
+      while (f > 20.4 && wraps()) {
+        f -= 0.5;
+        q.style.fontSize = f + "px";
+      }
     }
     step(dt) {
       if (this.on && !this.done) {
@@ -9227,16 +9251,24 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.draw();
     }
     draw() {
-      const t = this.t, a = $("#qa"), cv = $("#qs"), x = cv.getContext("2d");
+      const t = this.t, a = $("#qa"), cv = $("#qs"), b = $("#quote");
+      if (this.calm) {
+        const o = ss5(0, 1.2, t);
+        b.style.opacity = o.toFixed(3);
+        $("#qdim").style.opacity = ss5(0, 1, t).toFixed(3);
+        if (t > 1.2) this.done = true;
+        return;
+      }
+      const x = cv.getContext("2d");
       for (const w of this.W) {
-        const u = t - w.s, o = ss5(1.45, 2.5, u);
+        const u = t - w.s, o = ss5(1.55, 2.25, u);
         w.el.style.opacity = o.toFixed(3);
-        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 3).toFixed(2) + "px)";
+        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 1.6).toFixed(2) + "px)";
       }
       $("#qdim").style.opacity = ss5(0, 2.4, t).toFixed(3);
-      const ao = ss5(this.end, this.end + 1.8, t);
+      const ao = ss5(this.end - 0.3, this.end + 1.5, t);
       a.style.opacity = ao.toFixed(3);
-      a.style.filter = ao > 0.995 ? "" : "blur(" + ((1 - ao) * 3).toFixed(2) + "px)";
+      a.style.filter = ao > 0.995 ? "" : "blur(" + ((1 - ao) * 1.6).toFixed(2) + "px)";
       x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       x.clearRect(0, 0, cv.width, cv.height);
       if (t > this.end + 2) {
@@ -9247,11 +9279,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const im2 = sprite();
       for (const p of this.P) {
         const u = t - p.s;
-        if (u <= 0 || u > 2.7) continue;
-        const k = ss5(0, 1.95, u), al = ss5(0, 0.55, u) * (1 - ss5(1.55, 2.6, u)) * (0.72 + 0.28 * Math.sin(p.tw + t * 2.6));
+        if (u <= 0 || u > 2.75) continue;
+        const k = ss5(0, 1.6, u), al = (0.3 + 0.7 * ss5(0.5, 1.6, u)) * ss5(0, 0.4, u) * (1 - ss5(1.95, 2.7, u)) * (0.8 + 0.2 * Math.sin(p.tw + t * 2.6));
         if (al < 0.01) continue;
-        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (1.5 - 0.55 * k) * p.z * 2.6;
-        x.globalAlpha = al * 0.8;
+        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (2.7 - 1.05 * k) * p.z * 2.1;
+        x.globalAlpha = Math.min(1, al * 0.85);
         x.drawImage(im2, px - r, py - r, 2 * r, 2 * r);
       }
       x.globalAlpha = 1;
@@ -9264,7 +9296,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (!this.on) return;
       this.on = false;
       this.done = true;
-      $("#quote").classList.remove("on");
+      const b = $("#quote");
+      b.style.opacity = "";
+      b.classList.remove("on");
     }
   };
   var Mote = class {
@@ -9290,6 +9324,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.ph = "fly";
       this.p1 = to();
       this.el && this.el.classList.add("on");
+      const w = $("#wisdom");
+      w && w.classList.add("gave");
       this.arrived = new Promise((r) => this.ok = r);
       this.render();
       return this.arrived;
@@ -9310,6 +9346,40 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, sg = b.x > a.x ? -1 : 1, cx = (a.x + b.x) / 2 + sg * (b.y - a.y) * 0.42, cy = (a.y + b.y) / 2 - sg * (b.x - a.x) * 0.3 - 30;
       return { x: (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * cx + e * e * b.x, y: (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * cy + e * e * b.y };
     }
+    // the path of light: a dense run of soft glows along the arc behind the head, thinning and fading with age; after arrival it flows on into the horse
+    trail(t, grow, fo) {
+      let c = this.cv;
+      if (!c) {
+        if (!this.el) return;
+        c = this.cv = document.createElement("canvas");
+        this.el.prepend(c);
+      }
+      const dpr = Math.min(1.5, devicePixelRatio || 1), W2 = innerWidth, Hh = innerHeight;
+      if (c.width !== Math.ceil(W2 * dpr) || c.height !== Math.ceil(Hh * dpr)) {
+        c.width = Math.ceil(W2 * dpr);
+        c.height = Math.ceil(Hh * dpr);
+      }
+      const x = c.getContext("2d");
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.clearRect(0, 0, W2, Hh);
+      const LEN = 0.95, u1 = Math.min(t, this.D), u0 = t - LEN;
+      if (u1 <= u0 || fo < 0.01) {
+        this.drawn = 0;
+        return;
+      }
+      this.drawn = 1;
+      x.globalCompositeOperation = "lighter";
+      const im2 = sprite(), N = 40;
+      for (let i = 0; i <= N; i++) {
+        const u = u0 + (u1 - u0) * i / N;
+        if (u < 0) continue;
+        const k = (t - u) / LEN, p = this.pos(u), r = (15 - 9 * k) * grow, al = Math.pow(1 - k, 1.5) * 0.4 * fo * ss5(0, 0.12, u);
+        if (al < 5e-3) continue;
+        x.globalAlpha = al;
+        x.drawImage(im2, p.x - r, p.y - r, 2 * r, 2 * r);
+      }
+      x.globalAlpha = 1;
+    }
     render() {
       if (!this.el || !this.ph) return;
       this.p1 = this.to();
@@ -9323,28 +9393,32 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       if (this.ph === "hold" && t > this.D + 14) this.release();
       const h = t - this.D, fd = this.ph === "fade" ? this.f : 0, P = this.p1;
-      const take = ss5(-0.1, 0.3, h) * (1 - ss5(0.55, 1.8, h));
-      this.onRim(take * (this.calm ? 0.9 : 1.6));
-      if (this.b) set(this.b, P.x, P.y + 6, 0.75 + 0.5 * ss5(0, 1.8, h), take * (this.calm ? 0.6 : 0.85));
+      const take = ss5(-0.15, 0.35, h) * (1 - ss5(0.7, 2.1, h));
+      this.onRim(take * (this.calm ? 1.4 : 3));
+      if (this.b) set(this.b, P.x, P.y + 10, 0.7 + 0.55 * ss5(-0.1, 1.6, h), take * (this.calm ? 0.55 : 0.8));
       if (this.calm) {
         const o = this.ph === "fade" ? 1 - ss5(0, 0.9, fd) : ss5(0, this.D, t);
-        set(g[0], P.x, P.y, 1, o * 0.9);
+        set(g[0], P.x, P.y, 1.2, o * 0.6);
         for (let i = 1; i < g.length; i++) set(g[i], 0, 0, 1, 0);
-        if (this.ph === "fade" && fd > 1.9) this.stop();
+        if (this.ph === "fade" && fd > 2.2) this.stop();
         return;
       }
-      const fly = this.ph === "fly", p = this.pos(t), grow = 0.8 + 0.45 * ss5(0.35, 1, t / this.D), pulse = fly ? 1 : 1 + 0.06 * Math.sin(h * 3.2), fo = 1 - ss5(0, 0.8, fd);
-      set(g[0], p.x, p.y, grow * pulse * (1 - 0.35 * ss5(0, 0.8, fd)), fo * (0.55 + 0.45 * ss5(0, 0.3, t)));
+      const fly = this.ph === "fly", p = this.pos(t), grow = 0.8 + 0.4 * ss5(0.35, 1, t / this.D), hb = ss5(0, 0.7, h), fo = 1 - ss5(0, 1, fd);
+      set(g[0], p.x, p.y, grow * (1 + 1.1 * hb), fo * (0.62 + 0.38 * ss5(0, 0.25, t)) * (1 - 0.62 * hb));
+      this.trail(t, grow, 1 - ss5(0, 0.5, fd));
       const n = g.length;
       for (let i = 1; i < n; i++) {
-        const u = t - i * 0.05, q = this.pos(u), [jx, jy, tw] = this.j[i], k = i / n, sp = 3 + 9 * k, o = Math.pow(1 - k, 1.1) * 0.95 * ss5(0, 0.15, u) * (0.65 + 0.35 * Math.sin(tw + t * 7)) * (1 - ss5(0, 0.5, h));
-        set(g[i], q.x + jx * sp, q.y + jy * sp + 10 * k * k, (1.15 - 0.6 * k) * grow, o * fo);
+        const u = t - 0.12 - i * 0.06, q = this.pos(u), [jx, jy, tw] = this.j[i], k = i / n, sp = 5 + 14 * k, o = Math.pow(1 - k, 0.9) * 0.85 * ss5(0, 0.15, u) * (0.6 + 0.4 * Math.sin(tw + t * 6)) * (1 - ss5(-0.2, 0.7, h));
+        set(g[i], q.x + jx * sp, q.y + jy * sp + 16 * k * k, (1 - 0.5 * k) * grow, o * fo);
       }
-      if (this.ph === "fade" && fd > 1.9) this.stop();
+      if (this.ph === "fade" && fd > 2.2) this.stop();
     }
     stop() {
       this.ph = "";
       this.onRim(0);
+      const w = $("#wisdom");
+      w && w.classList.remove("gave");
+      if (this.cv) this.cv.getContext("2d").clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.el) {
         this.el.classList.remove("on");
         this.g.forEach((e) => e.style.opacity = 0);
@@ -9353,24 +9427,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
   function moonShade(S2, U2, TH, on, dt, k = 1) {
-    const el = $("#qmoon");
-    if (!el) return;
     const st = moonShade, v = st.v || (st.v = new TH.Vector3()), c = S2.cam;
     let want = 0;
     if (on) {
       v.copy(S2.moonDir).multiplyScalar(500).add(c.position).project(c);
       if (v.z < 1 && Math.abs(v.x) < 1.3 && Math.abs(v.y) < 1.3) {
-        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, b = $("#quote").getBoundingClientRect(), m = r * 3;
+        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, b = $("#quote").getBoundingClientRect(), m = Math.max(60, r * 4);
         want = x > b.left - m && x < b.right + m && y > b.top - m && y < b.bottom + m ? 1 : 0;
-        const d = Math.max(90, r * 9);
-        el.style.width = el.style.height = d.toFixed(0) + "px";
-        el.style.margin = (-d / 2).toFixed(0) + "px 0 0 " + (-d / 2).toFixed(0) + "px";
-        el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
       }
     }
     st.o = dt < 0 ? want : (st.o || 0) + (want - (st.o || 0)) * Math.min(1, dt * 0.9);
     if (!on && st.o < 0.01) st.o = 0;
-    el.style.opacity = (st.o * k).toFixed(3);
+    U2.uMoonQ.value = st.o * k;
   }
 
   // src/main.js
@@ -9704,14 +9772,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         return +app.qg.end.toFixed(2);
       },
       breathe: (p) => {
-        const b = $2("#wisdom");
+        const b = $2("#wisdom"), an = b.getAnimations({ subtree: true }).filter((a) => a.animationName !== "turn");
         if (p == null) {
-          b.classList.remove("still");
+          an.forEach((a) => a.play());
           return;
         }
-        b.style.setProperty("--ph", p % 1);
-        b.classList.add("still");
+        b.style.setProperty("--ph", 0);
+        an.forEach((a) => {
+          a.currentTime = p % 1 * 5500;
+          a.pause();
+        });
       },
+      /* sets the breathing clock itself, so the phase is exact */
       light: (t) => {
         const m = app.mote;
         if (!m.ph || m.ph === "fade" || !m.dev) {
@@ -9740,7 +9812,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         app.hush();
         if (now) moonShade(S, U, T14, false, -1);
       },
-      moon: () => +$2("#qmoon").style.opacity || 0,
+      moon: () => +U.uMoonQ.value.toFixed(3),
       showing: () => app.qg.on,
       gathering: () => app.qg.on && !app.qg.done,
       longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a),
@@ -9984,7 +10056,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     document.addEventListener("visibilitychange", () => {
       if (snd.ready) document.hidden ? snd.x.suspend() : snd.on && snd.x.resume();
     });
-    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 400 20px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0);
+    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 500 20px "Cormorant Garamond"', '600 15px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0);
     const open = () => {
       document.body.dataset.s = "title";
       opening(S, app.home, calm, () => {
