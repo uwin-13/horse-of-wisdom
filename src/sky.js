@@ -204,17 +204,17 @@ export function sky(scene, renderer) {
       // moon
       float md=dot(d,uMoonDir),ang=acos(clamp(md,-1.,1.)),R=mR();
       float ha=.030/(ang*ang*34.+.10)*.20+exp(-ang*5.)*.045;
-      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.2*uMoonQ); // behind a quote the moon is softened, not blacked out: halo to ~80% (round 4)
+      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.4*uMoonQ); // behind a quote the moon is softened, not blacked out: halo to ~80% (round 4)
       if(uAirV.y>.002&&ang<.62){float x=(ang-.384)/.030;c+=mix(vec3(.60,.42,.36),vec3(.40,.52,.72),smoothstep(-.6,1.2,x))*exp(-x*x*(x<0.?3.2:.42))*uAirV.y*.019*smoothstep(0.,.2,e)*uMoonI*(1.-ec)*(1.-sp);}
       vec3 mx=normalize(cross(uMoonDir,vec3(0,1,0))),my=cross(mx,uMoonDir);vec2 m=vec2(dot(d,mx),dot(d,my))/sin(R);float ml=length(m);
-      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R||ec>.001)){
+      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R+.55*uMoonQ||ec>.001)){
         float hid=0.,bead=0.;vec2 bd=vec2(.7071,.7071);
         if(ec>.001){float s=smoothstep(.10,.94,ec);vec2 o=-bd*mix(2.25,.018,s);float dk=length(m-o)/1.018;float aw=pxa/R+.004;hid=smoothstep(1.+aw,1.-aw,dk);
           float tot=smoothstep(.80,1.,ec);if(ml<11.)c+=corona(m,ml,R,tot)*(1.-g.a)*smoothstep(11.,6.,ml);
           bead=smoothstep(.72,.97,ec);}
-        float cv=smoothstep(1.+pxa/R*.8,1.-pxa/R*.8,ml);
+        float qw=pxa/R*.8+.5*uMoonQ,cv=smoothstep(1.+qw,1.-qw,ml);
         if(cv>0.){float b=textureLod(uMoonT,m*.5/1.02+.5,max(0.,log2(376.*pxa/R))).r;float bg=smoothstep(.04,.10,R)*(1.-smoothstep(0.,.3,ec));b=pow(b,mix(1.45,1.6,bg));b=mix(b,.8,.8*uMoonQ); /* round 4: behind a quote the maria fade out, so the moon stays a soft luminous disc, never a grey stain */
-          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-.08*uMoonQ;c=mix(c,k,cv*(1.-g.a));}
+          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-uMoonQ*(.9-.22*exp(-ml*ml*3.)); /* round 5: behind a quote the moon is veiled as if by thin cloud: a soft-edged glow, brightest at its heart, dim enough that no letter over it loses its light */c=mix(c,k,cv*(1.-g.a));}
         if(bead>0.){vec2 q=m-bd*1.0;float k=dot(q,q);float rim=exp(-abs(ml-1.)*70.)*pow(max(dot(m/max(ml,1e-3),bd),0.),26.);
           c+=(vec3(1.,.95,.88)*(exp(-k*260.)*3.2+exp(-k*26.)*.36+.010/(k+.05)*exp(-k*1.6))+vec3(1.,.93,.85)*rim*1.4)*bead*(1.-g.a);}
       }

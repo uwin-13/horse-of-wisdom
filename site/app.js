@@ -427,17 +427,17 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
       // moon
       float md=dot(d,uMoonDir),ang=acos(clamp(md,-1.,1.)),R=mR();
       float ha=.030/(ang*ang*34.+.10)*.20+exp(-ang*5.)*.045;
-      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.2*uMoonQ); // behind a quote the moon is softened, not blacked out: halo to ~80% (round 4)
+      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.4*uMoonQ); // behind a quote the moon is softened, not blacked out: halo to ~80% (round 4)
       if(uAirV.y>.002&&ang<.62){float x=(ang-.384)/.030;c+=mix(vec3(.60,.42,.36),vec3(.40,.52,.72),smoothstep(-.6,1.2,x))*exp(-x*x*(x<0.?3.2:.42))*uAirV.y*.019*smoothstep(0.,.2,e)*uMoonI*(1.-ec)*(1.-sp);}
       vec3 mx=normalize(cross(uMoonDir,vec3(0,1,0))),my=cross(mx,uMoonDir);vec2 m=vec2(dot(d,mx),dot(d,my))/sin(R);float ml=length(m);
-      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R||ec>.001)){
+      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R+.55*uMoonQ||ec>.001)){
         float hid=0.,bead=0.;vec2 bd=vec2(.7071,.7071);
         if(ec>.001){float s=smoothstep(.10,.94,ec);vec2 o=-bd*mix(2.25,.018,s);float dk=length(m-o)/1.018;float aw=pxa/R+.004;hid=smoothstep(1.+aw,1.-aw,dk);
           float tot=smoothstep(.80,1.,ec);if(ml<11.)c+=corona(m,ml,R,tot)*(1.-g.a)*smoothstep(11.,6.,ml);
           bead=smoothstep(.72,.97,ec);}
-        float cv=smoothstep(1.+pxa/R*.8,1.-pxa/R*.8,ml);
+        float qw=pxa/R*.8+.5*uMoonQ,cv=smoothstep(1.+qw,1.-qw,ml);
         if(cv>0.){float b=textureLod(uMoonT,m*.5/1.02+.5,max(0.,log2(376.*pxa/R))).r;float bg=smoothstep(.04,.10,R)*(1.-smoothstep(0.,.3,ec));b=pow(b,mix(1.45,1.6,bg));b=mix(b,.8,.8*uMoonQ); /* round 4: behind a quote the maria fade out, so the moon stays a soft luminous disc, never a grey stain */
-          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-.08*uMoonQ;c=mix(c,k,cv*(1.-g.a));}
+          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-uMoonQ*(.9-.22*exp(-ml*ml*3.)); /* round 5: behind a quote the moon is veiled as if by thin cloud: a soft-edged glow, brightest at its heart, dim enough that no letter over it loses its light */c=mix(c,k,cv*(1.-g.a));}
         if(bead>0.){vec2 q=m-bd*1.0;float k=dot(q,q);float rim=exp(-abs(ml-1.)*70.)*pow(max(dot(m/max(ml,1e-3),bd),0.),26.);
           c+=(vec3(1.,.95,.88)*(exp(-k*260.)*3.2+exp(-k*26.)*.36+.010/(k+.05)*exp(-k*1.6))+vec3(1.,.93,.85)*rim*1.4)*bead*(1.-g.a);}
       }
@@ -2442,7 +2442,7 @@ vec3 hairLit(vec3 t,vec3 n,vec3 v,vec3 b,float sh,float ao,float glow){ao=clamp(
         float lk=mix(vK.z<.5?.62:vK.x,vK.x,smoothstep(.06,.42,t)),deep=vK.y,ks=(tone-.5)*.10+(lk-.5)*.07;bool fl=vK.z>.5&&vK.z<1.5;
         vec3 b=mix(vec3(.50,.49,.475),vec3(.90,.89,.87),clamp(tone*.55+(vK.z>1.5?.25+.2*lk:lk*.45),0.,1.));b*=mix(vec3(.90,.895,.90),vec3(1.),smoothstep(0.,.30,t));if(vK.z>1.5)b*=mix(vec3(.84,.84,.86),vec3(1.),smoothstep(.0,.4,t)*.6+.4*lk);
         float ao=mix(1.,mix(vK.z>1.5?.66:.30,1.,smoothstep(.08,.85,deep)),smoothstep(.04,.34,t*vK.w))*(.70+.34*tone)*mix(.82,1.,lk);
-        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03+vec3(.8,.84,.96)*uWash.y*smoothstep(.2,1.,uWash.x)*.14;
+        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03+vec3(.8,.84,.96)*uWash.y*smoothstep(.2,1.,uWash.x)*.3;
         vec3 sg=mix(vec3(.30,.55,1.),vec3(1.,.84,.6),vI.y*vI.y)*(.30+.9*pow(.5+.5*sin(t*7.-uT*3.+vI.y*30.),4.))*(1.-.4*t);c=mix(c,sg*(.55+.6*tone),uStar);if(uGone>0.)c+=vec3(.4,.6,1.)*uGone*.25;gl_FragColor=vec4(c,al);}`;
       this.hairMesh = new T8.Mesh(g, new T8.ShaderMaterial({ side: T8.DoubleSide, alphaToCoverage: true, uniforms: this.hu, vertexShader: body, fragmentShader: frag }));
       this.hairMesh.frustumCulled = false;
@@ -3200,7 +3200,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         vec3 ml=(viewMatrix*vec4(uMoonDir,0.)).xyz;vec3 nr=normalize(mix(n0,normal,.35));float rim=pow(1.-max(dot(nr,Vd),0.),2.4)*smoothstep(-.35,.6,dot(nr,ml));
         {vec3 wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*uHS*vec3(.125,.148,.140)*smoothstep(.3,-.8,wn.y)*smoothstep(.1,.5,ao)*smoothstep(1.5,.75,vRest.y)*(1.-hd);} // light off the grass
         outgoingLight+=vec3(.50,.64,.88)*rim*.30*(1.-.8*vReg.y)*mix(.4,1.,ao)+vec3(.9,.93,1.)*fr*uHover*.22;
-        if(uWash.y>.001){float wd=length((vRest-vec3(0.,1.42,.42))*vec3(1.,1.15,1.))-uWash.x;outgoingLight+=vec3(.9,.93,1.)*uWash.y*smoothstep(.45,1.05,vRest.y)*(exp(-wd*wd*14.)*(.04+.46*fr)+smoothstep(.2,-.5,wd)*(.01+.1*fr));} // round 4: the Wisdom light spreading from the withers over the coat, brightest along the outline
+        if(uWash.y>.001){float wd=length((vRest-vec3(0.,1.42,.42))*vec3(1.,1.15,1.))-uWash.x;outgoingLight+=vec3(.9,.93,1.)*uWash.y*smoothstep(.45,1.05,vRest.y)*(exp(-wd*wd*14.)*(.08+.58*fr)+smoothstep(.2,-.5,wd)*(.02+.12*fr));} /* round 5: a little stronger, so the bloom along the neck and mane reads */ // round 4: the Wisdom light spreading from the withers over the coat, brightest along the outline
         outgoingLight*=1.+clamp(dot(normal-n0,normalize(vec3(.50,.78,.30))),-.5,.5)*.70;
         {float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(L-.32,0.)*1.1;} // keep form in full moonlight
         if(uStar>.001){vec2 sc=gl_FragCoord.xy/uRes.y;vec3 sp=vec3(.006,.010,.030)+vec3(.03,.085,.21)*smoothstep(.40,.8,fbm(sc*4.+vec2(uT*.06,0.)))+vec3(.22,.07,.16)*pow(smoothstep(.45,.85,fbm(sc*6.+9.-uT*.04)),2.);
@@ -9224,11 +9224,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
           const jx = xx + (R2() - 0.5) * st * 0.6, jy = yy + (R2() - 0.5) * st * 0.6, k = ((jy | 0) * W2 + (jx | 0)) * 4 + 3;
           if (d[k] > 120) pts.push([jx, jy]);
         }
-        while (pts.length > Math.max(4, w.el.textContent.length * 5)) pts.splice(R2() * pts.length | 0, 1);
+        while (pts.length > Math.max(6, w.el.textContent.length * 8)) pts.splice(R2() * pts.length | 0, 1);
         const cx = W2 / 2;
         for (const [px, py] of pts) {
-          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 14 + Math.pow(R2(), 0.7) * 50, lx = (px - cx) * 0.35;
-          this.P.push({ tx, ty, x0: tx + lx + Math.cos(an) * rr, y0: ty + Math.sin(an) * rr * 0.9 - 4, bx: (R2() - 0.5) * 18, by: (R2() - 0.5) * 14, s: w.s + R2() * 0.25, z: 0.8 + R2() * 0.5, tw: R2() * 6.283 });
+          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 18 + Math.pow(R2(), 0.7) * 46, lx = (px - cx) * 0.5;
+          this.P.push({ tx, ty, x0: tx + lx + Math.cos(an) * rr, y0: ty + Math.sin(an) * rr * 0.8, bx: (R2() - 0.5) * 12, by: (R2() - 0.5) * 10, s: w.s + R2() * 0.25, z: 0.8 + R2() * 0.5, tw: R2() * 6.283 });
         }
       });
       this.end = this.W[n - 1].s + 2.05;
@@ -9271,10 +9271,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       const x = cv.getContext("2d");
       for (const w of this.W) {
-        const u = t - w.s, o = ss5(1.05, 1.95, u), gl = o * (1 - ss5(1.6, 2.6, u));
+        const u = t - w.s, o = ss5(1.2, 2.05, u), gl = o * (1 - ss5(1.7, 2.7, u)), dk = o * o * o;
         w.el.style.opacity = o.toFixed(3);
-        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 2.2).toFixed(2) + "px)";
-        w.el.style.textShadow = gl > 0.01 ? "0 0 " + (6 + 8 * (1 - o)).toFixed(1) + "px rgba(255,250,236," + (gl * 0.55).toFixed(3) + "),0 0 24px rgba(2,5,12,.95),0 0 10px rgba(2,5,12,.8)" : "";
+        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 2).toFixed(2) + "px)";
+        w.el.style.textShadow = o > 0.995 && gl < 0.01 ? "" : (gl > 0.01 ? "0 0 " + (5 + 8 * (1 - o)).toFixed(1) + "px rgba(255,250,236," + (gl * 0.6).toFixed(3) + ")," : "") + "0 0 24px rgba(2,5,12," + (0.95 * dk).toFixed(3) + "),0 0 10px rgba(2,5,12," + (0.8 * dk).toFixed(3) + "),0 0 3px rgba(2,5,12," + (0.75 * dk).toFixed(3) + ")";
       }
       $("#qdim").style.opacity = ss5(0, 2.4, t).toFixed(3);
       const ao = ss5(this.end - 0.3, this.end + 1.5, t);
@@ -9282,7 +9282,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       a.style.filter = ao > 0.995 ? "" : "blur(" + ((1 - ao) * 1.6).toFixed(2) + "px)";
       x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       x.clearRect(0, 0, cv.width, cv.height);
-      if (t > this.end + 2) {
+      if (t > this.end + 2.4) {
         this.done = true;
         this.W.forEach((w) => w.el.style.textShadow = "");
         return;
@@ -9291,11 +9291,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const im2 = sprite();
       for (const p of this.P) {
         const u = t - p.s;
-        if (u <= 0 || u > 2.1) continue;
-        const k = ss5(0, 1.5, u), al = (0.35 + 0.65 * ss5(0.3, 1.1, u)) * ss5(0, 0.4, u) * (1 - ss5(1.15, 1.95, u)) * (0.78 + 0.22 * Math.sin(p.tw + t * 2.6));
+        if (u <= 0 || u > 2.4) continue;
+        const k = ss5(0, 1.35, u), land = ss5(1.05, 1.35, u) * (1 - ss5(1.35, 1.9, u)), al = ss5(0, 0.35, u) * (0.4 + 0.6 * ss5(0.5, 1.3, u)) * (1 - ss5(1.6, 2.35, u)) * (0.85 + 0.15 * Math.sin(p.tw + t * 2.6)) * (1 + 0.5 * land);
         if (al < 0.01) continue;
-        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (2.8 - 0.9 * k) * p.z * 2.1;
-        x.globalAlpha = Math.min(1, al * 0.85);
+        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (2.7 - 1.1 * k + 1.1 * land) * p.z * 2.1;
+        x.globalAlpha = Math.min(1, al * 0.9);
         x.drawImage(im2, px - r, py - r, 2 * r, 2 * r);
       }
       x.globalAlpha = 1;
@@ -9329,7 +9329,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       } else this.g = [];
       const R2 = seeded(911);
       this.M = [];
-      for (let i = 0; i < 90; i++) this.M.push({ u: (i + R2() * 0.8) / 90, a: R2() * 6.283, d: 0.35 + R2(), z: 0.5 + R2(), tw: R2() * 6.283, l: 0.9 + R2() * 0.7, f: 0.4 + R2() * 0.9 });
+      for (let i = 0; i < 90; i++) this.M.push({ u: (i + R2() * 0.8) / 90, a: R2() * 6.283, d: 0.35 + R2(), z: 0.5 + R2(), tw: R2() * 6.283, l: 1.3 + R2() * 1.1, f: 0.3 + R2() * 0.6 });
     }
     fly(from, to) {
       this.p0 = from;
@@ -9357,10 +9357,11 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (this.ph === "fade") this.f += dt;
       this.render();
     }
-    // a cubic curve: out of the button upward, then down onto the withers from above (from the corner on wide screens; on phones it swings out to the side first)
+    // round 5: a low, gentle arc that heads for the horse from the start: it rises a little above the straight line (its top about the height of the tree line,
+    // never up over the horizon islands) and settles onto the withers from slightly above. On phones (button below the horse) it bows out a little to the side
     pos(t) {
-      const e = ss5(0, 1, Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, W2 = innerWidth, Hh = innerHeight, wide = W2 > 600, sd2 = wide ? a.x >= b.x ? 1 : -1 : 1;
-      const c1x = wide ? a.x + sd2 * 0.03 * W2 : a.x + sd2 * 0.62 * W2, c1y = a.y - (wide ? 0.42 : 0.2) * Hh, c2x = b.x + sd2 * (wide ? 0.15 : 0.3) * W2, c2y = b.y - (wide ? 0.34 : 0.26) * Hh, u = 1 - e;
+      const e = ss5(0, 1, Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, W2 = innerWidth, Hh = innerHeight, wide = W2 > 600, sd2 = a.x >= b.x ? 1 : -1, dx = b.x - a.x, dy = b.y - a.y, lift = wide ? 0.1 * Hh + 0.08 * Math.abs(dx) : 0.06 * Hh;
+      const c1x = a.x + dx * (wide ? 0.3 : 0.05) + (wide ? 0 : sd2 * 0.2 * W2), c1y = a.y + dy * (wide ? 0.55 : 0.35) - lift, c2x = b.x - dx * (wide ? 0.3 : 0.05) + (wide ? 0 : sd2 * 0.16 * W2), c2y = b.y - lift * (wide ? 0.85 : 1.1), u = 1 - e;
       return { x: u * u * u * a.x + 3 * u * u * e * c1x + 3 * u * e * e * c2x + e * e * e * b.x, y: u * u * u * a.y + 3 * u * u * e * c1y + 3 * u * e * e * c2y + e * e * e * b.y };
     }
     // the trail: a faint wide glow just behind the head, and many fine motes left along the curve that drift, twinkle and fade over about a second
@@ -9385,13 +9386,13 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       this.drawn = 1;
       x.globalCompositeOperation = "lighter";
-      const im2 = sprite(), LEN = 0.55, u1 = Math.min(t, this.D);
+      const im2 = sprite(), LEN = 0.85, u1 = Math.min(t, this.D);
       for (let i = 0; i <= 18; i++) {
         const u = u1 - LEN * i / 18;
         if (u < 0) break;
         const k = (t - u) / LEN;
         if (k > 1) continue;
-        const p = this.pos(u), r = (26 - 12 * k) * grow, al = Math.pow(1 - k, 2) * 0.12 * fo * ss5(0, 0.1, u);
+        const p = this.pos(u), r = (34 - 14 * k) * grow, al = Math.pow(1 - k, 1.6) * 0.11 * fo * ss5(0, 0.1, u);
         if (al < 4e-3) continue;
         x.globalAlpha = al;
         x.drawImage(im2, p.x - r, p.y - r, 2 * r, 2 * r);
@@ -9400,7 +9401,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       for (const m of this.M) {
         const u = m.u * this.D, ag = t - u;
         if (ag < 0 || ag > m.l) continue;
-        const p = this.pos(u), sp = s * m.d * (0.25 + ss5(0, m.l, ag) * 1.1), px = p.x + Math.cos(m.a) * sp, py = p.y + Math.sin(m.a) * sp * 0.8 + 14 * m.f * ag * ag;
+        const p = this.pos(u), sp = s * m.d * (0.25 + ss5(0, m.l, ag) * 1.1), px = p.x + Math.cos(m.a) * sp, py = p.y + Math.sin(m.a) * sp * 0.8 + 6 * m.f * ag * ag;
         const al = ss5(0, 0.08, ag) * Math.pow(1 - ag / m.l, 1.2) * (0.65 + 0.35 * Math.sin(m.tw + t * 7)) * fo, r = (2.2 + 2.6 * m.z) * (1 - 0.3 * ag / m.l);
         if (al < 0.01) continue;
         x.globalAlpha = Math.min(1, al);
@@ -9421,8 +9422,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       if (this.ph === "hold" && t > this.D + 14) this.release();
       const h = t - this.D, fd = this.ph === "fade" ? this.f : 0, P = this.p1;
-      this.onWash(0.1 + 2.7 * ss5(-0.08, 1.05, h), ss5(-0.12, 0.12, h) * (1 - ss5(0.75, 1.7, h)) * (this.calm ? 0.45 : 1));
-      const take = ss5(0.1, 0.55, h) * (1 - ss5(0.9, 2.2, h));
+      this.onWash(0.1 + 2.7 * ss5(-0.08, 1.05, h), ss5(-0.12, 0.12, h) * (1 - ss5(1, 2.3, h)) * (this.calm ? 0.45 : 1));
+      const take = ss5(0.1, 0.5, h) * (1 - ss5(1.3, 2.8, h));
       this.onRim(take * (this.calm ? 1 : 1.8));
       if (this.b) set(this.b, P.x, P.y + 10, 0.7 + 0.5 * ss5(-0.1, 1.6, h), ss5(-0.15, 0.3, h) * (1 - ss5(0.5, 1.8, h)) * (this.calm ? 0.4 : 0.6));
       for (let i = 1; i < g.length; i++) set(g[i], 0, 0, 1, 0);
@@ -9435,7 +9436,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       const p = this.pos(t), grow = 0.85 + 0.3 * ss5(0.3, 1, t / this.D), hb = ss5(-0.05, 0.6, h), fo = 1 - ss5(0, 1, fd);
       set(g[0], p.x, p.y, grow * (1 + 0.9 * hb), fo * (0.7 + 0.3 * ss5(0, 0.25, t)) * (1 - 0.9 * hb));
       this.trail(t, grow, 1 - ss5(0, 0.6, fd));
-      if (this.ph === "fade" && fd > 2.2) this.stop();
+      if (this.ph === "fade" && fd > 2.5) this.stop();
     }
     stop() {
       this.ph = "";
@@ -9462,9 +9463,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     if (st.vis > 0) {
       v.copy(S2.moonDir).multiplyScalar(500).add(c.position).project(c);
       if (v.z < 1) {
-        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, b = $("#quote").getBoundingClientRect(), m = Math.max(50, r * 3);
-        const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom), d = Math.hypot(dx, dy);
-        want = 1 - ss5(m * 0.5, m * 1.6, d);
+        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, m = Math.max(34, r * 2.2), kk = innerWidth + "x" + innerHeight + (st.q || "");
+        if (st.rk !== kk) {
+          st.rk = kk;
+          st.rects = [...document.querySelectorAll("#qt .w, #qa span")].map((e) => e.getBoundingClientRect()).filter((r2) => r2.width);
+        }
+        const R2 = st.rects.length ? st.rects : [$("#quote").getBoundingClientRect()];
+        let d = 1e9;
+        for (const b of R2) {
+          const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+          d = Math.min(d, Math.hypot(dx, dy));
+        }
+        want = 1 - ss5(m * 0.45, m * 1.4, d);
       }
     }
     st.o = U2.uMoonQ.value = want * st.vis;
@@ -9695,6 +9705,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     words(txt, by, skip) {
       this.qmv = 0;
       this.qg.show(txt, by, skip);
+      moonShade.q = (moonShade.q || 0) + 1;
       $2("#sr").textContent = txt.replace(/ \/ /g, " ") + " " + by;
     }
     hush() {

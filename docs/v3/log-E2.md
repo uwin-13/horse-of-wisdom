@@ -136,3 +136,42 @@ Checks (round 4)
 - `test/wisdom_input.py size light reduced`: 18 passed, 0 failed (box 114×110 px at 960×540, 123×124 px at 390×844; the light starts 13 px from the button centre, arrives 0 px from the withers point at 1.35 s, transformation at 1.90 s).
 - Speed (test/baseline.sh, SwiftShader): start 539, firwood 569, rim 457 ms per frame (baseline 595/718/513).
 - Captures in dev mode: CSS transitions do not advance there (no animation-frame loop), so a screenshot right after a state change could still show the old look. That is very likely why the grader saw the faded WISDOM label after a press. The ember state (`gave` / `vision`) now applies at once, with no transition.
+
+## Round 5
+
+Fixes from the round 4 grader and tester, in that order.
+
+Quote readability (the one failing check)
+- After the gallop film the moon sat full-bright behind "of the". The moon behind a quote is now veiled as if by a thin cloud: in the sky shader (`uMoonQ`) its edge feathers over half its radius and it falls to about a third of its brightness at the heart and a tenth at the edge, its halo to 60%. It reads as a soft glow (the moon behind cloud), not a grey disc and not a stain. The same code runs in every view, after every film included, because it is worked out per frame from where the moon falls on screen.
+- The closeness is measured from the words, not the whole text block, so a moon next to a short line is left brighter.
+- The low 10th-percentile numbers after gallop came mostly from the thin, anti-aliased strokes of Cormorant 500 at 28.8 px, not from the moon. The verse is now a little larger on computers (`clamp(30px,3.25vw,44px)`, 31 px at 960 wide) and its fill a touch brighter. Pool behind the words a little darker (0.62 at its heart). The words also became a little more legible from across the room, which the brief asked for anyway ("larger, more elegant serif").
+- Results: `quote_contrast.py` all ≥ 4.5 on every measure (lowest: phone moon p95 4.83, rim_islands p95 5.57; was 4.30 and 4.48). `quote_contrast_films.py` all 13 films pass, gallop lowest at 5.43 glyph p10 and 5.41 area p95 (was 1.60 and 4.40).
+
+The gather
+- Dark ghost letters: the word's dark shadow now follows its light (shadow alpha × opacity³), so a half-formed word is only ever faint light, never a dark smudge.
+- The stars visibly land: up to 8 per character, sampled from the letter's own strokes, drift in from a cloud round their letter, flare softly as they land, and go out as the letter's fill comes up under them (fill 1.2 → 2.05 s after the word starts). In the 2x crops the first words are drawn in points of light before they become type.
+
+The button
+- Ring at the low point of the breath stays at 0.84 (was 0.66), and each star has its own soft glow, so the ring reads whole over the grass.
+- Hover is now visible but calm: wider halo, the stars brighten, the label turns white and its letters open slightly.
+- The moon disc glows: no crisp edge (there was a half-pixel gap between the disc and its glow that drew a grey outline), an inner bloom, lighter limb.
+- While the light is out and during the film the button rests at about 40% (ring, label and a softly glowing moon), never a grey dot.
+
+The light
+- Path: a low arc heading for the horse, its top at about tree-line height in the start view (no climb up the right edge, no pass above the islands).
+- The head is a larger, softer orb with a small moon-like disc (no bright point that could flare), and the trail lingers longer.
+- Arrival: the wash over the coat is a little stronger on the body and twice as strong on the mane, and it lasts 1.8 s into the transformation (which still starts 0.5 s after arrival), with the coat's rim after it. So the wash dissolves into the film's first change instead of ending before it.
+
+Grass on the shipped page
+- Confirmed: the sparse grass in the real-input captures is the shipped page's speed governor (src/main.js, end of `boot`): if frames average over 23 ms it steps down quality, including grass to 70% then 45%. SwiftShader triggers it; a real GPU at 60 fps never does. Not E2 code; I left it as it is (it protects calm motion on weak machines) and documented it in hooks-E2.md for the tester.
+
+Choices
+- Veil the moon rather than move the text away from it: the text block is wide enough at 960 px that it cannot always avoid the moon, and moving words around with the camera would not be calm. A veiled moon is a real night sight.
+- Larger verse rather than a heavier weight: Cormorant 600 for the verse would need new font files and looks heavier than the brief's "fine, elegant".
+
+Checks (round 5)
+- `npm run build` OK. `node test/check_quotes.mjs` OK; `src/quotes.js` unchanged.
+- `test/wisdom_input.py a11y size light touch reduced`: 32 passed, 0 failed.
+- `test/quote_contrast.py` and `test/quote_contrast_films.py`: all pass (numbers above).
+- Shipped page loads with no page errors (the only console line is three.js's existing "UniformsUtils" notice).
+- Speed (test/baseline.sh, SwiftShader): start 507, firwood 532, rim 428 ms per frame (baseline 595/718/513).

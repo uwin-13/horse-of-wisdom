@@ -39,7 +39,7 @@ class Director {
   }
   quote(film) { let st = { seen: [] }; try { const v = JSON.parse(localStorage.getItem('horse.quotes.seen')); if (v && Array.isArray(v.seen)) st = v } catch (e) { } const id = pickQuote(film || this.film || this.last, st); try { localStorage.setItem('horse.quotes.seen', JSON.stringify(st)) } catch (e) { } this.words(...qtext(id)) }
   // the words stay until the player clicks, moves the horse, or presses Wisdom again (no timer)
-  words(txt, by, skip) { this.qmv = 0; this.qg.show(txt, by, skip); $('#sr').textContent = txt.replace(/ \/ /g, ' ') + ' ' + by }
+  words(txt, by, skip) { this.qmv = 0; this.qg.show(txt, by, skip); moonShade.q = (moonShade.q || 0) + 1; /* new words: the moon's distance is measured from them afresh */ $('#sr').textContent = txt.replace(/ \/ /g, ' ') + ' ' + by }
   hush() { this.qg.hide() }
   // ---- each frame
   update(dt) {
