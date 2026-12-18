@@ -65,7 +65,7 @@ export const Hair = {
     const key = r => r[12] === 2 ? Math.hypot(r[8], r[9]) : r[6], out = (a, b) => key(a) - key(b); // blended hair is laid from the inside out
     const R1 = rows.filter(r => r[11] === 1), R2 = rows.filter(r => r[11] === 2).sort(out), R0 = rows.filter(r => !r[11]).sort(out), g = geo(9, inst(R1), R1.length), gt = geo(10, inst(R2), R2.length), gs = geo(9, inst(R0), R0.length); this.hairTris = R1.length * 18 + R2.length * 20 + R0.length * 18;
     const L3 = () => [V(), V(), V()]; Object.assign(this.lu3 = {}, { uLD: { value: L3() }, uLC: { value: L3() }, uHS: { value: V() }, uHG: { value: V() } });
-    this.hu = { uTex: { value: this.tex }, uT: U.uT, uMoonDir: U.uMoonDir, uStar: this.u.uStar, uGone: this.u.uGone, uHover: this.u.uHover, uPix: { value: .001 }, uFlow: { value: 0 }, uKeep: { value: 1 }, ...this.lu3 };
+    this.hu = { uTex: { value: this.tex }, uT: U.uT, uMoonDir: U.uMoonDir, uStar: this.u.uStar, uGone: this.u.uGone, uHover: this.u.uHover, uWash: this.u.uWash, uPix: { value: .001 }, uFlow: { value: 0 }, uKeep: { value: 1 }, ...this.lu3 };
     const body = `attribute vec4 s1,s2,s3,s4;uniform sampler2D uTex;uniform float uPix,uT,uFlow,uKeep;varying vec3 vTan,wp,vNo,vSd;varying vec4 vI,vK;varying float vA;
       vec3 nd(float g,float f){float m=${NN - 1}.;f=clamp(f,0.,1.)*m;float i=min(floor(f),m-1.),t=f-i;int gi=int(g+.5),a=int(i);
         vec3 p0=texelFetch(uTex,ivec2(max(a-1,0),gi),0).xyz,p1=texelFetch(uTex,ivec2(a,gi),0).xyz,p2=texelFetch(uTex,ivec2(a+1,gi),0).xyz,p3=texelFetch(uTex,ivec2(min(a+2,${NN - 1}),gi),0).xyz;
@@ -104,13 +104,13 @@ export const Hair = {
         float end=.74+.34*h,wd=mix(.42,.20,smoothstep(.1,1.,t/end))*(.75+.45*h2),e=max(fw*.7,.10),st=(vK.z>1.5?.078*h2+.034*vI.y:.012/max(vK.w,.3)*h2);
         float nr=smoothstep(wd+e,wd-e,abs(f-.5-.16*(h2-.5)))*smoothstep(st,st+.02,t+.002)*smoothstep(end,end-.10,t),fr=mix(.78,.42,smoothstep(.1,1.,t));
         return mix(nr,fr,far)*(1.-pow(abs(x),3.)*mix(.35,1.,far))*vA;\n#endif\n }`.replace(/\\n/g, '\n');
-    const frag = `uniform vec3 uMoonDir;uniform float uStar,uHover,uT,uFlow;${LIGHTS}${NOISE}${cut}${HAIR}
+    const frag = `uniform vec3 uMoonDir;uniform float uStar,uHover,uT,uFlow;uniform vec2 uWash;${LIGHTS}${NOISE}${cut}${HAIR}
       void main(){float tone;float al=strands(tone);float t=vI.x;if(uGone>0.)al*=1.-smoothstep(-.05,0.,uGone*1.75-(vn3(wp*5.5)*.36+vn(vec2(vI.y*90.,t*5.))*.26+vn3(wp*190.)*.43+.1*t));al=clamp(al,0.,1.);if(al<.02)discard; // sliver triangles extrapolate: never blend outside 0..1
         vec3 tn=normalize(vTan),v=normalize(cameraPosition-wp),n=normalize(vNo+normalize(vSd+1e-4)*vI.z*(vI.w>.5?.38:0.)+v*1e-3);n=normalize(n-tn*dot(n,tn)+v*2e-2);
         float lk=mix(vK.z<.5?.62:vK.x,vK.x,smoothstep(.06,.42,t)),deep=vK.y,ks=(tone-.5)*.10+(lk-.5)*.07;bool fl=vK.z>.5&&vK.z<1.5;
         vec3 b=mix(vec3(.50,.49,.475),vec3(.90,.89,.87),clamp(tone*.55+(vK.z>1.5?.25+.2*lk:lk*.45),0.,1.));b*=mix(vec3(.90,.895,.90),vec3(1.),smoothstep(0.,.30,t));if(vK.z>1.5)b*=mix(vec3(.84,.84,.86),vec3(1.),smoothstep(.0,.4,t)*.6+.4*lk);
         float ao=mix(1.,mix(vK.z>1.5?.66:.30,1.,smoothstep(.08,.85,deep)),smoothstep(.04,.34,t*vK.w))*(.70+.34*tone)*mix(.82,1.,lk);
-        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03;
+        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03+vec3(.8,.84,.96)*uWash.y*smoothstep(.2,1.,uWash.x)*.3;
         vec3 sg=mix(vec3(.30,.55,1.),vec3(1.,.84,.6),vI.y*vI.y)*(.30+.9*pow(.5+.5*sin(t*7.-uT*3.+vI.y*30.),4.))*(1.-.4*t);c=mix(c,sg*(.55+.6*tone),uStar);if(uGone>0.)c+=vec3(.4,.6,1.)*uGone*.25;gl_FragColor=vec4(c,al);}`;
     this.hairMesh = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, alphaToCoverage: true, uniforms: this.hu, vertexShader: body, fragmentShader: frag })); this.hairMesh.frustumCulled = false; this.scene.add(this.hairMesh);
     // points of the cards and the single hairs: blended over the solid hair, so every end fades instead of breaking into dots

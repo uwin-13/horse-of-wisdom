@@ -75,4 +75,40 @@ Decision at the merge: the stuck rule from round 6 (held fast, turn toward the m
 
 After merging into v3: build clean; real_input mouse, touch and reduced pass (walked 13.5, 14.4, 13.3 m after the film; no errors); keys_input 35/35, with first hint "Click the horse, or use WASD"; W moves it 5.5 m away from the camera in 3 s; walk at 0.1 s, then trot at 1.25 s; Shift gallops; a 14 px nudge never takes over, a sweep or a click does, a key takes it back; dragging while holding W turns the camera and not the horse. It lies down 29.9 s after the player gets control; it has not moved in the last 3 s; a drag, the wheel or the mouse don't wake it; W has it standing in 2.7 s, then walking. The test now measures the 30 s from the end of the opening glide, where the counter starts. resetTest: 78/78 clean (13 transformations x start and moon lookout x standing, led, lying). Marathon 20 min (after the fix): 17 transformations, 2671 m, 0 samples inside obstacles, nothing stuck, farthest 160.0 m, lowest camera 0.52 m. Glide skip by key: interactive 0.15 s after. Quotes OK. Speed (SwiftShader, no GPU) start/firwood/rim 569/603/491 ms per frame vs 571/594/493 before this merge and 595/718/513 at the v3 baseline.
 
+### E. Wisdom button and quote text: out of rounds, best kept (round 5 of 6)
+
+Areas: button / the press / quote text / majesty and calm. The quotes themselves are logged above.
+
+| Round | Commit | Scores | Failing checks |
+|---|---|---|---|
+| 1 | 24f7297 | 6 6 6.5 7 | a11y role; reduced motion; contrast |
+| 2 | 4dc165b | 7 6 7 7 | one wisdom_input check |
+| 3 | 3f39879 | 7 6 7 7 | none |
+| 4 | 0ef27b6 | 8 7 7 8 | readability over two backgrounds |
+| 5 | 600632d | **8 7 7 8** | none |
+| 6 | 33ddb1f | 8 7 7 8 | readability after one transformation |
+
+A container restart cut round 3's build short. Rounds 1-2 replayed from cache and round 3 started again from the round 2 commit. The partial edits are on branch track-E2-r3-wip, unused.
+
+Merged round 5. The button passes at 8. It is a small moon in a ring of twelve stars with WISDOM beneath, breathing on a 6 s cycle. Still under 8:
+- The press (7): the travelling light is a small hard dot with an evenly dotted trail, and it crosses the screen fast (about 1.3 s).
+- Quote text (7): halfway through the gathering the words look garbled rather than starry; the finished text is praised.
+Also noted: the button's moon is nearly as bright as the real moon, and the dimming hides the real moon while a quote is up.
+
+All fonts are now self-hosted in site/fonts with their OFL licences: Cormorant Garamond for quotes and button, plus Alegreya and Alegreya Sans.
+
+Checks on round 5 (the merged tree is identical to it):
+- Build clean; no console errors.
+- real_input mouse, touch and reduced pass; keys_input 35/35; check_quotes OK.
+- wisdom_input:
+  - Role button, name Wisdom; Tab reaches it; the focus ring shows; Enter and Space start a transformation.
+  - Size 114x110 px on desktop, 123x124 px on a phone.
+  - The light lands on the withers 1.35 s after the click; the transformation starts 0.55 s later.
+  - The quote stayed 60 s of game time while the horse grazed, walked and lay down. A click, W and Wisdom each dismiss it.
+  - Reduced motion: no breathing, no flight, a plain fade.
+- Contrast of the finished quote: at least 5.6:1 over the moon (95th percentile of the brightest spots). Lowest over any transformation's sky is 4.63:1 (after gallop, moon behind one word).
+- resetTest: 13 clean.
+- Speed: 537/566/463 ms per frame (SwiftShader).
+- After the merge: build, and real_input mouse passes again.
+
 ## Secrets (do not put these on the page)

@@ -17,6 +17,7 @@
     uMoonDir: { value: new T.Vector3(-0.355, 0.262, -0.9).normalize() },
     uMoonI: { value: 1 },
     uMoonR: { value: 0.034 },
+    uMoonQ: { value: 0 },
     uSky: { value: new T.Matrix3() },
     uNeb: { value: 0 },
     uAur: { value: 0 },
@@ -160,7 +161,8 @@ float gust1(vec2 p,vec4 g){if(g.z<.001)return 0.;float s=dot(p,WD),l=dot(p,vec2(
 float gust(vec2 p){return gust1(p,uG0)+gust1(p,uG1);}
 // uDis = centre xz, radius, softness. >0 gone, the edge burns into starlight
 float gone(vec2 p){if(uDis.z<.01)return -99.;float d=distance(p,uDis.xy)+(vn(p*.55)-.5)*(2.+uDis.z*.12)+(vn(p*3.1)-.5)*.8;return uDis.z-d;}
-vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*step(.01,uDis.z);}
+// (E2 round 3: the first metres of the burn, under the horse where the light sank in, are held to a soft glow so the grass never clips to white)
+vec3 ember(float g){float e=smoothstep(-2.2-uDis.z*.05,0.,g);return vec3(.42,.62,.95)*pow(e,6.)*(1.1/(1.+uDis.z*.05))*mix(.3,1.,smoothstep(3.,28.,uDis.z))*step(.01,uDis.z);}
 `;
   var AIR = `
 uniform vec3 uFog,uFogW,uMoonDir;uniform float uMoonI;
@@ -329,9 +331,9 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
       side: T2.DoubleSide,
       depthWrite: false,
       depthTest: false,
-      uniforms: pick("uDis", "uT", "uMoonDir", "uMoonR", "uMoonI", "uSky", "uNeb", "uAur", "uSpace", "uMW", "uNB", "uMoonT", "uPal", "uGain", "uTrail", "uAirV", "uN1", "uN2", "uN3", "uEclipse", "uGiant", "uGC"),
+      uniforms: pick("uDis", "uT", "uMoonDir", "uMoonR", "uMoonI", "uSky", "uNeb", "uAur", "uSpace", "uMW", "uNB", "uMoonT", "uPal", "uGain", "uTrail", "uAirV", "uN1", "uN2", "uN3", "uEclipse", "uGiant", "uGC", "uMoonQ"),
       vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}`,
-      fragmentShader: `varying vec3 vD;uniform samplerCube uMW,uNB;uniform sampler2D uMoonT;uniform vec4 uDis;uniform float uT,uMoonR,uMoonI,uNeb,uAur,uSpace,uEclipse,uTrail;uniform vec3 uMoonDir,uPal[16];uniform vec4 uGain;uniform mat3 uSky,uN1,uN2,uN3;
+      fragmentShader: `varying vec3 vD;uniform samplerCube uMW,uNB;uniform sampler2D uMoonT;uniform vec4 uDis;uniform float uT,uMoonR,uMoonI,uNeb,uAur,uSpace,uEclipse,uTrail,uMoonQ;uniform vec3 uMoonDir,uPal[16];uniform vec4 uGain;uniform mat3 uSky,uN1,uN2,uN3;
     ${NOISE}${CLOUD}${MOONR}${GIANT}
     // light of the air itself. Every heading has its own: afterglow, moon side, airglow side, quiet side.
     vec3 airlight(vec3 d,float h){
@@ -425,23 +427,23 @@ vec3 grassCol(float t,vec2 p,float rx,float rz,float patchy,float back,float g,f
       // moon
       float md=dot(d,uMoonDir),ang=acos(clamp(md,-1.,1.)),R=mR();
       float ha=.030/(ang*ang*34.+.10)*.20+exp(-ang*5.)*.045;
-      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a);
+      c+=uPal[13]*uMoonI*ha*(1.-.6*sp)*(1.-.93*ec)*(1.-g.a)*(1.-.4*uMoonQ); // behind a quote the moon is softened, not blacked out: halo to ~80% (round 4)
       if(uAirV.y>.002&&ang<.62){float x=(ang-.384)/.030;c+=mix(vec3(.60,.42,.36),vec3(.40,.52,.72),smoothstep(-.6,1.2,x))*exp(-x*x*(x<0.?3.2:.42))*uAirV.y*.019*smoothstep(0.,.2,e)*uMoonI*(1.-ec)*(1.-sp);}
       vec3 mx=normalize(cross(uMoonDir,vec3(0,1,0))),my=cross(mx,uMoonDir);vec2 m=vec2(dot(d,mx),dot(d,my))/sin(R);float ml=length(m);
-      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R||ec>.001)){
+      if(md>0.&&ml<11.&&(ml<1.+2.*pxa/R+.55*uMoonQ||ec>.001)){
         float hid=0.,bead=0.;vec2 bd=vec2(.7071,.7071);
         if(ec>.001){float s=smoothstep(.10,.94,ec);vec2 o=-bd*mix(2.25,.018,s);float dk=length(m-o)/1.018;float aw=pxa/R+.004;hid=smoothstep(1.+aw,1.-aw,dk);
           float tot=smoothstep(.80,1.,ec);if(ml<11.)c+=corona(m,ml,R,tot)*(1.-g.a)*smoothstep(11.,6.,ml);
           bead=smoothstep(.72,.97,ec);}
-        float cv=smoothstep(1.+pxa/R*.8,1.-pxa/R*.8,ml);
-        if(cv>0.){float b=textureLod(uMoonT,m*.5/1.02+.5,max(0.,log2(376.*pxa/R))).r;float bg=smoothstep(.04,.10,R)*(1.-smoothstep(0.,.3,ec));b=pow(b,mix(1.45,1.6,bg));
-          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);c=mix(c,k,cv*(1.-g.a));}
+        float qw=pxa/R*.8+.5*uMoonQ,cv=smoothstep(1.+qw,1.-qw,ml);
+        if(cv>0.){float b=textureLod(uMoonT,m*.5/1.02+.5,max(0.,log2(376.*pxa/R))).r;float bg=smoothstep(.04,.10,R)*(1.-smoothstep(0.,.3,ec));b=pow(b,mix(1.45,1.6,bg));b=mix(b,.8,.8*uMoonQ); /* round 4: behind a quote the maria fade out, so the moon stays a soft luminous disc, never a grey stain */
+          vec3 k=mix(uPal[14]*.98,vec3(1.,.86,.66)*.74,bg)*b;k=mix(k,vec3(.0035,.0045,.0080)+b*vec3(.002,.0028,.0045),hid);k*=1.-uMoonQ*(.9-.22*exp(-ml*ml*3.)); /* round 5: behind a quote the moon is veiled as if by thin cloud: a soft-edged glow, brightest at its heart, dim enough that no letter over it loses its light */c=mix(c,k,cv*(1.-g.a));}
         if(bead>0.){vec2 q=m-bd*1.0;float k=dot(q,q);float rim=exp(-abs(ml-1.)*70.)*pow(max(dot(m/max(ml,1e-3),bd),0.),26.);
           c+=(vec3(1.,.95,.88)*(exp(-k*260.)*3.2+exp(-k*26.)*.36+.010/(k+.05)*exp(-k*1.6))+vec3(1.,.93,.85)*rim*1.4)*bead*(1.-g.a);}
       }
       // cloud
       if(e>.015&&sp<.99){float k=cirrus(d)*smoothstep(.015,.13,e)*(1.-sp)*(1.-.7*smoothstep(.03,.2,uMoonR-.034))*(1.-.65*ec);float gl=max(dot(d.xz,${GLOW}),0.);
-        vec3 cc=uPal[12]*(.75+.35*exp(-h*4.))+uPal[13]*uMoonI*(exp(-ang*3.2)*.30+exp(-ang*11.)*.28)*(1.-.9*ec)+uPal[15]*pow(gl,3.)*exp(-h*4.5)*.62;c=mix(c,cc,k*.58);}
+        vec3 cc=uPal[12]*(.75+.35*exp(-h*4.))+uPal[13]*uMoonI*(exp(-ang*3.2)*.30+exp(-ang*11.)*.28)*(1.-.9*ec)*(1.-.5*uMoonQ)+uPal[15]*pow(gl,3.)*exp(-h*4.5)*.62;c=mix(c,cc,k*.58);}
       gl_FragColor=vec4(max(c,0.),1.);}`
     });
     const o = new T2.Mesh(new T2.SphereGeometry(1, 48, 32), m);
@@ -2383,7 +2385,7 @@ vec3 hairLit(vec3 t,vec3 n,vec3 v,vec3 b,float sh,float ao,float glow){ao=clamp(
       this.hairTris = R1.length * 18 + R2.length * 20 + R0.length * 18;
       const L3 = () => [V3(), V3(), V3()];
       Object.assign(this.lu3 = {}, { uLD: { value: L3() }, uLC: { value: L3() }, uHS: { value: V3() }, uHG: { value: V3() } });
-      this.hu = { uTex: { value: this.tex }, uT: U.uT, uMoonDir: U.uMoonDir, uStar: this.u.uStar, uGone: this.u.uGone, uHover: this.u.uHover, uPix: { value: 1e-3 }, uFlow: { value: 0 }, uKeep: { value: 1 }, ...this.lu3 };
+      this.hu = { uTex: { value: this.tex }, uT: U.uT, uMoonDir: U.uMoonDir, uStar: this.u.uStar, uGone: this.u.uGone, uHover: this.u.uHover, uWash: this.u.uWash, uPix: { value: 1e-3 }, uFlow: { value: 0 }, uKeep: { value: 1 }, ...this.lu3 };
       const body = `attribute vec4 s1,s2,s3,s4;uniform sampler2D uTex;uniform float uPix,uT,uFlow,uKeep;varying vec3 vTan,wp,vNo,vSd;varying vec4 vI,vK;varying float vA;
       vec3 nd(float g,float f){float m=${NN - 1}.;f=clamp(f,0.,1.)*m;float i=min(floor(f),m-1.),t=f-i;int gi=int(g+.5),a=int(i);
         vec3 p0=texelFetch(uTex,ivec2(max(a-1,0),gi),0).xyz,p1=texelFetch(uTex,ivec2(a,gi),0).xyz,p2=texelFetch(uTex,ivec2(a+1,gi),0).xyz,p3=texelFetch(uTex,ivec2(min(a+2,${NN - 1}),gi),0).xyz;
@@ -2434,13 +2436,13 @@ vec3 hairLit(vec3 t,vec3 n,vec3 v,vec3 b,float sh,float ao,float glow){ao=clamp(
         return mix(nr,fr,far)*(1.-pow(abs(x),3.)*mix(.35,1.,far))*vA;
 #endif
  }`.replace(/\\n/g, "\n");
-      const frag = `uniform vec3 uMoonDir;uniform float uStar,uHover,uT,uFlow;${LIGHTS}${NOISE}${cut}${HAIR}
+      const frag = `uniform vec3 uMoonDir;uniform float uStar,uHover,uT,uFlow;uniform vec2 uWash;${LIGHTS}${NOISE}${cut}${HAIR}
       void main(){float tone;float al=strands(tone);float t=vI.x;if(uGone>0.)al*=1.-smoothstep(-.05,0.,uGone*1.75-(vn3(wp*5.5)*.36+vn(vec2(vI.y*90.,t*5.))*.26+vn3(wp*190.)*.43+.1*t));al=clamp(al,0.,1.);if(al<.02)discard; // sliver triangles extrapolate: never blend outside 0..1
         vec3 tn=normalize(vTan),v=normalize(cameraPosition-wp),n=normalize(vNo+normalize(vSd+1e-4)*vI.z*(vI.w>.5?.38:0.)+v*1e-3);n=normalize(n-tn*dot(n,tn)+v*2e-2);
         float lk=mix(vK.z<.5?.62:vK.x,vK.x,smoothstep(.06,.42,t)),deep=vK.y,ks=(tone-.5)*.10+(lk-.5)*.07;bool fl=vK.z>.5&&vK.z<1.5;
         vec3 b=mix(vec3(.50,.49,.475),vec3(.90,.89,.87),clamp(tone*.55+(vK.z>1.5?.25+.2*lk:lk*.45),0.,1.));b*=mix(vec3(.90,.895,.90),vec3(1.),smoothstep(0.,.30,t));if(vK.z>1.5)b*=mix(vec3(.84,.84,.86),vec3(1.),smoothstep(.0,.4,t)*.6+.4*lk);
         float ao=mix(1.,mix(vK.z>1.5?.66:.30,1.,smoothstep(.08,.85,deep)),smoothstep(.04,.34,t*vK.w))*(.70+.34*tone)*mix(.82,1.,lk);
-        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03;
+        if(vK.z<.5)ao=mix(ao,1.,vK.w<.5?.65-.25*uFlow:.55*uFlow)*(1.+.62*(1.-.8*uFlow)*(1.-smoothstep(.08,.42,t*vK.w)));else if(vK.z>1.5)ao*=1.+.2*(1.-smoothstep(.1,.4,t));vec3 c=hairLit(tn,n,v,b,ks,ao,.35+.65*deep);{float L=max(c.r,max(c.g,c.b));c/=1.+max(L-.30,0.)*2.1;}c+=vec3(.5,.6,.8)*uHover*.03+vec3(.8,.84,.96)*uWash.y*smoothstep(.2,1.,uWash.x)*.3;
         vec3 sg=mix(vec3(.30,.55,1.),vec3(1.,.84,.6),vI.y*vI.y)*(.30+.9*pow(.5+.5*sin(t*7.-uT*3.+vI.y*30.),4.))*(1.-.4*t);c=mix(c,sg*(.55+.6*tone),uStar);if(uGone>0.)c+=vec3(.4,.6,1.)*uGone*.25;gl_FragColor=vec4(c,al);}`;
       this.hairMesh = new T8.Mesh(g, new T8.ShaderMaterial({ side: T8.DoubleSide, alphaToCoverage: true, uniforms: this.hu, vertexShader: body, fragmentShader: frag }));
       this.hairMesh.frustumCulled = false;
@@ -2900,7 +2902,7 @@ ${NOISE}${cut}void main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}` });
         this.clips[k] = { ...c, Q: new Int16Array(bytes(c.q).buffer) };
       }
       const fc = D.face, arr = (a) => new T9.Vector3().fromArray(a);
-      this.u = { uLie: { value: 0 }, uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T9.Vector2(1, 1) }, uLid: { value: 0.1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
+      this.u = { uLie: { value: 0 }, uStar: { value: 0 }, uGone: { value: 0 }, uHover: { value: 0 }, uWash: { value: new T9.Vector2(0, 0) }, uT: U.uT, uMoonDir: U.uMoonDir, uEye: { value: 0 }, uRes: { value: new T9.Vector2(1, 1) }, uLid: { value: 0.1 }, uEc: { value: arr(fc.c) }, uEo: { value: arr(fc.o) }, uEu: { value: arr(fc.u) }, uDet: { value: this.detail() }, uRel: { value: this.relief() } };
       this.mesh = new T9.SkinnedMesh(g, this.coat());
       this.mesh.frustumCulled = false;
       this.mesh.castShadow = this.mesh.receiveShadow = true;
@@ -3165,7 +3167,7 @@ float sd=position.x<0.?-1.:1.;vRn=objectNormal;if(reg2.x>0.)objectNormal=lidT(ob
 {mat3 sm=normalMatrix*mat3(skinMatrix);vAx=normalize(sm[0]);vAy=normalize(sm[1]);vAz=normalize(sm[2]);}`).replace("#include <begin_vertex>", `#include <begin_vertex>
 vReg=reg;vRg=reg2.xyz;vRest=position;if(reg2.x>0.){vec3 ec=uEc*vec3(sd,1.,1.);transformed=ec+lidT(position-ec,sd);}`).replace("#include <project_vertex>", "#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;");
         s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", T9.ShaderChunk.lights_fragment_begin.replace("directionalLightShadow.shadowIntensity", "directionalLightShadow.shadowIntensity*.62")).replace("#include <common>", `#include <common>
-varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform float uLie,uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
+varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;uniform sampler2D uRel;uniform vec2 uWash;uniform float uLie,uStar,uGone,uHover,uT;uniform vec3 uMoonDir,uHS;uniform vec2 uRes;uniform sampler2D uDet;${NOISE}
         float fur(vec3 q){return vn3(q)+.5*vn3(q*vec3(2.1,2.1,1.7)+7.);}`).replace("#include <color_fragment>", `vec3 p=vRest;float gk=-9.,dh=0.;if(uGone>0.){dh=h31(floor(p*760.)+3.);gk=uGone*1.25-(fbm3(p*5.5)*.58+vn3(p*64.)*.13+vn3(p*210.)*.15+dh*.17+(1.-clamp(p.z*.25+.5,0.,1.))*.12);if(gk>0.)discard;}
         float ax=abs(p.x),ao=vReg.z,cv=(vRg.y-.5)*2.;
         // which way the hair lies: down the face, back along the body, down the legs
@@ -3198,6 +3200,7 @@ varying vec4 vReg;varying vec3 vRg;varying vec3 vRest,vWp,vRn,vAx,vAy,vAz;unifor
         vec3 ml=(viewMatrix*vec4(uMoonDir,0.)).xyz;vec3 nr=normalize(mix(n0,normal,.35));float rim=pow(1.-max(dot(nr,Vd),0.),2.4)*smoothstep(-.35,.6,dot(nr,ml));
         {vec3 wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*uHS*vec3(.125,.148,.140)*smoothstep(.3,-.8,wn.y)*smoothstep(.1,.5,ao)*smoothstep(1.5,.75,vRest.y)*(1.-hd);} // light off the grass
         outgoingLight+=vec3(.50,.64,.88)*rim*.30*(1.-.8*vReg.y)*mix(.4,1.,ao)+vec3(.9,.93,1.)*fr*uHover*.22;
+        if(uWash.y>.001){float wd=length((vRest-vec3(0.,1.42,.42))*vec3(1.,1.15,1.))-uWash.x;outgoingLight+=vec3(.9,.93,1.)*uWash.y*smoothstep(.45,1.05,vRest.y)*(exp(-wd*wd*14.)*(.08+.58*fr)+smoothstep(.2,-.5,wd)*(.02+.12*fr));} /* round 5: a little stronger, so the bloom along the neck and mane reads */ // round 4: the Wisdom light spreading from the withers over the coat, brightest along the outline
         outgoingLight*=1.+clamp(dot(normal-n0,normalize(vec3(.50,.78,.30))),-.5,.5)*.70;
         {float L=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+max(L-.32,0.)*1.1;} // keep form in full moonlight
         if(uStar>.001){vec2 sc=gl_FragCoord.xy/uRes.y;vec3 sp=vec3(.006,.010,.030)+vec3(.03,.085,.21)*smoothstep(.40,.8,fbm(sc*4.+vec2(uT*.06,0.)))+vec3(.22,.07,.16)*pow(smoothstep(.45,.85,fbm(sc*6.+9.-uT*.04)),2.);
@@ -7360,7 +7363,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       V7.sort((a, b) => a - b);
       if (rest <= 0.5) this.prevV = V7.slice();
-      const spr = 0.3 + 0.6 * rim, k = (1 - 0.2 * rest) * (c.first ? 0.8 : 1);
+      const spr2 = 0.3 + 0.6 * rim, k = (1 - 0.2 * rest) * (c.first ? 0.8 : 1);
       c.bpc = c.pcs[0];
       const bg = 0.06 * k * (rest > 0.5 ? 0.6 : 1);
       if (t1 - t0 > 9) {
@@ -7377,7 +7380,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         if (o.length) mvs.set(i, [t0 + (t1 - t0) * sl[q], o[R2() * o.length | 0]]);
       }
       V7.forEach((m, i) => {
-        const g = 0.028 * k * (m > 64 ? 0.8 : 1) * (rest > 0.5 ? 1.2 : 1), pan = (V7.length > 1 ? i / (V7.length - 1) * 2 - 1 : 0) * spr, mv = mvs.get(i);
+        const g = 0.028 * k * (m > 64 ? 0.8 : 1) * (rest > 0.5 ? 1.2 : 1), pan = (V7.length > 1 ? i / (V7.length - 1) * 2 - 1 : 0) * spr2, mv = mvs.get(i);
         this.str(m, t0 + R2() * 0.8, mv ? mv[0] : t1, this.rn(3, 6) * (1 + 0.5 * swell), g, pan, "str", c);
         if (mv) this.str(mv[1], mv[0] - 0.8, t1, this.rn(2.5, 3.5), g, pan, "str", c);
       });
@@ -8293,8 +8296,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       upd();
     };
     const ik2 = (a, b, e, t, pole) => {
-      const A = mp(a), Bp = mp(b), E2 = mp(e), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(E2), d = clamp2(A.distanceTo(t), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
-      const u = A.clone().sub(Bp).normalize(), v = E2.clone().sub(Bp).normalize(), cur = Math.acos(clamp2(u.dot(v), -1, 1)), want = Math.acos(clamp2((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+      const A = mp(a), Bp = mp(b), E3 = mp(e), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(E3), d = clamp2(A.distanceTo(t), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+      const u = A.clone().sub(Bp).normalize(), v = E3.clone().sub(Bp).normalize(), cur = Math.acos(clamp2(u.dot(v), -1, 1)), want = Math.acos(clamp2((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
       const ax = V5().crossVectors(u, v);
       if (ax.lengthSq() < 1e-10) ax.set(1, 0, 0);
       H2.rotM(b, ax.normalize(), want - cur);
@@ -8314,20 +8317,20 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
     };
     const aim = (a, e, t) => {
-      const A = mp(a), E2 = mp(e).sub(A), D = t.clone().sub(A);
-      if (E2.lengthSq() < 1e-10 || D.lengthSq() < 1e-10) return;
-      E2.normalize();
+      const A = mp(a), E3 = mp(e).sub(A), D = t.clone().sub(A);
+      if (E3.lengthSq() < 1e-10 || D.lengthSq() < 1e-10) return;
+      E3.normalize();
       D.normalize();
-      const ax = V5().crossVectors(E2, D), s = ax.length();
+      const ax = V5().crossVectors(E3, D), s = ax.length();
       if (s < 1e-7) return;
-      H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E2.dot(D)));
+      H2.rotM(a, ax.divideScalar(s), Math.atan2(s, E3.dot(D)));
       upd();
     };
     const raise = (a, e, y, p) => {
-      const A = mp(a), E2 = mp(e);
-      if (E2.y >= y) return;
-      const l = A.distanceTo(E2), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy));
-      let hx = E2.x - A.x, hz = E2.z - A.z;
+      const A = mp(a), E3 = mp(e);
+      if (E3.y >= y) return;
+      const l = A.distanceTo(E3), dy = clamp2(y - A.y, -l, l), h = Math.sqrt(Math.max(0, l * l - dy * dy));
+      let hx = E3.x - A.x, hz = E3.z - A.z;
       if (p != null) {
         const P0 = mp(p), w = Math.max(0, 0.5 - Math.hypot(hx, hz) / l) * 2;
         hx += (A.x - P0.x) * w;
@@ -9088,8 +9091,397 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     return false;
   }
 
-  // src/main.js
+  // src/wisdom.js
   var $ = (s) => document.querySelector(s);
+  var ss5 = (a, b, x) => {
+    x = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  };
+  var seeded = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
+  var hash = (t) => {
+    let h = 7;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 2147483e3;
+    return h + 1;
+  };
+  var spr;
+  var sprite = () => {
+    if (spr) return spr;
+    spr = document.createElement("canvas");
+    spr.width = spr.height = 32;
+    const x = spr.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255,255,252,1)");
+    g.addColorStop(0.16, "rgba(240,246,255,.85)");
+    g.addColorStop(0.42, "rgba(170,196,245,.22)");
+    g.addColorStop(1, "rgba(140,170,235,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
+    return spr;
+  };
+  var Gather = class {
+    constructor(calm2) {
+      this.calm = calm2;
+      this.on = false;
+      this.done = true;
+      this.t = 0;
+      this.P = [];
+      this.W = [];
+      this.end = 0;
+    }
+    show(txt, by, skip) {
+      const b = $("#quote"), q = $("#qt"), a = $("#qa"), cv = $("#qs");
+      this.on = true;
+      this.txt = txt;
+      q.textContent = "";
+      this.W = [];
+      q.style.fontSize = "";
+      const L2 = txt.split(" / ");
+      L2.forEach((ln) => {
+        const d = L2.length > 1 ? document.createElement("span") : q;
+        if (d !== q) {
+          d.className = "ln";
+          q.append(d);
+        }
+        for (const w of ln.split(" ")) {
+          const s = document.createElement("span");
+          s.className = "w";
+          s.textContent = w;
+          d.append(s, " ");
+          this.W.push({ el: s });
+        }
+      });
+      b.classList.toggle("long", this.W.length > 22);
+      a.textContent = "";
+      const sg = by.split(", ");
+      let bi = 0, bd = 1e9;
+      for (let i = 1; i < sg.length; i++) {
+        const d = Math.abs(sg.slice(0, i).join(", ").length - sg.slice(i).join(", ").length);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      }
+      const parts = bi ? [sg.slice(0, bi).join(", ") + ",", sg.slice(bi).join(", ")] : [by];
+      parts.forEach((pt, i) => {
+        if (i) a.append(" ");
+        const n2 = document.createElement("span");
+        if (pt.length <= 40) n2.style.whiteSpace = "nowrap";
+        else pt.split(" ").forEach((w, k) => {
+          if (k) n2.append(" ");
+          if (w.includes("-")) {
+            const m = document.createElement("span");
+            m.style.whiteSpace = "nowrap";
+            m.textContent = w;
+            n2.append(m);
+          } else n2.append(w);
+        });
+        if (pt.length <= 40) n2.textContent = pt;
+        a.append(n2);
+      });
+      b.style.transition = "";
+      b.style.opacity = "";
+      b.classList.remove("on", "calm");
+      void b.offsetWidth;
+      b.classList.add("on");
+      this.fit(q);
+      this.t = 0;
+      this.P = [];
+      this.done = false;
+      if (this.calm) {
+        b.classList.add("calm");
+        this.W.forEach((w) => w.el.style.cssText = "");
+        a.style.cssText = "";
+        this.clear();
+        this.draw();
+        if (skip) this.at(99);
+        return;
+      }
+      const n = this.W.length, g = Math.min(0.17, 3.4 / n), R2 = seeded(hash(txt)), br = b.getBoundingClientRect(), M2 = 90, dpr = Math.min(2, devicePixelRatio || 1);
+      cv.style.left = cv.style.top = -M2 + "px";
+      cv.style.width = br.width + 2 * M2 + "px";
+      cv.style.height = br.height + 2 * M2 + "px";
+      cv.width = Math.ceil((br.width + 2 * M2) * dpr);
+      cv.height = Math.ceil((br.height + 2 * M2) * dpr);
+      this.dpr = dpr;
+      this.ox = br.left - M2;
+      this.oy = br.top - M2;
+      const cs = getComputedStyle(q), fs = parseFloat(cs.fontSize), font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, st = Math.max(2, fs / 13), oc = document.createElement("canvas"), x = oc.getContext("2d", { willReadFrequently: true });
+      this.W.forEach((w, i) => {
+        const r = w.el.getBoundingClientRect();
+        w.s = 0.35 + i * g + R2() * 0.08;
+        w.el.style.opacity = 0;
+        w.el.style.filter = "blur(1.6px)";
+        const W2 = Math.ceil(r.width) + 6, Hh = Math.ceil(r.height) + 6;
+        oc.width = W2;
+        oc.height = Hh;
+        x.font = font;
+        x.textBaseline = "alphabetic";
+        x.fillStyle = "#fff";
+        const m = x.measureText(w.el.textContent);
+        x.fillText(w.el.textContent, 3, 3 + (m.fontBoundingBoxAscent || fs * 0.9));
+        const d = x.getImageData(0, 0, W2, Hh).data;
+        const pts = [];
+        for (let yy = st / 2; yy < Hh; yy += st) for (let xx = st / 2; xx < W2; xx += st) {
+          const jx = xx + (R2() - 0.5) * st * 0.6, jy = yy + (R2() - 0.5) * st * 0.6, k = ((jy | 0) * W2 + (jx | 0)) * 4 + 3;
+          if (d[k] > 120) pts.push([jx, jy]);
+        }
+        while (pts.length > Math.max(6, w.el.textContent.length * 8)) pts.splice(R2() * pts.length | 0, 1);
+        const cx = W2 / 2;
+        for (const [px, py] of pts) {
+          const tx = r.left - this.ox + px - 3, ty = r.top - this.oy + py - 3, an = R2() * 6.283, rr = 18 + Math.pow(R2(), 0.7) * 46, lx = (px - cx) * 0.5;
+          this.P.push({ tx, ty, x0: tx + lx + Math.cos(an) * rr, y0: ty + Math.sin(an) * rr * 0.8, bx: (R2() - 0.5) * 12, by: (R2() - 0.5) * 10, s: w.s + R2() * 0.25, z: 0.8 + R2() * 0.5, tw: R2() * 6.283 });
+        }
+      });
+      this.end = this.W[n - 1].s + 2.05;
+      a.style.opacity = 0;
+      a.style.filter = "blur(1.6px)";
+      if (skip) this.at(99);
+      else this.draw();
+    }
+    // phones: a verse line that would wrap is set a little smaller (down to 20 px) so each line of the poem stays one line where it can
+    fit(q) {
+      const ln = [...q.querySelectorAll(".ln")];
+      if (!ln.length || innerWidth > 600) return;
+      let f = parseFloat(getComputedStyle(q).fontSize);
+      const wraps = () => ln.some((l) => l.getBoundingClientRect().height > (parseFloat(getComputedStyle(q).lineHeight) || f * 1.25) * 1.5);
+      while (f > 20.4 && wraps()) {
+        f -= 0.5;
+        q.style.fontSize = f + "px";
+      }
+    }
+    step(dt) {
+      if (this.on && !this.done) {
+        this.t += dt;
+        this.draw();
+      }
+    }
+    at(t) {
+      if (!this.on) return;
+      this.t = t;
+      this.done = false;
+      this.draw();
+    }
+    draw() {
+      const t = this.t, a = $("#qa"), cv = $("#qs"), b = $("#quote");
+      if (this.calm) {
+        const o = ss5(0, 1.2, t);
+        b.style.opacity = o.toFixed(3);
+        $("#qdim").style.opacity = ss5(0, 1, t).toFixed(3);
+        if (t > 1.2) this.done = true;
+        return;
+      }
+      const x = cv.getContext("2d");
+      for (const w of this.W) {
+        const u = t - w.s, o = ss5(1.2, 2.05, u), gl = o * (1 - ss5(1.7, 2.7, u)), dk = o * o * o;
+        w.el.style.opacity = o.toFixed(3);
+        w.el.style.filter = o > 0.995 ? "" : "blur(" + ((1 - o) * 2).toFixed(2) + "px)";
+        w.el.style.textShadow = o > 0.995 && gl < 0.01 ? "" : (gl > 0.01 ? "0 0 " + (5 + 8 * (1 - o)).toFixed(1) + "px rgba(255,250,236," + (gl * 0.6).toFixed(3) + ")," : "") + "0 0 24px rgba(2,5,12," + (0.95 * dk).toFixed(3) + "),0 0 10px rgba(2,5,12," + (0.8 * dk).toFixed(3) + "),0 0 3px rgba(2,5,12," + (0.75 * dk).toFixed(3) + ")";
+      }
+      $("#qdim").style.opacity = ss5(0, 2.4, t).toFixed(3);
+      const ao = ss5(this.end - 0.3, this.end + 1.5, t);
+      a.style.opacity = ao.toFixed(3);
+      a.style.filter = ao > 0.995 ? "" : "blur(" + ((1 - ao) * 1.6).toFixed(2) + "px)";
+      x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      x.clearRect(0, 0, cv.width, cv.height);
+      if (t > this.end + 2.4) {
+        this.done = true;
+        this.W.forEach((w) => w.el.style.textShadow = "");
+        return;
+      }
+      x.globalCompositeOperation = "lighter";
+      const im2 = sprite();
+      for (const p of this.P) {
+        const u = t - p.s;
+        if (u <= 0 || u > 2.4) continue;
+        const k = ss5(0, 1.35, u), land = ss5(1.05, 1.35, u) * (1 - ss5(1.35, 1.9, u)), al = ss5(0, 0.35, u) * (0.4 + 0.6 * ss5(0.5, 1.3, u)) * (1 - ss5(1.6, 2.35, u)) * (0.85 + 0.15 * Math.sin(p.tw + t * 2.6)) * (1 + 0.5 * land);
+        if (al < 0.01) continue;
+        const bend = Math.sin(Math.PI * k), px = p.x0 + (p.tx - p.x0) * k + p.bx * bend, py = p.y0 + (p.ty - p.y0) * k + p.by * bend, r = (2.7 - 1.1 * k + 1.1 * land) * p.z * 2.1;
+        x.globalAlpha = Math.min(1, al * 0.9);
+        x.drawImage(im2, px - r, py - r, 2 * r, 2 * r);
+      }
+      x.globalAlpha = 1;
+    }
+    clear() {
+      const cv = $("#qs");
+      cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+    }
+    hide() {
+      if (!this.on) return;
+      this.on = false;
+      this.done = true;
+      const b = $("#quote");
+      b.style.opacity = "";
+      b.classList.remove("on");
+    }
+  };
+  var Mote = class {
+    constructor(calm2, onRim, onWash) {
+      this.calm = calm2;
+      this.onRim = onRim || (() => {
+      });
+      this.onWash = onWash || (() => {
+      });
+      this.ph = "";
+      this.D = calm2 ? 0.6 : 1.3;
+      this.el = $("#mote");
+      if (this.el) {
+        this.g = [...this.el.querySelectorAll("i")];
+        this.b = this.el.querySelector("b");
+      } else this.g = [];
+      const R2 = seeded(911);
+      this.M = [];
+      for (let i = 0; i < 90; i++) this.M.push({ u: (i + R2() * 0.8) / 90, a: R2() * 6.283, d: 0.35 + R2(), z: 0.5 + R2(), tw: R2() * 6.283, l: 1.3 + R2() * 1.1, f: 0.3 + R2() * 0.6 });
+    }
+    fly(from, to) {
+      this.p0 = from;
+      this.to = to;
+      this.t = 0;
+      this.f = 0;
+      this.ph = "fly";
+      this.p1 = to();
+      this.el && this.el.classList.add("on");
+      const w = $("#wisdom");
+      w && w.classList.add("gave");
+      this.arrived = new Promise((r) => this.ok = r);
+      this.render();
+      return this.arrived;
+    }
+    release() {
+      if (this.ph === "fly" || this.ph === "hold") {
+        this.ph = "fade";
+        this.f = 0;
+      }
+    }
+    step(dt) {
+      if (!this.ph) return;
+      this.t += dt;
+      if (this.ph === "fade") this.f += dt;
+      this.render();
+    }
+    // round 5: a low, gentle arc that heads for the horse from the start: it rises a little above the straight line (its top about the height of the tree line,
+    // never up over the horizon islands) and settles onto the withers from slightly above. On phones (button below the horse) it bows out a little to the side
+    pos(t) {
+      const e = ss5(0, 1, Math.min(1, Math.max(0, t / this.D))), a = this.p0, b = this.p1, W2 = innerWidth, Hh = innerHeight, wide = W2 > 600, sd2 = a.x >= b.x ? 1 : -1, dx = b.x - a.x, dy = b.y - a.y, lift = wide ? 0.1 * Hh + 0.08 * Math.abs(dx) : 0.06 * Hh;
+      const c1x = a.x + dx * (wide ? 0.3 : 0.05) + (wide ? 0 : sd2 * 0.2 * W2), c1y = a.y + dy * (wide ? 0.55 : 0.35) - lift, c2x = b.x - dx * (wide ? 0.3 : 0.05) + (wide ? 0 : sd2 * 0.16 * W2), c2y = b.y - lift * (wide ? 0.85 : 1.1), u = 1 - e;
+      return { x: u * u * u * a.x + 3 * u * u * e * c1x + 3 * u * e * e * c2x + e * e * e * b.x, y: u * u * u * a.y + 3 * u * u * e * c1y + 3 * u * e * e * c2y + e * e * e * b.y };
+    }
+    // the trail: a faint wide glow just behind the head, and many fine motes left along the curve that drift, twinkle and fade over about a second
+    trail(t, grow, fo) {
+      let c = this.cv;
+      if (!c) {
+        if (!this.el) return;
+        c = this.cv = document.createElement("canvas");
+        this.el.prepend(c);
+      }
+      const dpr = Math.min(1.5, devicePixelRatio || 1), W2 = innerWidth, Hh = innerHeight;
+      if (c.width !== Math.ceil(W2 * dpr) || c.height !== Math.ceil(Hh * dpr)) {
+        c.width = Math.ceil(W2 * dpr);
+        c.height = Math.ceil(Hh * dpr);
+      }
+      const x = c.getContext("2d");
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.clearRect(0, 0, W2, Hh);
+      if (fo < 0.01) {
+        this.drawn = 0;
+        return;
+      }
+      this.drawn = 1;
+      x.globalCompositeOperation = "lighter";
+      const im2 = sprite(), LEN = 0.85, u1 = Math.min(t, this.D);
+      for (let i = 0; i <= 18; i++) {
+        const u = u1 - LEN * i / 18;
+        if (u < 0) break;
+        const k = (t - u) / LEN;
+        if (k > 1) continue;
+        const p = this.pos(u), r = (34 - 14 * k) * grow, al = Math.pow(1 - k, 1.6) * 0.11 * fo * ss5(0, 0.1, u);
+        if (al < 4e-3) continue;
+        x.globalAlpha = al;
+        x.drawImage(im2, p.x - r, p.y - r, 2 * r, 2 * r);
+      }
+      const s = Math.max(10, Math.min(W2, Hh) * 0.04);
+      for (const m of this.M) {
+        const u = m.u * this.D, ag = t - u;
+        if (ag < 0 || ag > m.l) continue;
+        const p = this.pos(u), sp = s * m.d * (0.25 + ss5(0, m.l, ag) * 1.1), px = p.x + Math.cos(m.a) * sp, py = p.y + Math.sin(m.a) * sp * 0.8 + 6 * m.f * ag * ag;
+        const al = ss5(0, 0.08, ag) * Math.pow(1 - ag / m.l, 1.2) * (0.65 + 0.35 * Math.sin(m.tw + t * 7)) * fo, r = (2.2 + 2.6 * m.z) * (1 - 0.3 * ag / m.l);
+        if (al < 0.01) continue;
+        x.globalAlpha = Math.min(1, al);
+        x.drawImage(im2, px - r, py - r, 2 * r, 2 * r);
+      }
+      x.globalAlpha = 1;
+    }
+    render() {
+      if (!this.el || !this.ph) return;
+      this.p1 = this.to();
+      const t = this.t, g = this.g, set = (el, x, y, s, o) => {
+        el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scale(" + s.toFixed(3) + ")";
+        el.style.opacity = o.toFixed(3);
+      };
+      if (this.ph === "fly" && t >= this.D) {
+        this.ph = "hold";
+        this.ok();
+      }
+      if (this.ph === "hold" && t > this.D + 14) this.release();
+      const h = t - this.D, fd = this.ph === "fade" ? this.f : 0, P = this.p1;
+      this.onWash(0.1 + 2.7 * ss5(-0.08, 1.05, h), ss5(-0.12, 0.12, h) * (1 - ss5(1, 2.3, h)) * (this.calm ? 0.45 : 1));
+      const take = ss5(0.1, 0.5, h) * (1 - ss5(1.3, 2.8, h));
+      this.onRim(take * (this.calm ? 1 : 1.8));
+      if (this.b) set(this.b, P.x, P.y + 10, 0.7 + 0.5 * ss5(-0.1, 1.6, h), ss5(-0.15, 0.3, h) * (1 - ss5(0.5, 1.8, h)) * (this.calm ? 0.4 : 0.6));
+      for (let i = 1; i < g.length; i++) set(g[i], 0, 0, 1, 0);
+      if (this.calm) {
+        const o = this.ph === "fade" ? 1 - ss5(0, 0.9, fd) : ss5(0, this.D, t) * (1 - ss5(0.2, 1, h));
+        set(g[0], P.x, P.y, 1, o * 0.55);
+        if (this.ph === "fade" && fd > 2.2) this.stop();
+        return;
+      }
+      const p = this.pos(t), grow = 0.85 + 0.3 * ss5(0.3, 1, t / this.D), hb = ss5(-0.05, 0.6, h), fo = 1 - ss5(0, 1, fd);
+      set(g[0], p.x, p.y, grow * (1 + 0.9 * hb), fo * (0.7 + 0.3 * ss5(0, 0.25, t)) * (1 - 0.9 * hb));
+      this.trail(t, grow, 1 - ss5(0, 0.6, fd));
+      if (this.ph === "fade" && fd > 2.5) this.stop();
+    }
+    stop() {
+      this.ph = "";
+      this.onRim(0);
+      this.onWash(0, 0);
+      const w = $("#wisdom");
+      w && w.classList.remove("gave");
+      if (this.cv) this.cv.getContext("2d").clearRect(0, 0, this.cv.width, this.cv.height);
+      if (this.el) {
+        this.el.classList.remove("on");
+        this.g.forEach((e) => e.style.opacity = 0);
+        if (this.b) this.b.style.opacity = 0;
+      }
+    }
+  };
+  function moonShade(S2, U2, TH, on, dt, k) {
+    const st = moonShade, v = st.v || (st.v = new TH.Vector3()), c = S2.cam;
+    let want = 0;
+    if (k != null) st.vis = k;
+    else if (on) {
+      const q = $("#qdim");
+      st.vis = q && q.style.opacity !== "" ? +q.style.opacity : 1;
+    } else st.vis = dt < 0 ? 0 : Math.max(0, (st.vis || 0) - dt / 1.4);
+    if (st.vis > 0) {
+      v.copy(S2.moonDir).multiplyScalar(500).add(c.position).project(c);
+      if (v.z < 1) {
+        const x = (v.x + 1) / 2 * S2.w, y = (1 - v.y) / 2 * S2.h, r = Math.tan(U2.uMoonR.value) / Math.tan(c.fov * Math.PI / 360) * S2.h / 2, m = Math.max(34, r * 2.2), kk = innerWidth + "x" + innerHeight + (st.q || "");
+        if (st.rk !== kk) {
+          st.rk = kk;
+          st.rects = [...document.querySelectorAll("#qt .w, #qa span")].map((e) => e.getBoundingClientRect()).filter((r2) => r2.width);
+        }
+        const R2 = st.rects.length ? st.rects : [$("#quote").getBoundingClientRect()];
+        let d = 1e9;
+        for (const b of R2) {
+          const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom);
+          d = Math.min(d, Math.hypot(dx, dy));
+        }
+        want = 1 - ss5(m * 0.45, m * 1.4, d);
+      }
+    }
+    st.o = U2.uMoonQ.value = want * st.vis;
+  }
+
+  // src/main.js
+  var $2 = (s) => document.querySelector(s);
   var calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   var touch = matchMedia("(hover:none)").matches;
   var snd = new Sound();
@@ -9097,6 +9489,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
   var H;
   var L;
   var app;
+  var qtext = (id) => {
+    const q = Q[id];
+    return [q[3] ? q[0] : "“" + q[0] + "”", (q[3] ? "after " : "") + q[1] + ", " + q[2]];
+  };
   var Director = class {
     constructor() {
       this.S = S;
@@ -9112,6 +9508,8 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       this.idle = 0;
       this.lastArch = -99;
       this.moodTo = 0;
+      this.qg = new Gather(calm);
+      this.mote = new Mote(calm, (v) => H.u.uHover.value = v, (r, a) => H.u.uWash.value.set(r, a));
     }
     face(yaw, d = 1.2) {
       const a = H.yaw, e = wrap(yaw - a);
@@ -9155,7 +9553,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
     }
     say(t, ms, q) {
-      const p = $("#hint");
+      const p = $2("#hint");
       clearTimeout(this.ht);
       if (!t) {
         p.classList.remove("on");
@@ -9168,6 +9566,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
     async lead(quiet) {
       if (this.state !== "on" || this.mode === "lead") return;
+      this.hush();
       this.mode = "lead";
       this.tok = {};
       document.body.dataset.m = "lead";
@@ -9190,7 +9589,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       }
       L.on = true;
       this.recline && this.recline.wake();
-      $("#c").style.cursor = "none";
+      $2("#c").style.cursor = "none";
       if (!this.told) {
         this.told = 1;
         this.say(touch ? "Touch the field and it follows. Tap it again to let it rest." : L.ctl === "keys" ? "W walks on, A and D turn, Shift gallops" : "It follows your light. Click it again to let it rest.", L.ctl === "keys" ? 4200 : 7500, L.ctl === "keys");
@@ -9203,13 +9602,25 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       L.on = false;
       L.halt(1);
       H.off.ear = 0;
-      $("#c").style.cursor = "";
+      $2("#c").style.cursor = "";
       H.gesture("nod", 1, 1);
       const tok = this.tok = {};
       S.tween(1, /* @__PURE__ */ ((a) => (k) => H.lookW = a * (1 - k))(H.lookW));
       S.wait(1.6).then(() => this.tok === tok && this.graze(tok));
     }
-    // ---- wisdom
+    // ---- wisdom: the button (or Space) sends its light to the horse; the transformation begins as it arrives
+    press() {
+      if (this.state !== "on") return;
+      const o = $2("#wisdom .orb"), r = o && o.getBoundingClientRect(), from = r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: S.w / 2, y: S.h - 60 };
+      this.arrive = this.mote.fly(from, () => this.spot());
+      this.wisdom();
+    }
+    spot() {
+      const v = this.sv || (this.sv = new T14.Vector3());
+      v.set(H.p.x, H.p.y + 1.62 - 0.7 * (H.lie || 0), H.p.z).project(S.cam);
+      if (v.z > 1) return { x: S.w / 2, y: S.h * 0.55 };
+      return { x: clamp2((v.x + 1) / 2 * S.w, 20, S.w - 20), y: clamp2((1 - v.y) / 2 * S.h, 20, S.h - 20) };
+    }
     async wisdom(force) {
       if (this.state !== "on") return;
       this.state = "vision";
@@ -9223,7 +9634,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       L.mv = null;
       L.on = false;
       L.rate = 0;
-      $("#c").style.cursor = "";
+      $2("#c").style.cursor = "";
       L.setGait("idle", 0.8);
       for (let i = 0; i < 50 && H.sp > 0.25; i++) await S.wait(0.1);
       H.off.ear = 0;
@@ -9248,6 +9659,12 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.breath(0.3);
       H.gesture("bow", 1, 1.9);
       await S.wait(1.2);
+      if (this.arrive) {
+        await this.arrive;
+        await S.wait(0.5);
+      }
+      this.arrive = null;
+      this.mote.release();
       const pre = new Set(S.tasks);
       await this[v]();
       await settle(S, pre);
@@ -9261,7 +9678,6 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.chord();
       this.state = "on";
       document.body.dataset.s = "on";
-      this.quote();
       if (was === "lead") {
         this.mode = "free";
         this.lead(true);
@@ -9269,6 +9685,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         const tok = this.tok = {};
         S.wait(2.5).then(() => this.tok === tok && this.graze(tok));
       }
+      this.quote();
     }
     quote(film) {
       let st = { seen: [] };
@@ -9282,33 +9699,24 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         localStorage.setItem("horse.quotes.seen", JSON.stringify(st));
       } catch (e) {
       }
-      const q = Q[id], b = $("#quote"), t = $("#qt");
-      clearTimeout(this.qo);
-      t.textContent = "";
-      let d = 0.2;
-      const txt = q[3] ? q[0] : "“" + q[0] + "”";
-      for (const w of txt.split(" ")) {
-        const s = document.createElement("span");
-        s.textContent = w;
-        s.style.animationDelay = (calm ? 0 : d).toFixed(2) + "s";
-        d += 0.11;
-        t.append(s, " ");
-      }
-      $("#qa").textContent = (q[3] ? "after " : "") + q[1] + ", " + q[2];
-      $("#qa").style.animationDelay = d + 0.5 + "s";
-      $("#sr").textContent = txt + " " + $("#qa").textContent;
-      b.classList.remove("on");
-      void b.offsetWidth;
-      b.classList.add("on");
-      this.qo = setTimeout(() => b.classList.remove("on"), (d + 8.5) * 1e3);
+      this.words(...qtext(id));
+    }
+    // the words stay until the player clicks, moves the horse, or presses Wisdom again (no timer)
+    words(txt, by, skip) {
+      this.qmv = 0;
+      this.qg.show(txt, by, skip);
+      moonShade.q = (moonShade.q || 0) + 1;
+      $2("#sr").textContent = txt.replace(/ \/ /g, " ") + " " + by;
     }
     hush() {
-      clearTimeout(this.qo);
-      $("#quote").classList.remove("on");
+      this.qg.hide();
     }
     // ---- each frame
     update(dt) {
       const px = H.p.x, pz = H.p.z;
+      this.qg.step(dt);
+      this.mote.step(dt);
+      if (this.qg.on || moonShade.o) moonShade(S, U, T14, this.qg.on, dt);
       L.move(dt);
       this.recline && this.recline.update(dt);
       L.camera(dt);
@@ -9389,6 +9797,72 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     }
   };
   Object.assign(Director.prototype, visions);
+  var hooksE2 = () => {
+    const pick2 = (a, by) => a === "longest" ? E2.longest() : a === "shortest" ? E2.shortest() : Q[a] ? qtext(a) : [a, by || ""], all = Object.keys(Q).map(qtext), len = (q) => q[0].split(" ").length;
+    window.E2 = {
+      show: (a, by) => {
+        app.words(...pick2(a, by), true);
+        moonShade(S, U, T14, true, -1);
+        S.render();
+        return app.qg.on;
+      },
+      /* renders, so the softened moon is in the frame at once */
+      gather: (t, a, by) => {
+        if (a !== void 0 || !app.qg.on) app.words(...pick2(a === void 0 ? "longest" : a, by));
+        app.qg.at(t);
+        moonShade(S, U, T14, true, -1, +$2("#qdim").style.opacity);
+        S.render();
+        return +app.qg.end.toFixed(2);
+      },
+      breathe: (p) => {
+        const b = $2("#wisdom"), an = b.getAnimations({ subtree: true }).filter((a) => a.animationName !== "turn");
+        if (p == null) {
+          an.forEach((a) => a.play());
+          return;
+        }
+        b.style.setProperty("--ph", 0);
+        an.forEach((a) => {
+          a.currentTime = p % 1 * 5500;
+          a.pause();
+        });
+      },
+      /* sets the breathing clock itself, so the phase is exact */
+      light: (t) => {
+        const m = app.mote;
+        if (!m.ph || m.ph === "fade" || !m.dev) {
+          const o = $2("#wisdom .orb").getBoundingClientRect();
+          m.fly({ x: o.left + o.width / 2, y: o.top + o.height / 2 }, () => app.spot());
+          m.dev = 1;
+        }
+        m.ph = t >= m.D ? "hold" : "fly";
+        m.t = t;
+        m.render();
+        return { x: m.pos(t).x | 0, y: m.pos(t).y | 0, D: m.D };
+      },
+      bloom: (f) => {
+        const m = app.mote;
+        if (!m.ph) E2.light(m.D);
+        m.ph = "fade";
+        m.f = f;
+        m.t = m.D + 0.5 + f;
+        m.render();
+        if (f > 1.9) m.dev = 0;
+        return +H.u.uHover.value.toFixed(3);
+      },
+      press: () => app.press(),
+      hide: (now) => {
+        if (now) $2("#quote").style.transition = "none";
+        app.hush();
+        if (now) moonShade(S, U, T14, false, -1);
+      },
+      moon: () => +U.uMoonQ.value.toFixed(3),
+      showing: () => app.qg.on,
+      gathering: () => app.qg.on && !app.qg.done,
+      longest: () => all.reduce((a, b) => len(b) > len(a) ? b : a),
+      shortest: () => all.reduce((a, b) => b[0].length < a[0].length ? b : a),
+      all: () => all
+    };
+  };
   var FILMS = { gallop: 0, constellation: 1, moon: 0, aurora: 1, eye: 0, mirror: 1, eclipse: 1, giant: 1, year: 0, bloom: 1, shower: 1 };
   var ray = new T14.Raycaster();
   var box2 = new T14.Box3(new T14.Vector3(-0.55, -0.1, -1.45), new T14.Vector3(0.55, 2.25, 1.7));
@@ -9400,7 +9874,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     return lr.intersectsBox(box2);
   };
   function boot() {
-    const c = $("#c");
+    const c = $2("#c");
     try {
       S = new Stage(c, window.__OPT || {});
     } catch (e) {
@@ -9456,7 +9930,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       for (const t of S.trees.all) td = Math.min(td, Math.hypot(P2.x - t.x, P2.z - t.z));
       snd.update(S.wind.at(P2.x, P2.z), S.wind.at(P2.x - 3, P2.z + 1), S.wind.breeze, { tree: clamp2(1.25 - td / 26, 0.12, 1), water: clamp2(1.15 - Math.hypot(P2.x + 20, P2.z + 35) / 34, 0, 1), rim: L.rim || 0, rest: app.recline && app.recline.busy || /rest|lie/.test(L.gait) ? 1 : 0, move: /walk|trot|run/.test(L.gait) ? 1 : 0, field: app.film && U.uDis.value.z > 50 ? 0 : 1 });
     };
-    Object.assign(window, window.__DEV ? { S, H, L, app, U, frame: frame2, snd, TH: T14, V2: V5, height2: height, GATE2: GATE, ARCH2: ARCH, FILMS, $ } : {});
+    Object.assign(window, window.__DEV ? { S, H, L, app, U, frame: frame2, snd, TH: T14, V2: V5, height2: height, GATE2: GATE, ARCH2: ARCH, FILMS, $: $2 } : {});
     const P = /* @__PURE__ */ new Map();
     let down = null, pinch = 0;
     const on = () => app.state === "on";
@@ -9464,6 +9938,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       S.ptr.x = e.clientX / S.w * 2 - 1;
       S.ptr.y = e.clientY / S.h * 2 - 1;
       if (!mouseMay(L, e, firm, drag)) return;
+      if (app.qg.on && app.mode === "lead" && (app.qmv = (app.qmv || 0) + Math.hypot(e.movementX || 0, e.movementY || 0)) > 50) app.hush();
       L.ptr = { x: e.clientX, y: e.clientY };
       L.moved = true;
       L.kd = false;
@@ -9472,6 +9947,9 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       snd.start();
       sync();
     };
+    addEventListener("pointerdown", (e) => {
+      if (app.qg.on && !(e.target.closest && e.target.closest("#bar,#wisdom"))) app.hush();
+    }, { capture: true });
     addEventListener("pointerdown", wake, { capture: true });
     addEventListener("keydown", wake, { capture: true });
     c.addEventListener("pointerdown", (e) => {
@@ -9562,7 +10040,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (app.mode === "lead") L.ptr = null;
     });
     app.nudge = () => {
-      const p = $("#hint");
+      const p = $2("#hint");
       p.classList.remove("hop");
       void p.offsetWidth;
       p.classList.add("on", "hop");
@@ -9573,6 +10051,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       if (k && !e.metaKey && !e.ctrlKey) {
         if (k !== "run") {
           e.preventDefault();
+          app.hush();
           L.moved = false;
           L.kd = true;
           L.ptr = null;
@@ -9585,7 +10064,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
       } else if (e.code === "Escape") app.rest();
       else if (e.code === "Space" && document.activeElement === document.body) {
         e.preventDefault();
-        app.wisdom();
+        app.press();
       } else if (e.key === "+" || e.key === "=") L.zoom(0.85);
       else if (e.key === "-") L.zoom(1.18);
     });
@@ -9596,18 +10075,18 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     addEventListener("blur", () => {
       L.keys = {};
     });
-    $("#call").onclick = () => app.mode === "lead" ? app.rest() : app.lead();
-    $("#wisdom").onclick = (e) => {
-      app.wisdom();
-      e.currentTarget.blur();
+    $2("#call").onclick = () => app.mode === "lead" ? app.rest() : app.lead();
+    $2("#wisdom").onclick = (e) => {
+      app.press();
+      if (e.detail) e.currentTarget.blur();
     };
     const sync = () => {
-      const b = $("#sound"), o = snd.on && snd.ready;
+      const b = $2("#sound"), o = snd.on && snd.ready;
       b.setAttribute("aria-pressed", o);
       b.querySelector("span").textContent = !snd.ready ? "Turn on sound" : o ? "Sound on" : "Sound off";
     };
     let first = true;
-    $("#sound").onclick = () => {
+    $2("#sound").onclick = () => {
       if (first) first = false;
       else snd.toggle();
       sync();
@@ -9620,7 +10099,7 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
     document.addEventListener("visibilitychange", () => {
       if (snd.ready) document.hidden ? snd.x.suspend() : snd.on && snd.x.resume();
     });
-    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"']) document.fonts.load(f).catch(() => 0);
+    if (document.fonts) for (const f of ["400 20px Alegreya", '500 15px "Alegreya Sans"', '500 36px "Cormorant Garamond"', 'italic 500 20px "Cormorant Garamond"', '600 15px "Cormorant Garamond"']) document.fonts.load(f).catch(() => 0);
     const open = () => {
       document.body.dataset.s = "title";
       opening(S, app.home, calm, () => {
@@ -9631,7 +10110,10 @@ void main(){float u=vU.x,v=clamp(vU.y,0.,1.),k=vA.x,sd=vA.z,L=vC.x,x=vA.w,al=v*L
         app.graze(app.tok);
       });
     };
-    if (window.__DEV) devHooks(S, app, H, L);
+    if (window.__DEV) {
+      devHooks(S, app, H, L);
+      hooksE2();
+    }
     if (window.__DEV) {
       app.state = "on";
       document.body.dataset.s = "on";

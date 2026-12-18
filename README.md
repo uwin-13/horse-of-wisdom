@@ -59,6 +59,7 @@ npm start        # rebuilds as you edit and serves the page, usually at http://l
 | `src/herd.js`, `src/wings.js` | The ghost herd and the flight |
 | `src/audio.js`, `src/music.js` | Wind, leaves, water, hooves, and a slow generated piece for felt piano and strings, all made live |
 | `src/quotes.js` | The lines of wisdom and their sources |
+| `src/wisdom.js` | The Wisdom button's light travelling to the horse, and the quote gathering out of starlight |
 | `mesh.py`, `tools/`, `pack.py` | The sculpting that turns the base model into `site/horse-data.js` |
 
 To rebuild the horse itself: `python3 mesh.py 1 && python3 pack.py && npm run build`. That needs Python with numpy, scipy and Pillow, and gcc.
@@ -73,4 +74,4 @@ The page lowers its own detail in steps when frames take too long. It was built 
 
 - Horse skeleton, walking and galloping clips, and the base model the horse was sculpted from: [Mesh2Motion](https://mesh2motion.org), CC0. Lying down, resting and getting up are authored on the same bones in `src/rest.js`.
 - [three.js](https://threejs.org), MIT licence, included in `site/three.js`.
-- Fonts: Alegreya and Alegreya Sans, loaded from Google Fonts.
+- Fonts: Alegreya, Alegreya Sans and Cormorant Garamond (SIL Open Font License 1.1), served from `site/fonts/` with their licences beside them.
