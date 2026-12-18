@@ -4,6 +4,7 @@
 # Text pixels = where A is clearly brighter than B (glyph cores: top half of that difference).
 # Reported: per-pixel contrast (Y_A+.05)/(Y_B+.05) over glyph cores (median, 10th pct) and the text luminance against the
 # quote area's background (median and 95th pct = brightest spots, e.g. the moon) with the letters' halo excluded.
+# wide_moon_edge: start spot with the camera pulled back to 13 m, so the moon lands at the edge of the text block instead of its centre.
 # mood1..3: the other three sky moods (app.turnSky, as passing the gate does), seen toward the moon; films give the meadow and its sky back before the quote shows.
 # usage: python3 test/quote_contrast.py OUTDIR [quote]   (quote: 'longest' default, 'shortest', or an id)
 import os,sys,json,numpy as np
@@ -26,7 +27,8 @@ PRE="window.shot=async(x,z,y,d)=>{at(x,z,y,.6);L.want=L.dist=d??6.6;await run(1.
 CENTRE="(async()=>{let y0=L.yaw,x0=moonAt()[0]-S.w/2;let y1=y0+.05;L.yaw=y1;await run(.2);let x1=moonAt()[0]-S.w/2;for(let i=0;i<5&&Math.abs(x1)>4;i++){const y2=y1-x1*(y1-y0)/(x1-x0);y0=y1;x0=x1;y1=y2;L.yaw=y2;await run(.2);x1=moonAt()[0]-S.w/2}await go(.05);return moonAt()})()"
 def scenes(W):
     s=[('moon','(async()=>{await go(.3);return '+CENTRE+'})()'),
-       ('firwood','shot(-70,95,-2.4)'),
+       ('wide_moon_edge','(async()=>{at(-1.2,-5,Math.PI+.1);H.yaw=1.9;L.want=L.dist=13;await run(2);await go(.1);return moonAt()})()'),  # start spot, camera pulled back: the moon sits at the left edge of the verse
+       ('firwood','shot(-70,95,-2.4)'),  # shot() puts the camera distance back to 6.6
        ('rim_islands','shot(Math.sin(3.927)*128,Math.cos(3.927)*128,3.927,7)'),
        ('rim_dark','shot(Math.sin(1.571)*128,Math.cos(1.571)*128,1.571,7)')]
     for k in range(1,4): s.append((f'mood{k}',f'(async()=>{{app.turnSky();await run(17,.25);at(-1.2,-5,Math.PI+.1);await run(1);await go(.1);return {CENTRE}}})()'))

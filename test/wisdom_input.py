@@ -144,7 +144,11 @@ with sync_playwright() as p:
         check('fade (reduced, CSS slowed 10x): quote opacity passes through several in-between values',len(mid)>=3,f'{len(mid)} frames between 0.05 and 0.95')
         check('fade (reduced): opacity rises steadily (never drops) to 1',mono and ops and ops[-1][1]>.99,f'last {ops[-1][1] if ops else None}')
         tr=g.evaluate('window.__qtr||[]');print(f'    (info) wall span from class change to 0.98, x0.1: {span:.2f}s; transitions on #quote when set on: {tr}',flush=True)
-        check('fade (reduced): #quote fades by a real opacity transition of 0.8-1.8 s',any(a=='opacity' and 800<=d<=1800 for a,d in tr),tr)
+        # round 3 moved the fade from a CSS transition onto game time (inline opacity each frame); the duration bound stays 0.8-1.8 s,
+        # measured either as a CSS opacity transition or on the game clock (first frame with the quote on -> first frame at >= 0.98)
+        gq=[r for r in L if r['q']];g98=next((r['t'] for r in gq if r['qo']>=.98),None);gs=(g98-gq[0]['t']) if gq and g98 is not None else -1
+        print(f'    game-time fade span (quote on -> 0.98): {gs:.2f}s over {sum(1 for r in gq if r["qo"]<.98)} frames',flush=True)
+        check('fade (reduced): #quote fades in over 0.8-1.8 s (CSS opacity transition, or on game time)',any(a=='opacity' and 800<=d<=1800 for a,d in tr) or .8<=gs<=1.8,f'transitions {tr}, game span {gs:.2f}s')
         g.screenshot(path='out/wi_fade_end.png')
     T={'a11y':(a11y,{}),'size':(size,{}),'light':(light,{}),'stay':(stay,{}),'key':(key,{}),'again':(again,{}),'touch':(touch,dict(W=390,H=844,touch=True)),'reduced':(reduced,dict(red=True)),'fade':(fade,dict(red=True))}
     for n in parts:
