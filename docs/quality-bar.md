@@ -1,4 +1,4 @@
-# Quality bar for Dario's Horse v2
+# Quality bar for Horse of Wisdom
 A serene, majestic night landscape with one white horse. Real-time three.js in a browser. The person said: "the best part is just the majestic horse and the scenery, and how calm and serene it is."
 Grade each area 1 to 10. 8 is the pass mark. 5 = "a nice WebGL demo", 8 = "a still from a beautiful, big-budget indie game", 10 = "I would hang this on a wall".
 Be strict. Look at the pictures, name what is wrong and where, and say what would raise the score. Never grade the code or the effort.

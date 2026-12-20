@@ -1,26 +1,27 @@
 // The Wisdom button, written in starlight: the word is a few hundred small stars that twinkle and drift a little.
 // Pressed, the stars stream up to the horse and the word gathers again afterwards. The button itself stays a real,
 // labelled button; the canvas inside it is only a picture of the word.
-const R = Math.random, FONT = 'italic 400 38px Alegreya, "Iowan Old Style", Georgia, serif';
+import { SERIF } from './quotefx.js';
+const R = Math.random, FONT = '400 35px ' + SERIF;
 export function starButton(btn, opt) {
   const calm = opt.calm, W = 190, H = 64, dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; c.setAttribute('aria-hidden', 'true');
   btn.setAttribute('aria-label', btn.textContent.trim() || 'Wisdom'); btn.textContent = ''; btn.append(c); const g = c.getContext('2d');
   const fx = document.createElement('canvas'); fx.id = 'fx'; fx.setAttribute('aria-hidden', 'true'); document.body.append(fx); const f = fx.getContext('2d');
-  let stars = [], hover = 0, hv = 0, flying = null, gather = 1, t0 = performance.now();
+  let stars = [], hover = 0, hv = 0, flying = null, gather = calm ? 1 : 0, t0 = performance.now(); /* the first time it shows, the word gathers out of its stars */
   // sample the word into points
-  const build = () => { const o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d'); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = FONT; q.fillText('Wisdom', W / 2, H / 2 + 1); const d = q.getImageData(0, 0, W, H).data, pts = [];
-    for (let y = 0; y < H; y += 1.25) for (let x = 0; x < W; x += 1.25) { const a = d[((y | 0) * W + (x | 0)) * 4 + 3]; if (a > 120 && R() < .55) pts.push([x + (R() - .5) * .9, y + (R() - .5) * .9]) }
+  const build = () => { const o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d'); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = FONT; q.fillText('Wisdom', W / 2, H / 2 + 2); const d = q.getImageData(0, 0, W, H).data, pts = [];
+    for (let y = 0; y < H; y += 1.25) for (let x = 0; x < W; x += 1.25) { const a = d[((y | 0) * W + (x | 0)) * 4 + 3]; if (a > 120 && R() < .62) pts.push([x + (R() - .5) * .9, y + (R() - .5) * .9]) }
     stars = pts.map(([x, y]) => ({ x, y, ph: R() * 6.28, sp: .6 + R() * 1.8, s: .38 + Math.pow(R(), 5) * 1.3, wx: R() * 6.28, hue: R() < .12 ? 1 : 0, sx: x + (R() - .5) * 60, sy: y + (R() - .5) * 30 }));
     // a few loose stars around the word, like a small field it was written in
     for (let i = 0; i < 26; i++) { const x = 8 + R() * (W - 16), y = 4 + R() * (H - 8); stars.push({ x, y, ph: R() * 6.28, sp: .3 + R(), s: .3 + R() * .5, wx: R() * 6.28, loose: 1, sx: x, sy: y }) } };
-  build(); if (document.fonts && document.fonts.load) document.fonts.load('italic 38px Alegreya').then(build, () => { });
+  build(); if (document.fonts && document.fonts.load) document.fonts.load(FONT, 'Wisdom').then(build, () => { });
   btn.addEventListener('pointerenter', () => hover = 1); btn.addEventListener('pointerleave', () => hover = 0); btn.addEventListener('focus', () => hover = 1); btn.addEventListener('blur', () => hover = 0);
-  const draw = now => { requestAnimationFrame(draw); const t = (now - t0) / 1000, on = document.body.dataset.s === 'on' || flying; if (!on && !flying) return; hv += (hover - hv) * .08; gather = Math.min(1, gather + (flying ? 0 : .006)); const gk = gather * gather * (3 - 2 * gather);
+  const draw = now => { requestAnimationFrame(draw); const t = (now - t0) / 1000, on = document.body.dataset.s === 'on' || flying; if (!on && !flying) return; hv += (hover - hv) * .08; gather = Math.min(1, gather + (flying ? 0 : .0075)); const gk = gather * gather * (3 - 2 * gather);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
     // a faint breath of light behind the word
     const br = .5 + .5 * Math.sin(t * .9), rg = g.createRadialGradient(0, 0, 1, 0, 0, W * .48); g.save(); g.translate(W / 2, H / 2); g.scale(1, H / W * .95); rg.addColorStop(0, `rgba(150,180,255,${(.07 + .05 * br + .08 * hv) * gk})`); rg.addColorStop(1, 'rgba(150,180,255,0)'); g.fillStyle = rg; g.fillRect(-W / 2, -W / 2, W, W); g.restore();
     // the letters' own faint light, so the word reads even where the stars are thin
-    g.globalCompositeOperation = 'source-over'; g.save(); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(140,175,255,.55)'; g.shadowBlur = 9; g.fillStyle = `rgba(205,222,255,${(.24 + .06 * br + .14 * hv) * gk})`; g.fillText('Wisdom', W / 2, H / 2 + 1); g.restore(); g.globalCompositeOperation = 'lighter';
+    g.globalCompositeOperation = 'source-over'; g.save(); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(140,175,255,.6)'; g.shadowBlur = 10; g.fillStyle = `rgba(226,236,255,${(.62 + .06 * br + .2 * hv) * gk * gk})`; g.fillText('Wisdom', W / 2, H / 2 + 2); g.restore(); g.globalCompositeOperation = 'lighter';
     for (const s of stars) { if (s.gone) continue; const tw = calm ? .85 : .62 + .38 * Math.sin(t * s.sp + s.ph), dx = calm ? 0 : Math.sin(t * .5 + s.wx) * .35, dy = calm ? 0 : Math.cos(t * .43 + s.wx) * .35, x = s.sx + (s.x + dx - s.sx) * gk, y = s.sy + (s.y + dy - s.sy) * gk, a = (s.loose ? .35 : 1) * tw * (.75 + .35 * hv) * (s.loose ? 1 : gk), r = s.s * (1 + .25 * hv);
       g.fillStyle = s.hue ? `rgba(255,226,190,${a})` : `rgba(214,228,255,${a})`; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); if (r > .9) { g.fillStyle = `rgba(190,210,255,${a * .18})`; g.beginPath(); g.arc(x, y, r * 3.2, 0, 6.283); g.fill() } }
     g.globalCompositeOperation = 'source-over';
